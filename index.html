@@ -123,7 +123,7 @@ h1.page-title{margin-top:7px;font-size:25px;letter-spacing:-.5px}
     <h1>Police Academy</h1>
     <div class="sub">LOS SANTOS POLICE DEPARTMENT · MDT</div>
     <div id="authMessage" class="auth-message">Initialisation du terminal sécurisé…</div>
-    <div id="authActions"></div>
+    <div id="authActions"><button class="auth-action" id="manualLoginButton" type="button" onclick="loginDiscord()">Se connecter avec Discord</button></div>
     <div class="auth-foot">Accès réservé au personnel autorisé</div>
   </div>
 </div>
@@ -203,18 +203,33 @@ async function loginDiscord(){
   oauthStarted=true;
   showAuthScreen("Redirection vers l'authentification Discord…");
   const redirectTo=window.location.origin+window.location.pathname;
-  const {error}=await supabaseClient.auth.signInWithOAuth({
-    provider:"discord",
-    options:{redirectTo,scopes:"identify"}
-  });
-  if(error){oauthStarted=false;showFatal("Connexion Discord impossible : "+error.message);}
+  try{
+    const {error}=await supabaseClient.auth.signInWithOAuth({
+      provider:"discord",
+      options:{redirectTo,scopes:"identify"}
+    });
+    if(error){
+      oauthStarted=false;
+      showAuthScreen("Connexion Discord impossible : "+error.message,true);
+      showAuthAction("Réessayer la connexion Discord",loginDiscord);
+    }
+  }catch(error){
+    oauthStarted=false;
+    showAuthScreen("Impossible de lancer Discord : "+(error.message||"erreur inconnue"),true);
+    showAuthAction("Réessayer la connexion Discord",loginDiscord);
+  }
 }
 
 async function logoutDiscord(){
-  await supabaseClient.auth.signOut();
-  currentMember=null;currentPermissions=null;effectifMembers=[];
   oauthStarted=false;
-  await loginDiscord();
+  const {error}=await supabaseClient.auth.signOut();
+  currentMember=null;currentPermissions=null;effectifMembers=[];
+  if(error){
+    showAuthScreen("La déconnexion a rencontré une erreur : "+error.message,true);
+  }else{
+    showAuthScreen("Vous êtes déconnecté. Connectez-vous avec votre compte Discord pour accéder au MDT.");
+  }
+  showAuthAction("Se connecter avec Discord",loginDiscord);
 }
 
 async function getDiscordId(session){
@@ -259,10 +274,12 @@ async function checkMember(session){
 
 async function initializeAuth(){
   showAuthScreen("Vérification de la session Discord…");
+  showAuthAction("Se connecter avec Discord",loginDiscord);
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   if(session){await checkMember(session);return;}
-  await loginDiscord();
+  showAuthScreen("Aucune session active. Cliquez sur le bouton ci-dessous pour vous authentifier avec Discord.");
+  showAuthAction("Se connecter avec Discord",loginDiscord);
 }
 
 function openTerminal(){
@@ -378,8 +395,9 @@ $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open
 supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT"){
     currentMember=null;currentPermissions=null;
-    showAuthScreen("Session terminée. Reconnexion à Discord…");
-    loginDiscord();
+    oauthStarted=false;
+    showAuthScreen("Session terminée. Connectez-vous avec Discord pour ouvrir le terminal.");
+    showAuthAction("Se connecter avec Discord",loginDiscord);
   }
   if(event==="SIGNED_IN"&&session){
     setTimeout(()=>checkMember(session),0);
