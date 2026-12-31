@@ -221,8 +221,6 @@ window.RecrutementModule = (() => {
   }
 
   function normalizeCandidateRow(row) {
-    const addedBy = String(row.ajoute_par ?? row.added_by ?? row.created_by_name ?? row.modifie_par ?? "").trim();
-    const modifiedBy = String(row.modifie_par ?? row.updated_by_name ?? addedBy).trim();
     return {
       id: String(row.id),
       nom: row.nom || "",
@@ -231,8 +229,7 @@ window.RecrutementModule = (() => {
       decision_formateur: row.decision_formateur || "",
       decision_lead: row.decision_lead || "",
       commentaires: row.commentaires || "",
-      ajoute_par: addedBy,
-      modifie_par: modifiedBy,
+      ajoute_par: String(row.ajoute_par ?? row.added_by ?? row.created_by_name ?? "").trim(),
       scores: row.scores && typeof row.scores === "object" ? row.scores : {},
       updated_at: row.updated_at || new Date().toISOString()
     };
@@ -373,17 +370,15 @@ window.RecrutementModule = (() => {
       decision_lead: record.decision_lead,
       commentaires: record.commentaires,
       ajoute_par: record.ajoute_par || "",
-      modifie_par: record.modifie_par || record.ajoute_par || "",
       scores: record.scores || {},
       updated_at: record.updated_at || new Date().toISOString()
     };
 
     try {
       let { error } = await sb.from(CANDIDATES_TABLE).upsert(fullPayload, { onConflict: "id" });
-      if (error && /column|schema cache|ajoute_par|modifie_par/i.test(error.message || "")) {
+      if (error && /column|schema cache|ajoute_par/i.test(error.message || "")) {
         const fallbackPayload = { ...fullPayload };
         delete fallbackPayload.ajoute_par;
-        delete fallbackPayload.modifie_par;
         const retry = await sb.from(CANDIDATES_TABLE).upsert(fallbackPayload, { onConflict: "id" });
         error = retry.error;
       }
@@ -577,7 +572,7 @@ window.RecrutementModule = (() => {
     container.innerHTML = `
       <section class="panel">
         <div class="toolbar">
-          <input type="text" id="recSearch" placeholder="Rechercher un candidat ou recruteur…" value="${escapeHTML(searchFilter)}">
+          <input type="text" id="recSearch" placeholder="Rechercher un candidat ou la personne qui a ajouté…" value="${escapeHTML(searchFilter)}">
           <select id="recFilterDecision">
             <option value="">Toutes les décisions</option>
             <option value="Oui" ${decisionFilter === "Oui" ? "selected" : ""}>Oui</option>
@@ -604,7 +599,6 @@ window.RecrutementModule = (() => {
             <tbody>
               ${filtered.map(c => {
                 const t = calcTotals(c.scores, c.vehicules, questions);
-                const addedBy = c.ajoute_par || "—";
                 return `
                   <tr>
                     <td>
@@ -616,10 +610,7 @@ window.RecrutementModule = (() => {
                         </div>
                       </div>
                     </td>
-                    <td>
-                      <div style="font-weight:600;color:#fff;font-size:13px">${escapeHTML(addedBy)}</div>
-                      ${c.modifie_par && c.modifie_par !== c.ajoute_par ? `<small style="color:var(--muted)">MàJ : ${escapeHTML(c.modifie_par)}</small>` : ""}
-                    </td>
+                    <td><strong>${escapeHTML(c.ajoute_par || "—")}</strong></td>
                     <td><strong>${t.entretien}</strong> / 20</td>
                     <td><strong>${t.voiture}</strong> / 10</td>
                     <td><strong>${t.total30}</strong> / 30</td>
@@ -685,7 +676,7 @@ window.RecrutementModule = (() => {
             <div>
               <h2>Identité &amp; Évaluation globale</h2>
               <span id="recLiveScore" style="color:var(--accent-bright);font-weight:600;display:inline-block;margin-top:4px">Total : 0 / 30 (0 / 20)</span>
-              <div style="font-size:12px;color:var(--muted);margin-top:4px">${existing ? "Ajouté par" : "Sera ajouté par"} : <strong style="color:#fff">${escapeHTML(authorDisplay)}</strong></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">Ajouté par : <strong style="color:#fff">${escapeHTML(authorDisplay)}</strong></div>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button type="button" class="btn-ghost" data-rec-cancel>Annuler</button>
@@ -815,9 +806,6 @@ window.RecrutementModule = (() => {
           )
         : (existing?.scores || {});
 
-      const currentActor = getCurrentAuthorName();
-      const addedBy = existing?.ajoute_par || currentActor;
-
       const record = {
         id: existing ? existing.id : String(Date.now()),
         nom: canEditInfos ? document.getElementById("recNom").value.trim() : (existing?.nom || ""),
@@ -826,8 +814,7 @@ window.RecrutementModule = (() => {
         decision_formateur: canEditInfos ? document.getElementById("recDecisionFormateur").value : (existing?.decision_formateur || ""),
         decision_lead: canEditInfos ? document.getElementById("recDecisionLead").value : (existing?.decision_lead || ""),
         commentaires: canEditInfos ? document.getElementById("recCommentaires").value.trim() : (existing?.commentaires || ""),
-        ajoute_par: addedBy,
-        modifie_par: currentActor,
+        ajoute_par: existing?.ajoute_par || getCurrentAuthorName(),
         scores: newScores,
         updated_at: new Date().toISOString()
       };
