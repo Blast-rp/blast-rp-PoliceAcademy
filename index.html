@@ -1,1 +1,1706 @@
 
+<!-- ... existing code ... -->
+          <a href="#reglement" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-gold-400 hover:bg-navy-800 transition">
+            Règlement
+          </a>
+          <a href="#candidature" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-gold-400 hover:bg-navy-800 transition">
+            Candidature
+          </a>
+          <a href="#permissions-acces" class="px-3 py-2 rounded-lg text-sm font-medium text-gold-400 hover:bg-navy-800 transition">
+            Permissions &amp; Supabase
+          </a>
+        </nav>
+
+        <!-- Bloc session utilisateur (Desktop) -->
+<!-- ... existing code ... -->
+            <strong class="text-gold-400">Limite importante — Hébergement GitHub Pages (Mode Maquette / localStorage) :</strong>
+            GitHub Pages héberge uniquement des fichiers statiques (HTML/CSS/JS) sans base de données privée ni serveur backend sécurisé. La connexion par identifiant Discord, la liste blanche et les permissions enregistrées dans <code class="px-1.5 py-0.5 rounded bg-navy-900 text-blue-300">localStorage</code> fonctionnent côté navigateur pour tester et organiser l’accès, mais un utilisateur curieux peut inspecter le code ou modifier le stockage local. Pour une sécurité réelle et centralisée, il faudra coupler le site à un service externe (comme <strong>Firebase</strong>, <strong>Supabase</strong> ou un <strong>bot / API Discord</strong>) ultérieurement.
+          </div>
+        </div>
+
+        <!-- Bandeau d'état de liaison Supabase -->
+        <div id="supabase-status-banner" class="mb-8 rounded-2xl bg-navy-900/95 border border-slate-700 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <span id="supabase-status-dot" class="w-3 h-3 rounded-full bg-amber-400 mt-1.5 shrink-0"></span>
+            <div class="text-xs sm:text-sm text-slate-200">
+              <strong id="supabase-status-title" class="text-white">Mode Local (Repli automatique)</strong>
+              <p id="supabase-status-desc" class="text-slate-400 mt-0.5">
+                Aucune URL/clé publique Supabase enregistrée : les données utilisent le stockage local du navigateur. Renseignez vos identifiants Supabase dans la section <strong>Permissions &amp; Supabase</strong> pour synchroniser <code class="text-blue-300">pa_members</code> et <code class="text-blue-300">pa_permissions</code>.
+              </p>
+            </div>
+          </div>
+          <a href="#supabase-config-card" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/40 transition shrink-0 text-center">
+            Configurer Supabase
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+<!-- ... existing code ... -->
+        <!-- Cartes Statistiques Rapides -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mt-12">
+          <div class="bg-navy-900/90 border border-slate-800 rounded-2xl p-5 hover:border-blue-500/40 transition">
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Grades Hiérarchiques</p>
+            <p class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5">6 <span class="text-base font-semibold text-gold-400">Grades</span></p>
+            <p class="text-xs text-slate-400 mt-1">Du Stagiaire au Chef Suprême P.A</p>
+          </div>
+
+          <div class="bg-navy-900/90 border border-slate-800 rounded-2xl p-5 hover:border-blue-500/40 transition">
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Permissions Granulaires</p>
+            <p class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5">5 <span class="text-base font-semibold text-blue-400">Clés</span></p>
+            <p class="text-xs text-slate-400 mt-1">Réglables séparément par grade</p>
+          </div>
+
+          <div class="bg-navy-900/90 border border-slate-800 rounded-2xl p-5 hover:border-blue-500/40 transition">
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Comptes Autorisés</p>
+            <p id="stat-allowed-count" class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5">6 <span class="text-base font-semibold text-gold-400">Discord</span></p>
+            <p class="text-xs text-slate-400 mt-1">Synchronisables avec pa_members</p>
+          </div>
+
+          <div class="bg-navy-900/90 border border-slate-800 rounded-2xl p-5 hover:border-blue-500/40 transition">
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Source de Données</p>
+            <p id="stat-backend-mode" class="text-xl sm:text-2xl font-extrabold text-amber-400 mt-1.5">Mode Local</p>
+            <p id="stat-backend-sub" class="text-xs text-slate-400 mt-1">Repli auto si non configuré</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- CONNEXION RESTREINTE PAR IDENTIFIANT DISCORD                          -->
+    <!-- ===================================================================== -->
+<!-- ... existing code ... -->
+        <div id="content-modulesTraining" class="space-y-12 fade-in">
+          <!-- Espace Annonces & Briefing Police Academy -->
+          <div class="bg-navy-900/90 border border-slate-800 rounded-2xl p-6 sm:p-7">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-4 mb-5">
+              <div>
+                <span class="text-xs uppercase tracking-wider text-gold-400 font-bold">Briefing &amp; Commandement</span>
+                <h3 class="text-xl font-bold text-white mt-0.5">Annonces &amp; Directives de la Police Academy</h3>
+              </div>
+              <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 self-start sm:self-auto">
+                Service Actif GTA RP
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div class="bg-navy-950 border border-slate-800 rounded-xl p-4 space-y-1.5">
+                <span class="text-xs font-bold text-gold-400">DIRECTIVE 01 • CADETS</span>
+                <h4 class="font-bold text-white">Évaluation d’intégration</h4>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Les Stagiaires P.A doivent valider le code radio, les procédures d’interpellation de base et une patrouille encadrée avant toute demande de promotion.
+                </p>
+              </div>
+              <div class="bg-navy-950 border border-slate-800 rounded-xl p-4 space-y-1.5">
+                <span class="text-xs font-bold text-blue-400">DIRECTIVE 02 • ENCADREMENT</span>
+                <h4 class="font-bold text-white">Coordination Lead &amp; État Major</h4>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Assurez la cohérence des sessions de formation et remontez les retours terrain aux Superviseurs P.A et au Chef Suprême P.A.
+                </p>
+              </div>
+              <div class="bg-navy-950 border border-slate-800 rounded-xl p-4 space-y-1.5">
+                <span class="text-xs font-bold text-emerald-400">DIRECTIVE 03 • ACCÈS</span>
+                <h4 class="font-bold text-white">Synchronisation Discord</h4>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Seuls les identifiants Discord inscrits dans la liste blanche peuvent se connecter au portail avec le grade et les permissions correspondantes.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modules de formation -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- ... existing code ... -->
+        <!-- Notification d'action config / admin / RLS -->
+        <div id="admin-notice-box" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium fade-in" role="status"></div>
+
+        <!-- Guide d'aide RLS / Supabase dédié -->
+        <div id="rls-help-box" class="hidden rounded-2xl bg-amber-950/40 border border-amber-500/50 p-5 sm:p-6 space-y-2.5 fade-in" role="alert">
+          <div class="flex items-center gap-2 text-amber-300 font-bold text-sm sm:text-base">
+            <span>Aide Supabase / RLS (Row Level Security)</span>
+          </div>
+          <p id="rls-help-message" class="text-xs sm:text-sm text-amber-100 leading-relaxed"></p>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Dans Supabase (<strong>Table Editor</strong> ou <strong>SQL Editor</strong>), vérifiez que la table concernée (<code class="text-blue-300">pa_members</code> ou <code class="text-blue-300">pa_permissions</code>) autorise l’action demandée (<code class="text-blue-300">SELECT</code>, <code class="text-blue-300">INSERT</code>, <code class="text-blue-300">UPDATE</code>, <code class="text-blue-300">DELETE</code>) pour le rôle <code class="text-blue-300">anon</code>, ou créez des policies RLS adaptées.
+          </p>
+        </div>
+
+        <!-- Connexion Supabase (URL projet + Clé publique) -->
+        <div id="supabase-config-card" class="bg-navy-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-4">
+            <div>
+              <span class="text-xs uppercase tracking-wider text-blue-400 font-bold">Base de Données Partagée</span>
+              <h3 class="text-xl font-bold text-white mt-0.5">Connexion Supabase (URL &amp; Clé Publique)</h3>
+              <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                Saisissez l’URL de votre projet Supabase et votre clé publique (ex. <code class="text-slate-300">anon</code> / <code class="text-slate-300">sb_publishable_...</code>). Aucune clé secrète ne doit être utilisée ici.
+              </p>
+            </div>
+            <span id="supabase-badge-pill" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 self-start sm:self-auto">
+              Mode Local actif
+            </span>
+          </div>
+
+          <form id="supabase-config-form" novalidate class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+            <div class="lg:col-span-5">
+              <label for="supabase-url-input" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                URL du projet Supabase
+              </label>
+              <input
+                type="url"
+                id="supabase-url-input"
+                placeholder="https://votre-projet.supabase.co"
+                class="w-full px-4 py-2.5 rounded-xl bg-navy-950 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-blue-500 transition"
+              />
+            </div>
+
+            <div class="lg:col-span-5">
+              <label for="supabase-key-input" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Clé publique Supabase (Publishable / anon)
+              </label>
+              <input
+                type="password"
+                id="supabase-key-input"
+                autocomplete="off"
+                placeholder="Clé publique du projet (jamais de clé secrète)"
+                class="w-full px-4 py-2.5 rounded-xl bg-navy-950 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-blue-500 transition"
+              />
+            </div>
+
+            <div class="lg:col-span-2 flex gap-2">
+              <button
+                type="submit"
+                class="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white transition"
+              >
+                Lier &amp; Sync
+              </button>
+              <button
+                type="button"
+                id="clear-supabase-btn"
+                title="Passer en mode local"
+                class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-navy-800 hover:bg-navy-700 text-slate-300 border border-slate-700 transition"
+              >
+                Local
+              </button>
+            </div>
+          </form>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-400">
+            <span>Les identifiants saisis sont enregistrés localement dans votre navigateur (ne partagez pas votre écran avec votre clé).</span>
+            <button
+              type="button"
+              id="sync-supabase-now-btn"
+              class="px-3.5 py-1.5 rounded-lg font-semibold bg-navy-800 hover:bg-navy-700 text-gold-400 border border-slate-700 transition"
+            >
+              Synchroniser maintenant
+            </button>
+          </div>
+        </div>
+
+        <!-- Matrice des Permissions par Grade (visible en lecture pour tous, modifiable si Admin) -->
+<!-- ... existing code ... -->
+  <!-- Script interactif : Auth Discord, 6 Grades, Permissions Configurables, Supabase REST Sync & Formulaire -->
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        state: 'pa_gta_rp_state_v1',
+        apps: 'pa_gta_rp_applications_v1',
+        supabaseConfig: 'pa_gta_rp_supabase_cfg_v1'
+      };
+
+      // Définition exacte des 6 grades et de leur catégorie de permission
+      const OFFICIAL_GRADES = [
+        { id: 'chef_supreme_pa', name: 'Chef Suprême P.A', permCategory: 'Admin', desc: 'Commandement suprême de la Police Academy et contrôle total.' },
+        { id: 'superviseurs_pa', name: 'Superviseurs P.A', permCategory: 'Admin', desc: 'Supervision générale des équipes, formations et accès.' },
+        { id: 'etat_major', name: 'Etat Major', permCategory: 'Chef', desc: 'État-major opérationnel, coordination et suivi des cadets.' },
+        { id: 'lead_pa', name: 'Lead P.A', permCategory: 'Chef', desc: 'Encadrement des instructeurs, mises en situation et évaluations.' },
+        { id: 'membre_pa', name: 'Membre P.A', permCategory: 'Membre', desc: 'Membre actif de la Police Academy participant aux formations.' },
+        { id: 'stagiaire_pa', name: 'Stagiaire P.A', permCategory: 'Stagiaire', desc: 'Recrue en phase d’intégration et d’apprentissage initial.' }
+      ];
+
+      // Ordre des 4 titres de permissions (Admin, Chef, Membre, Stagiaire)
+      const PERM_GROUPS = ['Admin', 'Chef', 'Membre', 'Stagiaire'];
+
+      // Définition des 5 permissions configurables séparément par grade
+      const PERMISSION_DEFINITIONS = [
+        {
+          key: 'rulesAndCodes',
+          label: 'Règlement & Codes',
+          shortLabel: 'Règlement & Codes',
+          desc: 'Accès au règlement intérieur, aux codes radio et aux Do’s / Don’ts.'
+        },
+        {
+          key: 'modulesTraining',
+          label: 'Modules & Formations',
+          shortLabel: 'Modules & Formations',
+          desc: 'Accès aux annonces et aux 4 modules pédagogiques de la Police Academy.'
+        },
+        {
+          key: 'manageApplications',
+          label: 'Gestion Candidatures / Cadets',
+          shortLabel: 'Candidatures / Cadets',
+          desc: 'Consultation et gestion du registre local des candidatures générées.'
+        },
+        {
+          key: 'configurePermissions',
+          label: 'Configuration Permissions',
+          shortLabel: 'Config Permissions',
+          desc: 'Modification en direct des accès cochés/décochés par grade.'
+        },
+        {
+          key: 'generalAdmin',
+          label: 'Administration Générale',
+          shortLabel: 'Admin Générale',
+          desc: 'Ajout et retrait des identifiants Discord dans la liste blanche.'
+        }
+      ];
+
+      // Configuration par défaut des permissions pour chaque grade
+      function getDefaultPermissionsByGrade() {
+        return {
+          chef_supreme_pa: {
+            rulesAndCodes: true,
+            modulesTraining: true,
+            manageApplications: true,
+            configurePermissions: true,
+            generalAdmin: true
+          },
+          superviseurs_pa: {
+            rulesAndCodes: true,
+            modulesTraining: true,
+            manageApplications: true,
+            configurePermissions: true,
+            generalAdmin: true
+          },
+          etat_major: {
+            rulesAndCodes: true,
+            modulesTraining: true,
+            manageApplications: true,
+            configurePermissions: false,
+            generalAdmin: false
+          },
+          lead_pa: {
+            rulesAndCodes: true,
+            modulesTraining: true,
+            manageApplications: true,
+            configurePermissions: false,
+            generalAdmin: false
+          },
+          membre_pa: {
+            rulesAndCodes: true,
+            modulesTraining: true,
+            manageApplications: false,
+            configurePermissions: false,
+            generalAdmin: false
+          },
+          stagiaire_pa: {
+            rulesAndCodes: true,
+            modulesTraining: true,
+            manageApplications: false,
+            configurePermissions: false,
+            generalAdmin: false
+          }
+        };
+      }
+
+      // Comptes de démonstration pré-configurés (1 par grade pour faciliter les tests)
+      function getDefaultAllowedMembers() {
+        return [
+          {
+            id: 'demo-1',
+            name: 'Commandant Vance',
+            discordId: 'chef_supreme_pa',
+            numericId: '100000000000000001',
+            gradeId: 'chef_supreme_pa'
+          },
+          {
+            id: 'demo-2',
+            name: 'Superviseur Sterling',
+            discordId: 'superviseur_pa',
+            numericId: '100000000000000002',
+            gradeId: 'superviseurs_pa'
+          },
+          {
+            id: 'demo-3',
+            name: 'Colonel Mercer',
+            discordId: 'etat_major_pa',
+            numericId: '100000000000000003',
+            gradeId: 'etat_major'
+          },
+          {
+            id: 'demo-4',
+            name: 'Capitaine Brooks',
+            discordId: 'lead_pa_test',
+            numericId: '100000000000000004',
+            gradeId: 'lead_pa'
+          },
+          {
+            id: 'demo-5',
+            name: 'Agent Rivera',
+            discordId: 'membre_pa_test',
+            numericId: '100000000000000005',
+            gradeId: 'membre_pa'
+          },
+          {
+            id: 'demo-6',
+            name: 'Cadet Novak',
+            discordId: 'stagiaire_pa_test',
+            numericId: '100000000000000006',
+            gradeId: 'stagiaire_pa'
+          }
+        ];
+      }
+
+      function getDefaultState() {
+        return {
+          allowedMembers: getDefaultAllowedMembers(),
+          permissionsByGrade: getDefaultPermissionsByGrade(),
+          currentSessionDiscordId: null
+        };
+      }
+
+      function loadSupabaseConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.supabaseConfig);
+          if (!raw) return { url: '', publishableKey: '' };
+          const parsed = JSON.parse(raw);
+          return {
+            url: String((parsed && parsed.url) || '').trim().replace(/\/+$/, ''),
+            publishableKey: String((parsed && parsed.publishableKey) || '').trim()
+          };
+        } catch (err) {
+          return { url: '', publishableKey: '' };
+        }
+      }
+
+      function saveSupabaseConfig(cfg) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.supabaseConfig, JSON.stringify({
+            url: String((cfg && cfg.url) || '').trim().replace(/\/+$/, ''),
+            publishableKey: String((cfg && cfg.publishableKey) || '').trim()
+          }));
+        } catch (err) {
+          console.error('Erreur sauvegarde config Supabase :', err);
+        }
+      }
+
+      function isSupabaseConfigured(cfg) {
+        if (!cfg || !cfg.url || !cfg.publishableKey) return false;
+        return /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cfg.url);
+      }
+
+      // Normalise un identifiant Discord pour la comparaison (insensible à la casse et aux espaces)
+      function normalizeDiscordId(value) {
+        return String(value || '').trim().toLowerCase();
+      }
+
+      function getGradeById(gradeId) {
+        return OFFICIAL_GRADES.find(function (g) { return g.id === gradeId; }) || OFFICIAL_GRADES[5];
+      }
+
+      function findGradeByName(gradeName) {
+        const needle = String(gradeName || '').trim().toLowerCase();
+        return OFFICIAL_GRADES.find(function (g) { return g.name.toLowerCase() === needle; }) || null;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.state);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          const defaults = getDefaultState();
+
+          const mergedPerms = {};
+          OFFICIAL_GRADES.forEach(function (grade) {
+            mergedPerms[grade.id] = Object.assign(
+              {},
+              defaults.permissionsByGrade[grade.id],
+              (parsed.permissionsByGrade && parsed.permissionsByGrade[grade.id]) || {}
+            );
+          });
+
+          return {
+            allowedMembers: Array.isArray(parsed.allowedMembers) && parsed.allowedMembers.length > 0
+              ? parsed.allowedMembers
+              : defaults.allowedMembers,
+            permissionsByGrade: mergedPerms,
+            currentSessionDiscordId: parsed.currentSessionDiscordId || null
+          };
+        } catch (err) {
+          console.error('Erreur chargement état localStorage :', err);
+          return getDefaultState();
+        }
+      }
+
+      function saveState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.state, JSON.stringify(state));
+        } catch (err) {
+          console.error('Erreur sauvegarde état localStorage :', err);
+        }
+      }
+
+      function loadApplications() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.apps);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          console.error('Erreur chargement candidatures :', err);
+          return [];
+        }
+      }
+
+      function saveApplications(apps) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.apps, JSON.stringify(apps));
+        } catch (err) {
+          console.error('Erreur sauvegarde candidatures :', err);
+        }
+      }
+
+      let supabaseCfg = loadSupabaseConfig();
+      let supabaseConnected = false;
+      let appState = loadState();
+      let localApplications = loadApplications();
+      let generatedText = '';
+
+      // Références DOM
+      const loginForm = document.getElementById('discord-login-form');
+      const loginInput = document.getElementById('discord-login-input');
+      const loginFeedbackBox = document.getElementById('login-feedback-box');
+      const activeSessionCard = document.getElementById('active-session-card');
+      const disconnectBtn = document.getElementById('disconnect-btn');
+      const headerLogoutBtn = document.getElementById('header-logout-btn');
+      const mobileLogoutBtn = document.getElementById('mobile-logout-btn');
+      const demoAccountsList = document.getElementById('demo-accounts-list');
+      const officialGradesGrid = document.getElementById('official-grades-grid');
+      const permHead = document.getElementById('permissions-matrix-head');
+      const permBody = document.getElementById('permissions-matrix-body');
+      const allowedMembersTbody = document.getElementById('allowed-members-tbody');
+      const newMemberGradeSelect = document.getElementById('new-member-grade');
+      const addMemberForm = document.getElementById('add-discord-member-form');
+      const adminNoticeBox = document.getElementById('admin-notice-box');
+      const rlsHelpBox = document.getElementById('rls-help-box');
+      const rlsHelpMessage = document.getElementById('rls-help-message');
+
+      function clearRlsHelp() {
+        if (rlsHelpBox) rlsHelpBox.classList.add('hidden');
+        if (rlsHelpMessage) rlsHelpMessage.textContent = '';
+      }
+
+      // Détecte et affiche un message d'aide clair si Supabase bloque une opération à cause d'une policy RLS
+      function handleSupabaseError(err, actionLabel, tableName) {
+        const status = err && err.status;
+        const msg = String((err && (err.message || err.details || err.hint)) || '');
+        const isRls = status === 401 || status === 403 || /row-level security|permission denied|policy/i.test(msg);
+
+        if (isRls && rlsHelpBox && rlsHelpMessage) {
+          rlsHelpMessage.textContent =
+            'Opération « ' + actionLabel + ' » bloquée par Supabase sur la table « ' + tableName + ' » (probable règle RLS / Row Level Security trop restrictive).' +
+            (msg ? ' Détail : ' + msg : '');
+          rlsHelpBox.classList.remove('hidden');
+        }
+
+        showAdminNotice(
+          'Erreur Supabase (' + actionLabel + ' sur ' + tableName + '). Basculement ou maintien en mode local si nécessaire.',
+          'error'
+        );
+      }
+
+      function showAdminNotice(message, type) {
+        if (!adminNoticeBox) return;
+        const styles = {
+          success: 'bg-emerald-950/70 border border-emerald-500/40 text-emerald-200',
+          error: 'bg-rose-950/70 border border-rose-500/40 text-rose-200',
+          info: 'bg-blue-950/70 border border-blue-500/40 text-blue-200'
+        };
+        adminNoticeBox.className = 'rounded-xl px-4 py-3 text-xs sm:text-sm font-medium fade-in ' + (styles[type] || styles.info);
+        adminNoticeBox.textContent = message;
+        adminNoticeBox.classList.remove('hidden');
+      }
+
+      function showLoginFeedback(message, isSuccess) {
+        if (!loginFeedbackBox) return;
+        loginFeedbackBox.className = isSuccess
+          ? 'rounded-xl p-4 text-sm fade-in bg-emerald-950/70 border border-emerald-500/40 text-emerald-200'
+          : 'rounded-xl p-4 text-sm fade-in bg-rose-950/70 border border-rose-500/40 text-rose-200';
+        loginFeedbackBox.textContent = message;
+        loginFeedbackBox.classList.remove('hidden');
+      }
+
+      // Appel générique à l'API REST PostgREST de Supabase
+      async function sbRequest(path, options) {
+        if (!isSupabaseConfigured(supabaseCfg)) {
+          throw new Error('Supabase non configuré');
+        }
+        const opts = options || {};
+        const headers = Object.assign({
+          'apikey': supabaseCfg.publishableKey,
+          'Authorization': 'Bearer ' + supabaseCfg.publishableKey,
+          'Content-Type': 'application/json'
+        }, opts.headers || {});
+
+        const response = await fetch(supabaseCfg.url + '/rest/v1/' + path, {
+          method: opts.method || 'GET',
+          headers: headers,
+          body: opts.body ? JSON.stringify(opts.body) : undefined
+        });
+
+        let data = null;
+        const text = await response.text();
+        if (text) {
+          try {
+            data = JSON.parse(text);
+          } catch (_) {
+            data = text;
+          }
+        }
+
+        if (!response.ok) {
+          const err = new Error((data && data.message) || ('HTTP ' + response.status));
+          err.status = response.status;
+          err.message = (data && data.message) || ('Erreur HTTP ' + response.status);
+          err.details = data && data.details;
+          err.hint = data && data.hint;
+          throw err;
+        }
+
+        return data;
+      }
+
+      // Convertit les lignes de pa_permissions (par perm_group: Admin, Chef, Membre, Stagiaire) vers permissionsByGrade
+      function applySupabasePermissionsRows(rows) {
+        if (!Array.isArray(rows) || rows.length === 0) return false;
+        const defaults = getDefaultPermissionsByGrade();
+        const byGroup = {};
+
+        rows.forEach(function (row) {
+          if (!row || !row.perm_group) return;
+          byGroup[row.perm_group] = {
+            rulesAndCodes: Boolean(row.can_view_academy),
+            modulesTraining: Boolean(row.can_manage_courses || row.can_view_academy),
+            manageApplications: Boolean(row.can_manage_members || row.can_manage_courses),
+            configurePermissions: Boolean(row.can_edit_permissions),
+            generalAdmin: Boolean(row.can_manage_members)
+          };
+        });
+
+        OFFICIAL_GRADES.forEach(function (grade) {
+          const groupCfg = byGroup[grade.permCategory];
+          if (groupCfg) {
+            appState.permissionsByGrade[grade.id] = Object.assign({}, defaults[grade.id], groupCfg);
+          }
+        });
+        return true;
+      }
+
+      // Synchronise pa_members et pa_permissions depuis Supabase (avec repli local automatique si non configuré)
+      async function syncFromSupabase(showSuccessToast) {
+        clearRlsHelp();
+        if (!isSupabaseConfigured(supabaseCfg)) {
+          supabaseConnected = false;
+          renderSupabaseBanner();
+          return;
+        }
+
+        try {
+          const [membersRows, permsRows] = await Promise.all([
+            sbRequest('pa_members?select=id,discord_id,display_name,grade&order=id.asc'),
+            sbRequest('pa_permissions?select=perm_group,can_view_academy,can_manage_members,can_edit_permissions,can_manage_courses')
+          ]);
+
+          if (Array.isArray(membersRows) && membersRows.length > 0) {
+            appState.allowedMembers = membersRows.map(function (row) {
+              const matchedGrade = findGradeByName(row.grade) || getGradeById(row.grade);
+              return {
+                id: 'sb-' + row.id,
+                dbId: row.id,
+                name: row.display_name || row.discord_id,
+                discordId: row.discord_id,
+                numericId: '',
+                gradeId: matchedGrade.id
+              };
+            });
+          }
+
+          applySupabasePermissionsRows(permsRows);
+
+          if (appState.currentSessionDiscordId && !findAuthorizedMember(appState.currentSessionDiscordId)) {
+            appState.currentSessionDiscordId = null;
+          }
+
+          saveState(appState);
+          supabaseConnected = true;
+          renderAll();
+
+          if (showSuccessToast) {
+            showAdminNotice('Synchronisation Supabase réussie (tables pa_members et pa_permissions à jour).', 'success');
+          }
+        } catch (err) {
+          supabaseConnected = false;
+          renderSupabaseBanner();
+          handleSupabaseError(err, 'Lecture / Synchronisation', 'pa_members / pa_permissions');
+        }
+      }
+
+      // Persiste la permission d'un grade dans pa_permissions (groupée par perm_group : Admin, Chef, Membre, Stagiaire)
+      async function persistPermissionToSupabase(grade, gradePerms) {
+        if (!isSupabaseConfigured(supabaseCfg)) return;
+        clearRlsHelp();
+
+        const payload = {
+          perm_group: grade.permCategory,
+          can_view_academy: Boolean(gradePerms.rulesAndCodes),
+          can_manage_members: Boolean(gradePerms.generalAdmin),
+          can_edit_permissions: Boolean(gradePerms.configurePermissions),
+          can_manage_courses: Boolean(gradePerms.modulesTraining),
+          updated_at: new Date().toISOString()
+        };
+
+        try {
+          await sbRequest('pa_permissions?on_conflict=perm_group', {
+            method: 'POST',
+            headers: {
+              'Prefer': 'resolution=merge-duplicates,return=minimal'
+            },
+            body: payload
+          });
+          supabaseConnected = true;
+          renderSupabaseBanner();
+        } catch (err) {
+          handleSupabaseError(err, 'Mise à jour permission (' + grade.permCategory + ')', 'pa_permissions');
+        }
+      }
+
+      // Ajoute un membre dans pa_members côté Supabase
+      async function insertMemberInSupabase(member) {
+        if (!isSupabaseConfigured(supabaseCfg)) return null;
+        clearRlsHelp();
+
+        const grade = getGradeById(member.gradeId);
+        const rows = await sbRequest('pa_members', {
+          method: 'POST',
+          headers: {
+            'Prefer': 'return=representation'
+          },
+          body: {
+            discord_id: member.discordId,
+            display_name: member.name,
+            grade: grade.name
+          }
+        });
+        return Array.isArray(rows) && rows[0] ? rows[0] : null;
+      }
+
+      // Supprime un membre de pa_members côté Supabase
+      async function deleteMemberInSupabase(member) {
+        if (!isSupabaseConfigured(supabaseCfg)) return;
+        clearRlsHelp();
+
+        const filter = member.dbId
+          ? 'id=eq.' + encodeURIComponent(member.dbId)
+          : 'discord_id=eq.' + encodeURIComponent(member.discordId);
+
+        await sbRequest('pa_members?' + filter, {
+          method: 'DELETE',
+          headers: {
+            'Prefer': 'return=minimal'
+          }
+        });
+      }
+
+      function renderSupabaseBanner() {
+        const dot = document.getElementById('supabase-status-dot');
+        const title = document.getElementById('supabase-status-title');
+        const desc = document.getElementById('supabase-status-desc');
+        const pill = document.getElementById('supabase-badge-pill');
+        const statMode = document.getElementById('stat-backend-mode');
+        const statSub = document.getElementById('stat-backend-sub');
+
+        const configured = isSupabaseConfigured(supabaseCfg);
+
+        if (configured && supabaseConnected) {
+          if (dot) dot.className = 'w-3 h-3 rounded-full bg-emerald-400 mt-1.5 shrink-0';
+          if (title) title.textContent = 'Connecté à Supabase (' + supabaseCfg.url.replace(/^https:\/\//, '') + ')';
+          if (desc) desc.innerHTML = 'Synchronisation active avec les tables <code class="text-blue-300">pa_members</code> et <code class="text-blue-300">pa_permissions</code>.';
+          if (pill) {
+            pill.textContent = 'Supabase Connecté';
+            pill.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 self-start sm:self-auto';
+          }
+          if (statMode) {
+            statMode.textContent = 'Supabase';
+            statMode.className = 'text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1.5';
+          }
+          if (statSub) statSub.textContent = 'pa_members & pa_permissions';
+        } else if (configured) {
+          if (dot) dot.className = 'w-3 h-3 rounded-full bg-amber-400 mt-1.5 shrink-0';
+          if (title) title.textContent = 'Supabase configuré (Repli local ou vérif RLS)';
+          if (desc) desc.innerHTML = 'URL enregistrée (<code class="text-blue-300">' + supabaseCfg.url + '</code>). Si une erreur RLS apparaît ci-dessous, vérifiez les policies sur <code class="text-blue-300">pa_members</code> et <code class="text-blue-300">pa_permissions</code>.';
+          if (pill) {
+            pill.textContent = 'Vérif / Repli Local';
+            pill.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 self-start sm:self-auto';
+          }
+          if (statMode) {
+            statMode.textContent = 'Repli Local';
+            statMode.className = 'text-xl sm:text-2xl font-extrabold text-amber-400 mt-1.5';
+          }
+          if (statSub) statSub.textContent = 'Config Supabase détectée';
+        } else {
+          if (dot) dot.className = 'w-3 h-3 rounded-full bg-amber-400 mt-1.5 shrink-0';
+          if (title) title.textContent = 'Mode Local (Repli automatique)';
+          if (desc) desc.innerHTML = 'Aucune URL/clé publique Supabase enregistrée : les données utilisent le stockage local du navigateur. Renseignez vos identifiants Supabase dans la section <strong>Permissions &amp; Supabase</strong> pour synchroniser <code class="text-blue-300">pa_members</code> et <code class="text-blue-300">pa_permissions</code>.';
+          if (pill) {
+            pill.textContent = 'Mode Local actif';
+            pill.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 self-start sm:self-auto';
+          }
+          if (statMode) {
+            statMode.textContent = 'Mode Local';
+            statMode.className = 'text-xl sm:text-2xl font-extrabold text-amber-400 mt-1.5';
+          }
+          if (statSub) statSub.textContent = 'Repli auto si non configuré';
+        }
+      }
+
+      // Recherche un membre autorisé par pseudo Discord ou ID numérique
+      function findAuthorizedMember(query) {
+        const needle = normalizeDiscordId(query);
+        if (!needle) return null;
+        return appState.allowedMembers.find(function (m) {
+          return normalizeDiscordId(m.discordId) === needle ||
+            (m.numericId && normalizeDiscordId(m.numericId) === needle);
+        }) || null;
+      }
+
+      function getCurrentSession() {
+        if (!appState.currentSessionDiscordId) return null;
+        const member = findAuthorizedMember(appState.currentSessionDiscordId);
+        if (!member) return null;
+        const grade = getGradeById(member.gradeId);
+        const perms = appState.permissionsByGrade[grade.id] || {};
+        return {
+          member: member,
+          grade: grade,
+          perms: perms
+        };
+      }
+
+      // Vérifie si l'utilisateur courant dispose d'une permission donnée
+      function hasPermission(permKey) {
+        const session = getCurrentSession();
+        if (!session) return false;
+        return Boolean(session.perms && session.perms[permKey]);
+      }
+
+      function canEditPermissions() {
+        return hasPermission('configurePermissions');
+      }
+
+      function canManageMembers() {
+        return hasPermission('generalAdmin');
+      }
+
+      function logoutCurrentUser() {
+        appState.currentSessionDiscordId = null;
+        saveState(appState);
+        if (loginFeedbackBox) {
+          loginFeedbackBox.classList.add('hidden');
+        }
+        renderAll();
+      }
+
+      function attemptLogin(rawDiscordId) {
+        const cleaned = String(rawDiscordId || '').trim();
+        if (!cleaned) {
+          showLoginFeedback('Veuillez saisir un identifiant Discord avant de vous connecter.', false);
+          return;
+        }
+
+        const matchedMember = findAuthorizedMember(cleaned);
+        if (!matchedMember) {
+          appState.currentSessionDiscordId = null;
+          saveState(appState);
+          showLoginFeedback(
+            'Accès refusé : l’identifiant Discord « ' + cleaned + ' » n’est pas présent dans la liste blanche autorisée par un administrateur.',
+            false
+          );
+          renderAll();
+          return;
+        }
+
+        appState.currentSessionDiscordId = matchedMember.discordId;
+        saveState(appState);
+        const grade = getGradeById(matchedMember.gradeId);
+        showLoginFeedback(
+          'Connexion réussie : bienvenue ' + matchedMember.name + ' (' + grade.name + ' — ' + grade.permCategory + ').',
+          true
+        );
+        renderAll();
+      }
+
+      // Rendu des 6 grades officiels
+      function renderOfficialGrades() {
+        if (!officialGradesGrid) return;
+        officialGradesGrid.innerHTML = '';
+
+        const catBadgeStyles = {
+          Admin: 'bg-gold-500/20 text-gold-300 border-gold-400/40',
+          Chef: 'bg-blue-600/20 text-blue-300 border-blue-500/40',
+          Membre: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          Stagiaire: 'bg-slate-800 text-slate-300 border-slate-700'
+        };
+
+        OFFICIAL_GRADES.forEach(function (grade) {
+          const card = document.createElement('div');
+          card.className = 'bg-navy-950 border border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-3';
+
+          const top = document.createElement('div');
+          top.className = 'flex items-start justify-between gap-2';
+
+          const title = document.createElement('h4');
+          title.className = 'font-bold text-white text-base';
+          title.textContent = grade.name;
+
+          const badge = document.createElement('span');
+          badge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold border shrink-0 ' + (catBadgeStyles[grade.permCategory] || catBadgeStyles.Stagiaire);
+          badge.textContent = grade.permCategory;
+
+          top.appendChild(title);
+          top.appendChild(badge);
+
+          const desc = document.createElement('p');
+          desc.className = 'text-xs text-slate-400 leading-relaxed';
+          desc.textContent = grade.desc;
+
+          card.appendChild(top);
+          card.appendChild(desc);
+          officialGradesGrid.appendChild(card);
+        });
+      }
+
+      // Rendu des comptes de démonstration pour tester chaque grade
+      function renderDemoAccounts() {
+        if (!demoAccountsList) return;
+        demoAccountsList.innerHTML = '';
+
+        appState.allowedMembers.slice(0, 6).forEach(function (member) {
+          const grade = getGradeById(member.gradeId);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-left p-3 rounded-xl bg-navy-950 hover:bg-navy-800 border border-slate-800 hover:border-blue-500/40 transition group';
+
+          const line1 = document.createElement('div');
+          line1.className = 'flex items-center justify-between gap-2';
+
+          const gName = document.createElement('span');
+          gName.className = 'text-xs font-bold text-white group-hover:text-gold-400 transition';
+          gName.textContent = grade.name;
+
+          const cat = document.createElement('span');
+          cat.className = 'text-[11px] font-semibold text-blue-300';
+          cat.textContent = grade.permCategory;
+
+          line1.appendChild(gName);
+          line1.appendChild(cat);
+
+          const line2 = document.createElement('div');
+          line2.className = 'mt-1 font-mono text-xs text-gold-400 truncate';
+          line2.textContent = member.discordId;
+
+          const line3 = document.createElement('div');
+          line3.className = 'text-[11px] text-slate-400 truncate';
+          line3.textContent = member.name + (member.numericId ? ' • ID ' + member.numericId : '');
+
+          btn.appendChild(line1);
+          btn.appendChild(line2);
+          btn.appendChild(line3);
+
+          btn.addEventListener('click', function () {
+            if (loginInput) {
+              loginInput.value = member.discordId;
+            }
+            attemptLogin(member.discordId);
+          });
+
+          demoAccountsList.appendChild(btn);
+        });
+      }
+
+      // Rendu de la matrice des permissions configurables par grade
+      function renderPermissionsMatrix() {
+        if (!permHead || !permBody) return;
+
+        const editable = canEditPermissions();
+        const modeLabel = document.getElementById('matrix-mode-label');
+        const editBadge = document.getElementById('matrix-edit-badge');
+
+        if (modeLabel) {
+          modeLabel.textContent = editable
+            ? 'Mode Édition actif : cochez ou décochez une permission pour mettre à jour immédiatement l’accès des grades et synchroniser pa_permissions.'
+            : 'Mode lecture seule — Connectez-vous avec un grade disposant de la permission « Configuration Permissions » pour modifier.';
+        }
+        if (editBadge) {
+          editBadge.textContent = editable ? 'Édition activée' : 'Lecture seule';
+          editBadge.className = editable
+            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 self-start sm:self-auto'
+            : 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 self-start sm:self-auto';
+        }
+
+        permHead.innerHTML = '';
+        const thGrade = document.createElement('th');
+        thGrade.className = 'py-3 px-3 font-bold text-white min-w-[180px]';
+        thGrade.textContent = 'Grade P.A';
+        permHead.appendChild(thGrade);
+
+        const thCat = document.createElement('th');
+        thCat.className = 'py-3 px-3 font-bold text-gold-400 min-w-[95px]';
+        thCat.textContent = 'Titre Perm';
+        permHead.appendChild(thCat);
+
+        PERMISSION_DEFINITIONS.forEach(function (perm) {
+          const th = document.createElement('th');
+          th.className = 'py-3 px-3 font-semibold text-center min-w-[125px]';
+          th.title = perm.desc;
+          th.textContent = perm.shortLabel;
+          permHead.appendChild(th);
+        });
+
+        permBody.innerHTML = '';
+        OFFICIAL_GRADES.forEach(function (grade) {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-navy-950/60 transition';
+
+          const tdGrade = document.createElement('td');
+          tdGrade.className = 'py-3.5 px-3 font-bold text-white';
+          tdGrade.textContent = grade.name;
+          tr.appendChild(tdGrade);
+
+          const tdCat = document.createElement('td');
+          tdCat.className = 'py-3.5 px-3';
+          const catSpan = document.createElement('span');
+          catSpan.className = 'px-2 py-0.5 rounded text-xs font-bold bg-navy-950 border border-slate-700 text-blue-300';
+          catSpan.textContent = grade.permCategory;
+          tdCat.appendChild(catSpan);
+          tr.appendChild(tdCat);
+
+          const gradePerms = appState.permissionsByGrade[grade.id] || {};
+
+          PERMISSION_DEFINITIONS.forEach(function (perm) {
+            const td = document.createElement('td');
+            td.className = 'py-3.5 px-3 text-center';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = Boolean(gradePerms[perm.key]);
+            checkbox.disabled = !editable;
+            checkbox.setAttribute('aria-label', grade.name + ' - ' + perm.label);
+            checkbox.className = 'w-4 h-4 rounded accent-blue-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60';
+
+            checkbox.addEventListener('change', async function () {
+              if (!canEditPermissions()) {
+                checkbox.checked = Boolean((appState.permissionsByGrade[grade.id] || {})[perm.key]);
+                return;
+              }
+              if (!appState.permissionsByGrade[grade.id]) {
+                appState.permissionsByGrade[grade.id] = {};
+              }
+              appState.permissionsByGrade[grade.id][perm.key] = checkbox.checked;
+              saveState(appState);
+              showAdminNotice(
+                'Permission « ' + perm.label + ' » ' + (checkbox.checked ? 'activée' : 'désactivée') + ' pour le grade ' + grade.name + '.',
+                'success'
+              );
+              renderAccessGates();
+              await persistPermissionToSupabase(grade, appState.permissionsByGrade[grade.id]);
+            });
+
+            td.appendChild(checkbox);
+            tr.appendChild(td);
+          });
+
+          permBody.appendChild(tr);
+        });
+      }
+
+      // Rendu des membres Discord autorisés
+      function renderAllowedMembers() {
+        if (!allowedMembersTbody) return;
+        allowedMembersTbody.innerHTML = '';
+
+        const manageAllowed = canManageMembers();
+
+        appState.allowedMembers.forEach(function (member) {
+          const grade = getGradeById(member.gradeId);
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-navy-950/50 transition';
+
+          const tdName = document.createElement('td');
+          tdName.className = 'py-3 px-3 font-semibold text-white';
+          tdName.textContent = member.name;
+
+          const tdDiscord = document.createElement('td');
+          tdDiscord.className = 'py-3 px-3 font-mono text-xs text-blue-300';
+          tdDiscord.textContent = member.discordId + (member.numericId ? ' (' + member.numericId + ')' : '');
+
+          const tdGrade = document.createElement('td');
+          tdGrade.className = 'py-3 px-3 font-semibold text-gold-400';
+          tdGrade.textContent = grade.name;
+
+          const tdCat = document.createElement('td');
+          tdCat.className = 'py-3 px-3 text-slate-300';
+          tdCat.textContent = grade.permCategory;
+
+          const tdAction = document.createElement('td');
+          tdAction.className = 'py-3 px-3 text-right';
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = 'Retirer';
+          delBtn.disabled = !manageAllowed;
+          delBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-500/30 disabled:opacity-40 disabled:cursor-not-allowed transition';
+
+          delBtn.addEventListener('click', async function () {
+            if (!canManageMembers()) return;
+
+            const isSelf = appState.currentSessionDiscordId &&
+              normalizeDiscordId(appState.currentSessionDiscordId) === normalizeDiscordId(member.discordId);
+
+            if (isSelf) {
+              showAdminNotice('Vous ne pouvez pas retirer votre propre identifiant Discord pendant votre session active.', 'error');
+              return;
+            }
+
+            if (isSupabaseConfigured(supabaseCfg)) {
+              try {
+                await deleteMemberInSupabase(member);
+              } catch (err) {
+                handleSupabaseError(err, 'Suppression membre', 'pa_members');
+                return;
+              }
+            }
+
+            appState.allowedMembers = appState.allowedMembers.filter(function (item) {
+              return item.id !== member.id;
+            });
+            saveState(appState);
+            showAdminNotice('Identifiant Discord « ' + member.discordId + ' » retiré de la liste blanche.', 'info');
+            renderAll();
+          });
+
+          tdAction.appendChild(delBtn);
+
+          tr.appendChild(tdName);
+          tr.appendChild(tdDiscord);
+          tr.appendChild(tdGrade);
+          tr.appendChild(tdCat);
+          tr.appendChild(tdAction);
+
+          allowedMembersTbody.appendChild(tr);
+        });
+      }
+
+      // Rendu du registre local des candidatures (soumis à la permission manageApplications)
+      function renderApplicationsRegister() {
+        const listEl = document.getElementById('applications-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        if (!localApplications.length) {
+          const empty = document.createElement('p');
+          empty.className = 'text-xs sm:text-sm text-slate-400';
+          empty.textContent = 'Aucune candidature enregistrée localement pour le moment.';
+          listEl.appendChild(empty);
+          return;
+        }
+
+        localApplications.forEach(function (app) {
+          const item = document.createElement('div');
+          item.className = 'bg-navy-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+          const left = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'font-bold text-white';
+          title.textContent = app.pseudoRp + ' (' + app.ageRp + ' ans) — Discord : ' + app.discordRadio;
+
+          const meta = document.createElement('div');
+          meta.className = 'text-xs text-slate-400 mt-1';
+          meta.textContent = 'Disponibilités : ' + app.disponibilites;
+
+          left.appendChild(title);
+          left.appendChild(meta);
+
+          const right = document.createElement('span');
+          right.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 self-start sm:self-auto';
+          right.textContent = 'Dossier prêt';
+
+          item.appendChild(left);
+          item.appendChild(right);
+          listEl.appendChild(item);
+        });
+      }
+
+      // Applique l'affichage ou le verrouillage des sections selon les permissions actives
+      function renderAccessGates() {
+        const gatedSections = ['modulesTraining', 'rulesAndCodes', 'manageApplications', 'generalAdmin'];
+        gatedSections.forEach(function (key) {
+          const allowed = hasPermission(key);
+          const gateBox = document.getElementById('gate-' + key);
+          const contentBox = document.getElementById('content-' + key);
+          if (gateBox) gateBox.classList.toggle('hidden', allowed);
+          if (contentBox) contentBox.classList.toggle('hidden', !allowed);
+        });
+
+        renderPermissionsMatrix();
+        renderAllowedMembers();
+        renderApplicationsRegister();
+      }
+
+      // Met à jour les indicateurs de session dans le header, mobile et hero
+      function renderSessionUI() {
+        const session = getCurrentSession();
+        const headerBadge = document.getElementById('header-session-badge');
+        const headerUserLabel = document.getElementById('header-user-label');
+        const headerGradePill = document.getElementById('header-grade-pill');
+        const headerAuthBtn = document.getElementById('header-auth-btn');
+
+        const mobileBanner = document.getElementById('mobile-session-banner');
+        const mobileUserText = document.getElementById('mobile-user-text');
+        const mobileGradeText = document.getElementById('mobile-grade-text');
+        const mobileAuthLink = document.getElementById('mobile-auth-link');
+
+        const heroTitle = document.getElementById('hero-session-title');
+        const heroBadge = document.getElementById('hero-session-badge');
+        const heroDiscordId = document.getElementById('hero-discord-id');
+        const heroGradeName = document.getElementById('hero-grade-name');
+        const heroPermCat = document.getElementById('hero-perm-cat');
+
+        const statCount = document.getElementById('stat-allowed-count');
+        if (statCount) {
+          statCount.innerHTML = appState.allowedMembers.length + ' <span class="text-base font-semibold text-gold-400">Discord</span>';
+        }
+
+        if (session) {
+          if (headerBadge) {
+            headerBadge.classList.remove('hidden');
+            headerBadge.classList.add('flex');
+          }
+          if (headerUserLabel) headerUserLabel.textContent = session.member.name;
+          if (headerGradePill) headerGradePill.textContent = session.grade.name + ' (' + session.grade.permCategory + ')';
+          if (headerAuthBtn) headerAuthBtn.classList.add('hidden');
+          if (headerLogoutBtn) headerLogoutBtn.classList.remove('hidden');
+
+          if (mobileBanner) {
+            mobileBanner.classList.remove('hidden');
+            mobileBanner.classList.add('flex');
+          }
+          if (mobileUserText) mobileUserText.textContent = session.member.name + ' (' + session.member.discordId + ')';
+          if (mobileGradeText) mobileGradeText.textContent = session.grade.name;
+          if (mobileAuthLink) mobileAuthLink.classList.add('hidden');
+          if (mobileLogoutBtn) mobileLogoutBtn.classList.remove('hidden');
+
+          if (heroTitle) heroTitle.textContent = session.member.name;
+          if (heroBadge) {
+            heroBadge.textContent = 'Connecté';
+            heroBadge.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          }
+          if (heroDiscordId) heroDiscordId.textContent = session.member.discordId;
+          if (heroGradeName) heroGradeName.textContent = session.grade.name;
+          if (heroPermCat) heroPermCat.textContent = session.grade.permCategory;
+
+          if (activeSessionCard) {
+            activeSessionCard.classList.remove('hidden');
+            document.getElementById('session-member-name').textContent = session.member.name;
+            document.getElementById('session-discord-id').textContent = session.member.discordId;
+            document.getElementById('session-grade-name').textContent = session.grade.name;
+            document.getElementById('session-perm-title').textContent = session.grade.permCategory;
+          }
+        } else {
+          if (headerBadge) {
+            headerBadge.classList.add('hidden');
+            headerBadge.classList.remove('flex');
+          }
+          if (headerAuthBtn) headerAuthBtn.classList.remove('hidden');
+          if (headerLogoutBtn) headerLogoutBtn.classList.add('hidden');
+
+          if (mobileBanner) {
+            mobileBanner.classList.add('hidden');
+            mobileBanner.classList.remove('flex');
+          }
+          if (mobileAuthLink) mobileAuthLink.classList.remove('hidden');
+          if (mobileLogoutBtn) mobileLogoutBtn.classList.add('hidden');
+
+          if (heroTitle) heroTitle.textContent = 'Visiteur non connecté';
+          if (heroBadge) {
+            heroBadge.textContent = 'Mode Public';
+            heroBadge.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700';
+          }
+          if (heroDiscordId) heroDiscordId.textContent = 'Aucun';
+          if (heroGradeName) heroGradeName.textContent = 'Visiteur';
+          if (heroPermCat) heroPermCat.textContent = 'Aucune';
+
+          if (activeSessionCard) {
+            activeSessionCard.classList.add('hidden');
+          }
+        }
+      }
+
+      function populateGradeSelect() {
+        if (!newMemberGradeSelect) return;
+        newMemberGradeSelect.innerHTML = '';
+        OFFICIAL_GRADES.forEach(function (grade) {
+          const opt = document.createElement('option');
+          opt.value = grade.id;
+          opt.textContent = grade.name + ' (' + grade.permCategory + ')';
+          newMemberGradeSelect.appendChild(opt);
+        });
+      }
+
+      function populateSupabaseInputs() {
+        const urlInput = document.getElementById('supabase-url-input');
+        const keyInput = document.getElementById('supabase-key-input');
+        if (urlInput) urlInput.value = supabaseCfg.url || '';
+        if (keyInput) keyInput.value = supabaseCfg.publishableKey || '';
+      }
+
+      function renderAll() {
+        renderSupabaseBanner();
+        renderSessionUI();
+        renderDemoAccounts();
+        renderAccessGates();
+      }
+
+      try {
+        populateGradeSelect();
+        populateSupabaseInputs();
+        renderOfficialGrades();
+        renderAll();
+
+        // Tentative de synchronisation initiale si Supabase est déjà configuré
+        if (isSupabaseConfigured(supabaseCfg)) {
+          syncFromSupabase(false);
+        }
+
+        // --- Formulaire de configuration Supabase ---
+        const sbConfigForm = document.getElementById('supabase-config-form');
+        const clearSbBtn = document.getElementById('clear-supabase-btn');
+        const syncSbNowBtn = document.getElementById('sync-supabase-now-btn');
+
+        if (sbConfigForm) {
+          sbConfigForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            clearRlsHelp();
+
+            const urlVal = document.getElementById('supabase-url-input').value.trim().replace(/\/+$/, '');
+            const keyVal = document.getElementById('supabase-key-input').value.trim();
+
+            if (!urlVal || !keyVal) {
+              supabaseCfg = { url: '', publishableKey: '' };
+              saveSupabaseConfig(supabaseCfg);
+              supabaseConnected = false;
+              showAdminNotice('Identifiants vidés : passage automatique en mode local.', 'info');
+              renderAll();
+              return;
+            }
+
+            if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(urlVal)) {
+              showAdminNotice('L’URL Supabase doit ressembler à https://votre-projet.supabase.co', 'error');
+              return;
+            }
+
+            supabaseCfg = { url: urlVal, publishableKey: keyVal };
+            saveSupabaseConfig(supabaseCfg);
+            showAdminNotice('Configuration Supabase enregistrée. Synchronisation en cours...', 'info');
+            await syncFromSupabase(true);
+          });
+        }
+
+        if (clearSbBtn) {
+          clearSbBtn.addEventListener('click', function () {
+            clearRlsHelp();
+            supabaseCfg = { url: '', publishableKey: '' };
+            saveSupabaseConfig(supabaseCfg);
+            supabaseConnected = false;
+            populateSupabaseInputs();
+            showAdminNotice('Mode local activé (repli automatique sans Supabase).', 'info');
+            renderAll();
+          });
+        }
+
+        if (syncSbNowBtn) {
+          syncSbNowBtn.addEventListener('click', async function () {
+            if (!isSupabaseConfigured(supabaseCfg)) {
+              showAdminNotice('Renseignez d’abord l’URL du projet et la clé publique Supabase.', 'info');
+              return;
+            }
+            await syncFromSupabase(true);
+          });
+        }
+
+        // --- 1. Gestion du menu mobile ---
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const menuIconOpen = document.getElementById('menu-icon-open');
+        const menuIconClose = document.getElementById('menu-icon-close');
+        const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+
+        function toggleMobileMenu(forceClose = false) {
+          const isCurrentlyOpen = !mobileMenu.classList.contains('hidden');
+          const shouldOpen = forceClose ? false : !isCurrentlyOpen;
+
+          mobileMenu.classList.toggle('hidden', !shouldOpen);
+          menuIconOpen.classList.toggle('hidden', shouldOpen);
+          menuIconClose.classList.toggle('hidden', !shouldOpen);
+          mobileMenuBtn.setAttribute('aria-expanded', String(shouldOpen));
+        }
+
+        if (mobileMenuBtn && mobileMenu) {
+          mobileMenuBtn.addEventListener('click', function () {
+            toggleMobileMenu();
+          });
+
+          mobileNavLinks.forEach(function (link) {
+            link.addEventListener('click', function () {
+              toggleMobileMenu(true);
+            });
+          });
+        }
+
+        // --- 2. Connexion & Déconnexion Discord ---
+        if (loginForm && loginInput) {
+          loginForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            attemptLogin(loginInput.value);
+          });
+        }
+
+        if (disconnectBtn) {
+          disconnectBtn.addEventListener('click', logoutCurrentUser);
+        }
+        if (headerLogoutBtn) {
+          headerLogoutBtn.addEventListener('click', logoutCurrentUser);
+        }
+        if (mobileLogoutBtn) {
+          mobileLogoutBtn.addEventListener('click', function () {
+            toggleMobileMenu(true);
+            logoutCurrentUser();
+          });
+        }
+
+        // --- 3. Ajout d'un membre Discord dans la liste blanche (Admin) ---
+        if (addMemberForm) {
+          addMemberForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            if (!canManageMembers()) {
+              showAdminNotice('Action refusée : votre grade n’a pas la permission Administration Générale.', 'error');
+              return;
+            }
+
+            const nameInput = document.getElementById('new-member-name');
+            const idInput = document.getElementById('new-member-discord-id');
+            const gradeSelect = document.getElementById('new-member-grade');
+
+            const memberName = nameInput.value.trim();
+            const discordId = idInput.value.trim();
+            const gradeId = gradeSelect.value;
+
+            if (memberName.length < 2) {
+              showAdminNotice('Veuillez renseigner un nom ou pseudo valide (au moins 2 caractères).', 'error');
+              return;
+            }
+            if (discordId.length < 2) {
+              showAdminNotice('Veuillez saisir un identifiant Discord valide.', 'error');
+              return;
+            }
+
+            const alreadyExists = appState.allowedMembers.some(function (m) {
+              return normalizeDiscordId(m.discordId) === normalizeDiscordId(discordId);
+            });
+
+            if (alreadyExists) {
+              showAdminNotice('Cet identifiant Discord figure déjà dans la liste autorisée.', 'error');
+              return;
+            }
+
+            const newMember = {
+              id: 'member-' + Date.now(),
+              dbId: null,
+              name: memberName,
+              discordId: discordId,
+              numericId: '',
+              gradeId: gradeId
+            };
+
+            if (isSupabaseConfigured(supabaseCfg)) {
+              try {
+                const inserted = await insertMemberInSupabase(newMember);
+                if (inserted && inserted.id) {
+                  newMember.dbId = inserted.id;
+                  newMember.id = 'sb-' + inserted.id;
+                }
+                supabaseConnected = true;
+              } catch (err) {
+                handleSupabaseError(err, 'Ajout membre', 'pa_members');
+                return;
+              }
+            }
+
+            appState.allowedMembers.push(newMember);
+            saveState(appState);
+            nameInput.value = '';
+            idInput.value = '';
+            showAdminNotice('Identifiant Discord « ' + discordId + ' » ajouté avec le grade ' + getGradeById(gradeId).name + '.', 'success');
+            renderAll();
+          });
+        }
+
+        // --- 4. Export / Import JSON & Réinitialisation ---
+        const exportJsonBtn = document.getElementById('export-json-btn');
+        const importJsonInput = document.getElementById('import-json-input');
+        const resetConfigBtn = document.getElementById('reset-config-btn');
+
+        if (exportJsonBtn) {
+          exportJsonBtn.addEventListener('click', function () {
+            try {
+              const payload = {
+                exportedAt: new Date().toISOString(),
+                allowedMembers: appState.allowedMembers,
+                permissionsByGrade: appState.permissionsByGrade
+              };
+              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'police-academy-permissions.json';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              URL.revokeObjectURL(url);
+              showAdminNotice('Configuration exportée au format JSON (police-academy-permissions.json).', 'success');
+            } catch (exportErr) {
+              showAdminNotice('Impossible d’exporter le fichier JSON dans ce navigateur.', 'error');
+            }
+          });
+        }
+
+        if (importJsonInput) {
+          importJsonInput.addEventListener('change', function (event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+              try {
+                const parsed = JSON.parse(String(e.target.result || '{}'));
+                if (!parsed || typeof parsed !== 'object') {
+                  throw new Error('JSON invalide');
+                }
+                const defaults = getDefaultState();
+                const importedPerms = {};
+                OFFICIAL_GRADES.forEach(function (grade) {
+                  importedPerms[grade.id] = Object.assign(
+                    {},
+                    defaults.permissionsByGrade[grade.id],
+                    (parsed.permissionsByGrade && parsed.permissionsByGrade[grade.id]) || {}
+                  );
+                });
+
+                appState.allowedMembers = Array.isArray(parsed.allowedMembers) && parsed.allowedMembers.length > 0
+                  ? parsed.allowedMembers
+                  : appState.allowedMembers;
+                appState.permissionsByGrade = importedPerms;
+
+                if (appState.currentSessionDiscordId && !findAuthorizedMember(appState.currentSessionDiscordId)) {
+                  appState.currentSessionDiscordId = null;
+                }
+
+                saveState(appState);
+                showAdminNotice('Configuration JSON importée et appliquée avec succès.', 'success');
+                renderAll();
+              } catch (importErr) {
+                showAdminNotice('Erreur lors de l’importation : le fichier JSON n’est pas conforme.', 'error');
+              } finally {
+                importJsonInput.value = '';
+              }
+            };
+            reader.readAsText(file);
+          });
+        }
+
+        if (resetConfigBtn) {
+          resetConfigBtn.addEventListener('click', function () {
+            clearRlsHelp();
+            appState = getDefaultState();
+            saveState(appState);
+            if (loginFeedbackBox) loginFeedbackBox.classList.add('hidden');
+            showAdminNotice('Configuration réinitialisée aux valeurs par défaut (6 grades, permissions initiales et comptes démo).', 'info');
+            renderAll();
+          });
+        }
+
+        // --- 5. Gestion du formulaire de candidature ---
+        const form = document.getElementById('candidature-form');
+        const errorBox = document.getElementById('form-error-box');
+        const errorList = document.getElementById('form-error-list');
+        const summaryOutput = document.getElementById('summary-output');
+        const copyBtn = document.getElementById('copy-summary-btn');
+        const copyFeedback = document.getElementById('copy-feedback');
+        const statusBadge = document.getElementById('status-badge');
+        const resetBtn = document.getElementById('reset-form-btn');
+        const clearAppsBtn = document.getElementById('clear-apps-btn');
+
+        function showErrors(messages) {
+          errorList.innerHTML = '';
+          messages.forEach(function (msg) {
+            const li = document.createElement('li');
+            li.textContent = msg;
+            errorList.appendChild(li);
+          });
+          errorBox.classList.remove('hidden');
+          errorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function clearErrors() {
+          errorBox.classList.add('hidden');
+          errorList.innerHTML = '';
+        }
+
+        function buildFormattedApplication(data) {
+          return [
+            '========================================',
+            '🚔 DOSSIER DE CANDIDATURE — POLICE ACADEMY',
+            '========================================',
+            '• Pseudo RP : ' + data.pseudoRp,
+            '• Âge RP : ' + data.ageRp + ' ans',
+            '• Discord / Indicatif : ' + data.discordRadio,
+            '• Disponibilités : ' + data.disponibilites,
+            '',
+            '📋 EXPÉRIENCE RP :',
+            data.experienceRp,
+            '',
+            '🎯 MOTIVATIONS :',
+            data.motivation,
+            '========================================'
+          ].join('\n');
+        }
+
+        if (form) {
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            clearErrors();
+            copyFeedback.classList.add('hidden');
+
+            const pseudoRp = document.getElementById('pseudo-rp').value.trim();
+            const ageRpRaw = document.getElementById('age-rp').value.trim();
+            const ageRp = Number(ageRpRaw);
+            const discordRadio = document.getElementById('discord-radio').value.trim();
+            const disponibilites = document.getElementById('disponibilites').value.trim();
+            const experienceRp = document.getElementById('experience-rp').value.trim();
+            const motivation = document.getElementById('motivation').value.trim();
+
+            const errors = [];
+
+            if (pseudoRp.length < 3) {
+              errors.push('Le Pseudo RP doit contenir au moins 3 caractères.');
+            }
+            if (!ageRpRaw || Number.isNaN(ageRp) || ageRp < 18 || ageRp > 85) {
+              errors.push('L’Âge RP doit être un nombre compris entre 18 et 85 ans.');
+            }
+            if (discordRadio.length < 2) {
+              errors.push('Veuillez indiquer votre identifiant Discord ou indicatif.');
+            }
+            if (disponibilites.length < 3) {
+              errors.push('Veuillez renseigner vos disponibilités.');
+            }
+            if (experienceRp.length < 15) {
+              errors.push('Veuillez détailler davantage votre expérience RP (minimum 15 caractères).');
+            }
+            if (motivation.length < 20) {
+              errors.push('Veuillez développer vos motivations (minimum 20 caractères).');
+            }
+
+            if (errors.length > 0) {
+              showErrors(errors);
+              return;
+            }
+
+            const appPayload = {
+              pseudoRp: pseudoRp,
+              ageRp: ageRp,
+              discordRadio: discordRadio,
+              disponibilites: disponibilites,
+              experienceRp: experienceRp,
+              motivation: motivation
+            };
+
+            generatedText = buildFormattedApplication(appPayload);
+            summaryOutput.textContent = generatedText;
+            copyBtn.disabled = false;
+            statusBadge.textContent = 'Prêt à copier';
+            statusBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+
+            localApplications.unshift(Object.assign({ id: 'app-' + Date.now() }, appPayload));
+            saveApplications(localApplications);
+            renderApplicationsRegister();
+          });
+        }
+
+        if (clearAppsBtn) {
+          clearAppsBtn.addEventListener('click', function () {
+            if (!hasPermission('manageApplications')) return;
+            localApplications = [];
+            saveApplications(localApplications);
+            renderApplicationsRegister();
+          });
+        }
+
+        // --- 6. Copie dans le presse-papiers compatible iFrame / GitHub Pages ---
+        if (copyBtn) {
+          copyBtn.addEventListener('click', function () {
+            if (!generatedText) return;
+
+            try {
+              const tempTextArea = document.createElement('textarea');
+              tempTextArea.value = generatedText;
+              tempTextArea.setAttribute('readonly', '');
+              tempTextArea.style.position = 'fixed';
+              tempTextArea.style.opacity = '0';
+              document.body.appendChild(tempTextArea);
+              tempTextArea.select();
+              tempTextArea.setSelectionRange(0, tempTextArea.value.length);
+
+              const copied = document.execCommand('copy');
+              document.body.removeChild(tempTextArea);
+
+              if (copied) {
+                copyFeedback.textContent = 'Dossier copié dans le presse-papiers ! Vous pouvez maintenant le coller sur Discord.';
+                copyFeedback.className = 'rounded-xl bg-emerald-950/70 border border-emerald-500/40 px-4 py-3 text-xs sm:text-sm text-emerald-200 font-medium';
+                copyFeedback.classList.remove('hidden');
+              } else {
+                throw new Error('execCommand a retourné faux');
+              }
+            } catch (copyErr) {
+              copyFeedback.textContent = 'Sélectionnez manuellement le texte dans l’encadré ci-dessus puis faites Ctrl+C / Cmd+C.';
+              copyFeedback.className = 'rounded-xl bg-amber-950/70 border border-amber-500/40 px-4 py-3 text-xs sm:text-sm text-amber-200 font-medium';
+              copyFeedback.classList.remove('hidden');
+            }
+          });
+        }
+
+        // --- 7. Réinitialisation du formulaire de candidature ---
+        if (resetBtn && form) {
+          resetBtn.addEventListener('click', function () {
+            form.reset();
+            clearErrors();
+            copyFeedback.classList.add('hidden');
+            generatedText = '';
+            copyBtn.disabled = true;
+            summaryOutput.textContent = 'Remplissez et validez le formulaire à gauche pour générer votre dossier de candidature formaté pour Discord.';
+            statusBadge.textContent = 'En attente';
+            statusBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300';
+          });
+        }
+      } catch (initError) {
+        console.error('Erreur lors de l’initialisation du portail Police Academy :', initError);
+      }
+    })();
+  </script>
+</body>
+</html>
