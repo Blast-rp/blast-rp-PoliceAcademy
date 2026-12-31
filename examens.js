@@ -162,6 +162,8 @@
   ];
 
   const LOCAL_CODES_KEY = "mdt_pa_exam_codes_v1";
+  let selectedCardSetId = "istc";
+  let lastFetchedRows = [];
 
   function getCtx() {
     return window.MDTApp || {};
@@ -194,7 +196,8 @@
     if (record?.submitted_at || record?.candidate_name || record?.score) {
       return [{
         candidate_name: record.candidate_name || "Candidat",
-        exam_set_title: record.exam_set_title || record.exam_title || "Examen",
+        exam_set_id: record.exam_set_id || record.answers?._questionnaire_id || null,
+        exam_set_title: record.exam_set_title || record.answers?._questionnaire_title || record.exam_title || "Examen",
         score: record.score || "Reçu",
         answers: record.answers || null,
         submitted_at: record.submitted_at || null
@@ -424,9 +427,90 @@
     return { ok: true, score };
   }
 
+  function selectCard(setId) {
+    const { $ } = getCtx();
+    selectedCardSetId = EXAM_SETS[setId] ? setId : "istc";
+    const chosenSet = getExamSetById(selectedCardSetId);
+
+    document.querySelectorAll("[data-exam-card]").forEach((card) => {
+      const isSelected = card.getAttribute("data-exam-card") === selectedCardSetId;
+      card.style.borderColor = isSelected ? "var(--blue)" : "var(--line)";
+      card.style.boxShadow = isSelected ? "0 0 0 1px var(--blue)" : "none";
+      const badge = card.querySelector("[data-card-selected-badge]");
+      if (badge) {
+        badge.classList.toggle("hidden", !isSelected);
+      }
+    });
+
+    if ($("selectedCardBanner")) {
+      $("selectedCardBanner").innerHTML = `Carte sélectionnée : <strong>${chosenSet.title}</strong> (${chosenSet.questions.length} questions)`;
+    }
+    if ($("examSetSelect") && !$("examSetSelect").value) {
+      // Laisse "Au choix du rookie" si non forcé, ou met à jour l'intitulé si par défaut
+    }
+    if ($("launchSelectedExamBtn")) {
+      $("launchSelectedExamBtn").textContent = `Lancer ${chosenSet.title} →`;
+    }
+  }
+
+  function openSubmissionAnswersModal(recordCode, subIndex) {
+    const { escapeHTML, pageContent } = getCtx();
+    const record = lastFetchedRows.find((r) => String(r.code) === String(recordCode));
+    if (!record) return;
+    const subs = normalizeSubmissions(record);
+    const sub = subs[Number(subIndex)];
+    if (!sub) return;
+
+    const answers = sub.answers || {};
+    const resolvedSetId = sub.exam_set_id || answers._questionnaire_id || record.exam_set_id || "istc";
+    const examSet = getExamSetById(resolvedSetId);
+
+    const existing = pageContent.querySelector("#submissionAnswersDrawer");
+    if (existing) existing.remove();
+
+    const drawer = document.createElement("section");
+    drawer.id = "submissionAnswersDrawer";
+    drawer.className = "panel page-panel";
+    drawer.innerHTML = `
+      <div class="panel-head">
+        <h2>Réponses de ${escapeHTML(sub.candidate_name || "Candidat")} · ${escapeHTML(sub.exam_set_title || examSet.title)}</h2>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="status-pill ok">Note : ${escapeHTML(sub.score || "—")}</span>
+          <button class="btn-ghost" type="button" id="closeAnswersDrawerBtn">✕ Fermer</button>
+        </div>
+      </div>
+      <div class="panel-body" style="display:grid;gap:12px">
+        ${examSet.questions.map((q, idx) => {
+          const chosenIdx = answers[q.id] !== undefined && answers[q.id] !== null ? Number(answers[q.id]) : null;
+          const chosenLabel = chosenIdx !== null && q.options[chosenIdx] !== undefined ? q.options[chosenIdx] : "Aucune réponse enregistrée";
+          const correctLabel = q.options[q.correctIndex] || "";
+          const isCorrect = chosenIdx === q.correctIndex;
+
+          return `
+            <div style="padding:12px 14px;border:1px solid ${isCorrect ? "rgba(85,201,154,.35)" : "rgba(228,119,119,.35)"};border-radius:8px;background:#0b1420">
+              <div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:6px">
+                <strong style="font-size:12px;color:#edf3fa">${idx + 1}. ${escapeHTML(q.question)}</strong>
+                <span class="status-pill ${isCorrect ? "ok" : "bad"}">${isCorrect ? "Correct" : "Incorrect"}</span>
+              </div>
+              <div style="font-size:12px;color:${isCorrect ? "var(--green)" : "var(--red)"}">
+                Réponse donnée : <strong>${escapeHTML(chosenLabel)}</strong>
+              </div>
+              ${!isCorrect ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">Bonne réponse : <strong style="color:#dbe5f1">${escapeHTML(correctLabel)}</strong></div>` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    pageContent.appendChild(drawer);
+    drawer.querySelector("#closeAnswersDrawerBtn")?.addEventListener("click", () => drawer.remove());
+    drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
   function launchMemberExam(setId) {
     const { escapeHTML, pageContent, crumb, currentMember } = getCtx();
-    const examSet = getExamSetById(setId);
+    const targetId = setId || selectedCardSetId;
+    const examSet = getExamSetById(targetId);
     if (crumb) crumb.textContent = `Examens / ${examSet.title}`;
 
     pageContent.innerHTML = `
@@ -497,7 +581,7 @@
         const box = pageContent.querySelector("#directExamResultBox");
         if (box) {
           box.classList.remove("hidden");
-          box.innerHTML = `Examen <strong>${escapeHTML(examSet.title)}</strong> validé pour <strong>${escapeHTML(candidateName)}</strong> — Score : <strong>${escapeHTML(res.score)}</strong>.`;
+          box.innerHTML = `Examen <strong>${escapeHTML(examSet.title)}</strong> validé pour <strong>${escapeHTML(candidateName)}</strong> — Note : <strong>${escapeHTML(res.score)}</strong>. Les réponses sont disponibles dans l'historique des résultats.`;
         }
       }
     });
@@ -652,36 +736,46 @@
   async function render() {
     const { $, escapeHTML, pageContent, crumb } = getCtx();
     if (crumb) crumb.textContent = "Examens";
+    const initialSet = getExamSetById(selectedCardSetId);
 
     pageContent.innerHTML = `
       <div class="page-heading">
         <div>
           <div class="eyebrow">Formation &amp; évaluations · Police Academy</div>
           <h1 class="page-title">Examens &amp; Questionnaires</h1>
-          <p class="page-desc">Lancez directement l'examen de votre choix ou générez un code rookie valide 1 heure.</p>
+          <p class="page-desc">Cliquez sur une carte pour la sélectionner, lancez l'examen ou générez un code rookie valide 1 heure.</p>
         </div>
-        <div class="date-chip">4 CARTES DISPONIBLES · CODE 1H</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="date-chip" id="selectedCardBanner">Carte sélectionnée : <strong>${escapeHTML(initialSet.title)}</strong> (${initialSet.questions.length} questions)</span>
+          <button class="btn-primary" type="button" id="launchSelectedExamBtn">Lancer ${escapeHTML(initialSet.title)} →</button>
+        </div>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px">
-        ${EXAM_SET_LIST.map((set) => `
-          <article class="panel" style="display:flex;flex-direction:column;justify-content:space-between">
-            <div>
-              <div class="panel-head">
-                <span class="grade-tag">${escapeHTML(set.category)}</span>
-                <span>${set.questions.length} QUESTIONS</span>
+        ${EXAM_SET_LIST.map((set) => {
+          const isSel = set.id === selectedCardSetId;
+          return `
+            <article data-exam-card="${escapeHTML(set.id)}" class="panel" style="display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;border-color:${isSel ? "var(--blue)" : "var(--line)"};box-shadow:${isSel ? "0 0 0 1px var(--blue)" : "none"}">
+              <div>
+                <div class="panel-head">
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <span class="grade-tag">${escapeHTML(set.category)}</span>
+                    <span class="status-pill ok ${isSel ? "" : "hidden"}" data-card-selected-badge>Sélectionnée</span>
+                  </div>
+                  <span>${set.questions.length} Q.</span>
+                </div>
+                <div class="panel-body">
+                  <h2 style="font-size:15px;text-transform:none;letter-spacing:0;color:#edf3fa;margin-bottom:6px">${escapeHTML(set.title)}</h2>
+                  <p style="font-size:12px;color:var(--muted);line-height:1.5">${escapeHTML(set.summary)}</p>
+                </div>
               </div>
-              <div class="panel-body">
-                <h2 style="font-size:15px;text-transform:none;letter-spacing:0;color:#edf3fa;margin-bottom:6px">${escapeHTML(set.title)}</h2>
-                <p style="font-size:12px;color:var(--muted);line-height:1.5">${escapeHTML(set.summary)}</p>
+              <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <button class="btn-ghost" type="button" data-choose-card="${escapeHTML(set.id)}">Choisir carte</button>
+                <button class="btn-primary" type="button" data-launch-set="${escapeHTML(set.id)}">Lancer →</button>
               </div>
-            </div>
-            <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <button class="btn-ghost" type="button" data-gen-for-set="${escapeHTML(set.id)}">Code 1h</button>
-              <button class="btn-primary" type="button" data-launch-set="${escapeHTML(set.id)}">Lancer l'examen →</button>
-            </div>
-          </article>
-        `).join("")}
+            </article>
+          `;
+        }).join("")}
       </div>
 
       <section class="panel" style="margin-bottom:18px">
@@ -692,7 +786,7 @@
         <div class="panel-body">
           <form id="generateExamCodeForm" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
             <div class="field" style="flex:1;min-width:200px;margin-bottom:0">
-              <label for="examSetSelect">Questionnaire associé (optionnel)</label>
+              <label for="examSetSelect">Questionnaire associé</label>
               <select id="examSetSelect">
                 <option value="">Au choix du rookie (4 cartes)</option>
                 ${EXAM_SET_LIST.map((s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.title)}</option>`).join("")}
@@ -710,37 +804,42 @@
 
       <section class="panel">
         <div class="panel-head">
-          <h2>Codes générés &amp; résultats reçus</h2>
+          <h2>Codes générés, notes &amp; réponses reçues</h2>
           <span id="examCodesCount">CHARGEMENT…</span>
         </div>
         <div id="examCodesList"><div class="empty">Chargement des examens…</div></div>
       </section>
     `;
 
-    pageContent.querySelectorAll("[data-launch-set]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        launchMemberExam(btn.getAttribute("data-launch-set"));
+    $("launchSelectedExamBtn")?.addEventListener("click", () => launchMemberExam(selectedCardSetId));
+
+    pageContent.querySelectorAll("[data-exam-card]").forEach((card) => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("[data-launch-set]")) return;
+        selectCard(card.getAttribute("data-exam-card"));
       });
     });
 
-    pageContent.querySelectorAll("[data-gen-for-set]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const setId = btn.getAttribute("data-gen-for-set");
-        const setObj = getExamSetById(setId);
-        const { record, remote } = await createExamCode(`Examen ${setObj.title}`, setId);
-        const box = $("generatedCodeBox");
-        if (box) {
-          box.classList.remove("hidden");
-          box.innerHTML = `Code <strong>${escapeHTML(setObj.title)}</strong> (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "" : "· <em>Stockage local</em>"}`;
-        }
-        await refreshTable();
+    pageContent.querySelectorAll("[data-choose-card]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectCard(btn.getAttribute("data-choose-card"));
+      });
+    });
+
+    pageContent.querySelectorAll("[data-launch-set]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute("data-launch-set");
+        selectCard(id);
+        launchMemberExam(id);
       });
     });
 
     $("generateExamCodeForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = $("examTitleInput")?.value || "Examen Rookie P.A.";
-      const chosenSetId = $("examSetSelect")?.value || null;
+      const chosenSetId = $("examSetSelect")?.value || selectedCardSetId || null;
       const btn = $("genCodeBtn");
       if (btn) btn.disabled = true;
       const { record, remote } = await createExamCode(title, chosenSetId);
@@ -760,8 +859,9 @@
   async function refreshTable() {
     const { $, escapeHTML } = getCtx();
     const rows = await fetchExamCodes();
+    lastFetchedRows = rows;
     if ($("examCodesCount")) {
-      $("examCodesCount").textContent = `${rows.length} CODE(S)`;
+      $("examCodesCount").textContent = `${rows.length} SESSION(S)`;
     }
     const container = $("examCodesList");
     if (!container) return;
@@ -776,35 +876,41 @@
         <table class="member-table">
           <thead>
             <tr>
-              <th>Code</th>
-              <th>Session</th>
-              <th>Validité (1h)</th>
-              <th>Candidats, Carte &amp; Résultats</th>
+              <th>Code / Session</th>
+              <th>Type</th>
+              <th>Validité</th>
+              <th>Candidats, Note &amp; Réponses</th>
             </tr>
           </thead>
           <tbody>
             ${rows.map((r) => {
               const subs = normalizeSubmissions(r);
-              const isExpired = new Date(r.expires_at).getTime() <= Date.now();
-              const statusHtml = isExpired
-                ? `<span class="status-pill bad">Expiré</span>`
-                : `<span class="status-pill warn">Actif (${escapeHTML(formatRemaining(r.expires_at))})</span>`;
+              const isDirect = String(r.code) === "DIRECT-PA";
+              const isExpired = !isDirect && new Date(r.expires_at).getTime() <= Date.now();
+              const statusHtml = isDirect
+                ? `<span class="status-pill ok">Direct</span>`
+                : isExpired
+                  ? `<span class="status-pill bad">Expiré</span>`
+                  : `<span class="status-pill warn">Actif (${escapeHTML(formatRemaining(r.expires_at))})</span>`;
 
               const resultsHtml = subs.length
-                ? `<div style="display:grid;gap:6px">
-                    ${subs.map((s) => {
+                ? `<div style="display:grid;gap:8px">
+                    ${subs.map((s, idx) => {
                       const timeStr = s.submitted_at
                         ? new Date(s.submitted_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
                         : "";
                       const setLabel = s.exam_set_title || s.answers?._questionnaire_title || "";
                       return `
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#0b1420">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#0b1420;flex-wrap:wrap">
                           <div>
                             <strong>${escapeHTML(s.candidate_name || "Candidat")}</strong>
                             ${setLabel ? `<span class="grade-tag" style="margin-left:6px">${escapeHTML(setLabel)}</span>` : ""}
                             ${timeStr ? `<span style="color:var(--muted);font-size:10px;margin-left:6px">(${timeStr})</span>` : ""}
                           </div>
-                          <strong style="color:var(--green)">${escapeHTML(s.score || "Reçu")}</strong>
+                          <div style="display:flex;align-items:center;gap:8px">
+                            <strong style="color:var(--green)">${escapeHTML(s.score || "Reçu")}</strong>
+                            <button class="btn-ghost" type="button" data-view-answers="${escapeHTML(r.code)}" data-sub-index="${idx}">Voir les réponses</button>
+                          </div>
                         </div>
                       `;
                     }).join("")}
@@ -815,12 +921,10 @@
                 <tr>
                   <td style="vertical-align:top">
                     <strong>${escapeHTML(r.code)}</strong>
+                    <div style="font-size:11px;color:#dbe5f1;margin-top:2px">${escapeHTML(r.exam_title || "Examen")}</div>
                     <div style="font-size:10px;color:var(--muted)">Par ${escapeHTML(r.created_by_name || "P.A.")}</div>
                   </td>
-                  <td style="vertical-align:top">
-                    <div>${escapeHTML(r.exam_title || "Examen")}</div>
-                    <div style="font-size:10px;color:var(--muted);margin-top:2px">${subs.length} résultat(s)</div>
-                  </td>
+                  <td style="vertical-align:top">${subs.length} résultat(s)</td>
                   <td style="vertical-align:top">${statusHtml}</td>
                   <td>${resultsHtml}</td>
                 </tr>
@@ -830,6 +934,14 @@
         </table>
       </div>
     `;
+
+    container.querySelectorAll("[data-view-answers]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const code = btn.getAttribute("data-view-answers");
+        const subIdx = btn.getAttribute("data-sub-index");
+        openSubmissionAnswersModal(code, subIdx);
+      });
+    });
   }
 
   window.ExamensModule = {
