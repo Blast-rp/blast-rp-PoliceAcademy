@@ -122,18 +122,17 @@
     };
   }
 
-  function loadExamSets() {
-    const base = {};
-    Object.keys(DEFAULT_EXAM_SETS).forEach((key) => {
-      base[key] = cloneSet(DEFAULT_EXAM_SETS[key]);
-    });
-
+  function loadLocalSets() {
+    const base = {
+      ppa: cloneSet(DEFAULT_EXAM_SETS.ppa),
+      pdc: cloneSet(DEFAULT_EXAM_SETS.pdc)
+    };
     try {
       const raw = localStorage.getItem(LOCAL_SETS_KEY);
       if (!raw) return base;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        Object.keys(base).forEach((key) => {
+        ["ppa", "pdc"].forEach((key) => {
           if (parsed[key] && typeof parsed[key] === "object") {
             base[key] = sanitizeSingleSet(key, parsed[key], base[key]);
           }
@@ -142,11 +141,10 @@
     } catch (err) {
       console.warn("[PPA/PDC] Erreur chargement local des cartes :", err);
     }
-
     return base;
   }
 
-  function saveExamSets(setsObj) {
+  function saveLocalSets(setsObj) {
     try {
       localStorage.setItem(LOCAL_SETS_KEY, JSON.stringify(setsObj));
     } catch (err) {
@@ -154,7 +152,7 @@
     }
   }
 
-  let examSets = loadExamSets();
+  let examSets = loadLocalSets();
   let selectedCardSetId = "ppa";
   let lastFetchedRows = [];
 
@@ -206,62 +204,50 @@
       .in("id", ["ppa", "pdc"]);
 
     if (error) {
+      console.warn("[PPA/PDC] Erreur lecture Supabase pa_exam_sets :", error.message);
       return examSets;
     }
 
-    if (Array.isArray(data)) {
-      const next = {};
-      Object.keys(DEFAULT_EXAM_SETS).forEach((key) => {
-        next[key] = cloneSet(DEFAULT_EXAM_SETS[key]);
-      });
+    const next = {
+      ppa: cloneSet(DEFAULT_EXAM_SETS.ppa),
+      pdc: cloneSet(DEFAULT_EXAM_SETS.pdc)
+    };
+    const foundIds = new Set();
 
+    if (Array.isArray(data)) {
       data.forEach((row) => {
         const key = String(row?.id || "").trim();
         if (next[key] && row?.data && typeof row.data === "object") {
           next[key] = sanitizeSingleSet(key, row.data, next[key]);
+          foundIds.add(key);
         }
       });
+    }
 
-      examSets = next;
-      saveExamSets(examSets);
+    examSets = next;
+    saveLocalSets(examSets);
+
+    // Si une carte PPA ou PDC n'existe pas encore en base, l'y insérer pour que tout le monde ait la même structure
+    const missing = ["ppa", "pdc"].filter((k) => !foundIds.has(k));
+    if (missing.length && getExamPerms().canOpenCard) {
+      await supabaseClient
+        .from("pa_exam_sets")
+        .upsert(
+          missing.map((k) => ({
+            id: k,
+            data: examSets[k],
+            updated_at: new Date().toISOString()
+          })),
+          { onConflict: "id" }
+        );
     }
 
     return examSets;
   }
 
   async function fetchRookieExamSet(setId) {
-    const { supabaseClient } = getCtx();
+    await syncExamSetsFromRemote();
     const fallback = getExamSetById(setId);
-
-    if (!supabaseClient) {
-      return {
-        ...fallback,
-        questions: fallback.questions.map((q) => ({
-          id: q.id,
-          question: q.question,
-          options: q.options
-        }))
-      };
-    }
-
-    const { data, error } = await supabaseClient.rpc("get_exam_questions_for_rookie", {
-      p_set_id: setId
-    });
-
-    if (!error && data && typeof data === "object" && data.ok === true && Array.isArray(data.questions)) {
-      return {
-        id: String(data.id || setId),
-        title: String(data.title || fallback.title),
-        category: String(data.category || fallback.category),
-        summary: String(data.summary ?? fallback.summary),
-        questions: data.questions.map((q, idx) => ({
-          id: String(q?.id || `${setId}_q${idx + 1}`),
-          question: String(q?.question ?? ""),
-          options: Array.isArray(q?.options) ? q.options.map((o) => String(o ?? "")) : []
-        }))
-      };
-    }
-
     return {
       ...fallback,
       questions: fallback.questions.map((q) => ({
@@ -279,10 +265,10 @@
 
     const { supabaseClient } = getCtx();
     examSets[setId] = sanitizeSingleSet(setId, setObj, DEFAULT_EXAM_SETS[setId] || setObj);
-    saveExamSets(examSets);
+    saveLocalSets(examSets);
 
     if (!supabaseClient) {
-      return { ok: true, remote: false };
+      return { ok: false, remote: false, error: "Client Supabase non connecté." };
     }
 
     const { error } = await supabaseClient
@@ -311,7 +297,7 @@
 
     const { supabaseClient } = getCtx();
     examSets[setId] = cloneSet(DEFAULT_EXAM_SETS[setId]);
-    saveExamSets(examSets);
+    saveLocalSets(examSets);
 
     if (!supabaseClient) {
       return { ok: true, remote: false };
@@ -319,11 +305,17 @@
 
     const { error } = await supabaseClient
       .from("pa_exam_sets")
-      .delete()
-      .eq("id", setId);
+      .upsert(
+        [{
+          id: setId,
+          data: examSets[setId],
+          updated_at: new Date().toISOString()
+        }],
+        { onConflict: "id" }
+      );
 
     if (error) {
-      console.warn("[PPA/PDC] Erreur DELETE reset pa_exam_sets :", error.message, error);
+      console.warn("[PPA/PDC] Erreur reset pa_exam_sets :", error.message, error);
       return { ok: true, remote: false, error: error.message };
     }
 
@@ -367,7 +359,6 @@
       const list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list : [];
     } catch (err) {
-      console.warn("[PPA/PDC] Erreur lecture localStorage des codes :", err);
       return [];
     }
   }
@@ -375,9 +366,7 @@
   function saveLocalCodes(list) {
     try {
       localStorage.setItem(LOCAL_CODES_KEY, JSON.stringify(list));
-    } catch (err) {
-      console.warn("[PPA/PDC] Erreur écriture localStorage des codes :", err);
-    }
+    } catch (err) {}
   }
 
   function normalizeSubmissions(record) {
@@ -469,42 +458,37 @@
       score: null
     };
 
-    const localList = loadLocalCodes();
-    localList.unshift(record);
-    saveLocalCodes(localList);
-
-    if (supabaseClient) {
-      const { data, error } = await supabaseClient
-        .from("pa_exam_codes")
-        .insert([record])
-        .select()
-        .maybeSingle();
-
-      if (error) {
-        console.error("[PPA/PDC] Échec INSERT pa_exam_codes :", error.message, error);
-        return { record, remote: false, error: error.message };
-      }
-
-      if (data) {
-        const mergedRow = {
-          ...record,
-          ...data,
-          exam_set_id: resolveSetIdFromRecord(data) || record.exam_set_id || null
-        };
-        const merged = [mergedRow, ...localList.filter((r) => r.code !== mergedRow.code)];
-        saveLocalCodes(merged);
-        return { record: mergedRow, remote: true };
-      }
+    if (!supabaseClient) {
+      const localList = loadLocalCodes();
+      localList.unshift(record);
+      saveLocalCodes(localList);
+      return { record, remote: false, error: "Supabase non connecté" };
     }
 
-    return { record, remote: false };
+    const { data, error } = await supabaseClient
+      .from("pa_exam_codes")
+      .insert([record])
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      console.error("[PPA/PDC] Échec INSERT pa_exam_codes :", error.message, error);
+      const localList = loadLocalCodes();
+      localList.unshift(record);
+      saveLocalCodes(localList);
+      return { record, remote: false, error: error.message };
+    }
+
+    const finalRecord = data
+      ? { ...record, ...data, exam_set_id: resolveSetIdFromRecord(data) || record.exam_set_id || null }
+      : record;
+
+    return { record: finalRecord, remote: true };
   }
 
   async function fetchExamCodes() {
     const { supabaseClient } = getCtx();
-    const localList = loadLocalCodes();
-
-    if (!supabaseClient) return localList;
+    if (!supabaseClient) return loadLocalCodes();
 
     const { data, error } = await supabaseClient
       .from("pa_exam_codes")
@@ -513,42 +497,18 @@
 
     if (error) {
       console.warn("[PPA/PDC] Erreur SELECT pa_exam_codes :", error.message, error);
-      return localList;
+      return loadLocalCodes();
     }
 
-    if (!Array.isArray(data)) {
-      return localList;
-    }
-
-    const localByCode = new Map();
-    localList.forEach((row) => localByCode.set(String(row.code).toUpperCase(), row));
-
-    const byCode = new Map();
-    data.filter(isPpaPdcRecord).forEach((row) => {
-      const key = String(row.code).toUpperCase();
-      const localMatch = localByCode.get(key);
-      const resolvedId = resolveSetIdFromRecord(row) || resolveSetIdFromRecord(localMatch) || null;
-      byCode.set(key, {
-        ...localMatch,
-        ...row,
-        exam_set_id: resolvedId
-      });
-    });
-    localList.forEach((row) => {
-      const key = String(row.code).toUpperCase();
-      if (!byCode.has(key)) {
-        byCode.set(key, {
+    const rows = Array.isArray(data)
+      ? data.filter(isPpaPdcRecord).map((row) => ({
           ...row,
           exam_set_id: resolveSetIdFromRecord(row) || null
-        });
-      }
-    });
+        }))
+      : [];
 
-    const combined = Array.from(byCode.values()).sort(
-      (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
-    );
-    saveLocalCodes(combined);
-    return combined;
+    saveLocalCodes(rows);
+    return rows;
   }
 
   async function deleteExamCodeSession(record) {
@@ -559,20 +519,20 @@
 
     const { supabaseClient } = getCtx();
     if (!record) return;
-    const targetCode = String(record.code || "").toUpperCase();
 
-    const filteredLocal = loadLocalCodes().filter((item) => String(item.code).toUpperCase() !== targetCode);
-    saveLocalCodes(filteredLocal);
-
-    if (supabaseClient && targetCode && targetCode !== "DIRECT-PP") {
+    if (supabaseClient) {
       const query = record.id
         ? supabaseClient.from("pa_exam_codes").delete().eq("id", record.id)
         : supabaseClient.from("pa_exam_codes").delete().eq("code", record.code);
       const { error } = await query;
       if (error) {
-        console.warn("[PPA/PDC] Erreur DELETE pa_exam_codes :", error.message, error);
+        alert("Erreur suppression BDD : " + error.message);
+        return;
       }
     }
+
+    const targetCode = String(record.code || "").toUpperCase();
+    saveLocalCodes(loadLocalCodes().filter((item) => String(item.code).toUpperCase() !== targetCode));
 
     document.querySelector("#ppapdcAnswersDrawer")?.remove();
     await refreshTable();
@@ -592,10 +552,8 @@
 
     const nextSubs = currentSubs.filter((_, i) => i !== idx);
     const lastSub = nextSubs.length ? nextSubs[nextSubs.length - 1] : null;
-    const targetCode = String(record.code || "").toUpperCase();
 
-    const updatedRecord = {
-      ...record,
+    const patch = {
       submissions: nextSubs,
       candidate_name: lastSub ? lastSub.candidate_name : null,
       score: lastSub ? lastSub.score : null,
@@ -603,25 +561,14 @@
       submitted_at: lastSub ? lastSub.submitted_at : null
     };
 
-    const nextLocal = loadLocalCodes().map((item) =>
-      String(item.code).toUpperCase() === targetCode ? updatedRecord : item
-    );
-    saveLocalCodes(nextLocal);
-
-    if (supabaseClient && targetCode && targetCode !== "DIRECT-PP") {
-      const patch = {
-        submissions: nextSubs,
-        candidate_name: updatedRecord.candidate_name,
-        score: updatedRecord.score,
-        answers: updatedRecord.answers,
-        submitted_at: updatedRecord.submitted_at
-      };
+    if (supabaseClient) {
       const query = record.id
         ? supabaseClient.from("pa_exam_codes").update(patch).eq("id", record.id)
         : supabaseClient.from("pa_exam_codes").update(patch).eq("code", record.code);
       const { error } = await query;
       if (error) {
-        console.warn("[PPA/PDC] Erreur UPDATE soumission pa_exam_codes :", error.message, error);
+        alert("Erreur mise à jour BDD : " + error.message);
+        return;
       }
     }
 
@@ -636,9 +583,6 @@
       return { ok: false, error: "Veuillez saisir un code PPA / PDC." };
     }
 
-    const localList = loadLocalCodes();
-    let rec = localList.find((item) => String(item.code || "").trim().toUpperCase() === cleanCode);
-
     if (supabaseClient) {
       const { data, error } = await supabaseClient
         .from("pa_exam_codes")
@@ -646,24 +590,24 @@
         .ilike("code", cleanCode)
         .maybeSingle();
 
-      if (!error && data && isPpaPdcRecord(data)) {
-        const mergedSetId = resolveSetIdFromRecord(data) || resolveSetIdFromRecord(rec) || null;
-        rec = { ...rec, ...data, exam_set_id: mergedSetId };
-        saveLocalCodes([rec, ...localList.filter((item) => String(item.code).toUpperCase() !== cleanCode)]);
+      if (error) {
+        return { ok: false, error: "Erreur de vérification : " + error.message };
       }
-    }
 
-    if (rec) {
-      if (new Date(rec.expires_at).getTime() <= Date.now()) {
-        return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
+      if (data && isPpaPdcRecord(data)) {
+        if (new Date(data.expires_at).getTime() <= Date.now()) {
+          return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
+        }
+        return {
+          ok: true,
+          id: data.id,
+          code: data.code,
+          exam_title: data.exam_title,
+          exam_set_id: resolveSetIdFromRecord(data),
+          expires_at: data.expires_at,
+          submissions: normalizeSubmissions(data)
+        };
       }
-      return {
-        ok: true,
-        code: rec.code,
-        exam_title: rec.exam_title,
-        exam_set_id: resolveSetIdFromRecord(rec),
-        expires_at: rec.expires_at
-      };
     }
 
     return { ok: false, error: "Code PPA / PDC introuvable." };
@@ -672,6 +616,8 @@
   async function submitExamForRookie(code, candidateName, examSet, answersObj) {
     const { supabaseClient } = getCtx();
     const cleanCode = String(code || "").trim().toUpperCase();
+    const score = computeScore(examSet, answersObj);
+    const submittedAt = new Date().toISOString();
 
     const enrichedAnswers = {
       ...(answersObj || {}),
@@ -679,47 +625,51 @@
       _questionnaire_title: examSet.title
     };
 
-    if (supabaseClient) {
-      const { data, error } = await supabaseClient.rpc("submit_exam_attempt", {
-        p_code: cleanCode,
-        p_candidate_name: `${candidateName} [${examSet.title}]`,
-        p_answers: enrichedAnswers,
-        p_score: null
-      });
+    const entry = {
+      candidate_name: candidateName,
+      exam_set_id: examSet.id,
+      exam_set_title: examSet.title,
+      score,
+      answers: enrichedAnswers,
+      submitted_at: submittedAt
+    };
 
-      if (error) {
-        return { ok: false, error: error.message || "Erreur lors de la soumission côté serveur." };
-      }
-
-      if (data && typeof data === "object" && data.ok !== false) {
-        const serverScore = String(data.score || "0 / " + (examSet.questions?.length || 0));
-        const submittedAt = new Date().toISOString();
-        const entry = {
-          candidate_name: candidateName,
-          exam_set_id: examSet.id,
-          exam_set_title: examSet.title,
-          score: serverScore,
-          answers: enrichedAnswers,
-          submitted_at: submittedAt
-        };
-        const localList = loadLocalCodes().map((item) => {
-          if (String(item.code).toUpperCase() !== cleanCode) return item;
-          const prevSubs = normalizeSubmissions(item);
-          return {
-            ...item,
-            submissions: [...prevSubs, entry],
-            candidate_name: candidateName,
-            answers: enrichedAnswers,
-            score: serverScore,
-            submitted_at: submittedAt
-          };
-        });
-        saveLocalCodes(localList);
-        return { ok: true, score: serverScore };
-      }
+    if (!supabaseClient) {
+      return { ok: false, error: "Connexion base de données indisponible." };
     }
 
-    const score = computeScore(examSet, answersObj);
+    const { data: existing, error: fetchErr } = await supabaseClient
+      .from("pa_exam_codes")
+      .select("*")
+      .ilike("code", cleanCode)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      return { ok: false, error: fetchErr?.message || "Session introuvable dans la base." };
+    }
+
+    if (new Date(existing.expires_at).getTime() <= Date.now()) {
+      return { ok: false, error: "Ce code a expiré." };
+    }
+
+    const prevSubs = normalizeSubmissions(existing);
+    const nextSubs = [...prevSubs, entry];
+
+    const { error: updateErr } = await supabaseClient
+      .from("pa_exam_codes")
+      .update({
+        submissions: nextSubs,
+        candidate_name: candidateName,
+        answers: enrichedAnswers,
+        score,
+        submitted_at: submittedAt
+      })
+      .eq("id", existing.id);
+
+    if (updateErr) {
+      return { ok: false, error: "Erreur d'enregistrement en BDD : " + updateErr.message };
+    }
+
     return { ok: true, score };
   }
 
@@ -771,7 +721,7 @@
           <button class="btn-ghost" type="button" id="backFromPpaPdcEditorBtn" style="margin-bottom:10px">← Retour aux cartes PPA / PDC</button>
           <div class="eyebrow">ÉDITION DE CARTE · ${escapeHTML(baseSet.id.toUpperCase())}</div>
           <h1 class="page-title">Ouvrir Carte : ${escapeHTML(baseSet.title)}</h1>
-          <p class="page-desc">Gérez les questions, choix et bonnes réponses selon vos permissions.</p>
+          <p class="page-desc">Les modifications sont enregistrées dans la base de données pour tout le monde.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn-ghost" type="button" id="resetPpaPdcDefaultBtn">Réinitialiser par défaut</button>
@@ -815,7 +765,7 @@
         <div id="cardEditorFeedback" class="hidden" style="margin-bottom:14px;padding:12px 14px;border:1px solid #28644f;border-radius:8px;background:#102b25;color:#7ce0b5;font-size:12px"></div>
         <div class="form-actions">
           <button class="btn-ghost" type="button" id="cancelCardEditorBtn">Retour</button>
-          <button class="btn-primary" type="submit" id="saveCardChangesBtn">Enregistrer toutes les modifications</button>
+          <button class="btn-primary" type="submit" id="saveCardChangesBtn">Enregistrer dans la BDD</button>
         </div>
       </form>
     `;
@@ -916,7 +866,7 @@
     });
 
     pageContent.querySelector("#resetPpaPdcDefaultBtn")?.addEventListener("click", async () => {
-      if (!confirm(`Réinitialiser la carte ${baseSet.title} avec les questions par défaut ?`)) return;
+      if (!confirm(`Réinitialiser la carte ${baseSet.title} avec les questions par défaut dans la BDD ?`)) return;
       await resetExamSetToDefault(targetId);
       openCardEditor(targetId);
     });
@@ -971,8 +921,8 @@
         fb.textContent = !saved.ok
           ? (saved.error || "Enregistrement refusé.")
           : saved.remote
-            ? `Modifications enregistrées dans la base de données pour "${newTitle}" (${draftQuestions.length} question(s)).`
-            : `Modifications enregistrées en local pour "${newTitle}".`;
+            ? `Synchronisé dans la BDD pour "${newTitle}" (${draftQuestions.length} question(s)).`
+            : `Enregistré en local uniquement (${saved.error || "vérifiez Supabase"}).`;
       }
     });
   }
@@ -1200,9 +1150,9 @@
         <div class="auth-card" style="width:min(480px,100%);text-align:center">
           <div class="crest">✓</div>
           <h1>Examen transmis</h1>
-          <div class="sub">${escapeHTML(examSet.title)} · RÉSULTATS ENVOYÉS</div>
+          <div class="sub">${escapeHTML(examSet.title)} · RÉSULTATS ENREGISTRÉS EN BDD</div>
           <div class="auth-message">
-            Merci <strong>${escapeHTML(candidateName)}</strong>. Votre questionnaire <strong>${escapeHTML(examSet.title)}</strong> (code <strong>${escapeHTML(sessionInfo.code)}</strong>) a bien été enregistré et transmis aux membres P.A.
+            Merci <strong>${escapeHTML(candidateName)}</strong>. Votre questionnaire <strong>${escapeHTML(examSet.title)}</strong> (code <strong>${escapeHTML(sessionInfo.code)}</strong>) a bien été enregistré dans la base de données.
           </div>
           <button class="auth-action" type="button" onclick="window.location.reload()">Retour à l'accueil</button>
         </div>
@@ -1344,7 +1294,7 @@
       const linkedSet = resolvedLinkedId ? getExamSetById(resolvedLinkedId).title : "Au choix du rookie";
       if (box) {
         box.classList.remove("hidden");
-        box.innerHTML = `Code généré (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Questionnaire verrouillé : <strong>${escapeHTML(linkedSet)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "· <em>Synchronisé Supabase</em>" : `· <em>Stockage local${error ? ` (${escapeHTML(error)})` : ""}</em>`}`;
+        box.innerHTML = `Code généré (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Questionnaire verrouillé : <strong>${escapeHTML(linkedSet)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "· <em>Synchronisé BDD</em>" : `· <em>Local uniquement${error ? ` (${escapeHTML(error)})` : ""}</em>`}`;
       }
       await refreshTable();
     });
@@ -1383,13 +1333,10 @@
           <tbody>
             ${rows.map((r) => {
               const subs = normalizeSubmissions(r);
-              const isDirect = String(r.code) === "DIRECT-PP";
-              const isExpired = !isDirect && new Date(r.expires_at).getTime() <= Date.now();
-              const statusHtml = isDirect
-                ? `<span class="status-pill ok">Direct</span>`
-                : isExpired
-                  ? `<span class="status-pill bad">Expiré</span>`
-                  : `<span class="status-pill warn">Actif (${escapeHTML(formatRemaining(r.expires_at))})</span>`;
+              const isExpired = new Date(r.expires_at).getTime() <= Date.now();
+              const statusHtml = isExpired
+                ? `<span class="status-pill bad">Expiré</span>`
+                : `<span class="status-pill warn">Actif (${escapeHTML(formatRemaining(r.expires_at))})</span>`;
 
               const resolvedSessionSetId = resolveSetIdFromRecord(r);
               const sessionSetLabel = resolvedSessionSetId ? getExamSetById(resolvedSessionSetId).title : "Au choix";
