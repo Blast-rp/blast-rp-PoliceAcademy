@@ -366,7 +366,9 @@
     const { $, escapeHTML, currentMember, setEditingEleveId } = getCtx();
     const { canEditTP, canEditDates, canAddComment, canDeleteFiche } = perms();
     const isNew = !eleve?.id;
-    const canSaveFiche = isNew ? perms().canAddEleve : (canEditTP || canEditDates || canDeleteFiche || !!getCtx().currentPermissions?.can_manage_courses);
+    const canSaveFiche = isNew
+      ? perms().canAddEleve
+      : (canEditTP || canEditDates || canDeleteFiche || canArchiveEleve() || !!getCtx().currentPermissions?.can_manage_courses);
     setEditingEleveId?.(eleve?.id || null);
 
     $("eleveListView").classList.add("hidden");
@@ -376,6 +378,7 @@
     const commentaires = normalizeCommentaires(eleve);
     const archived = !isNew && isArchived(eleve);
     const showArchiveBtn = !isNew && canArchiveEleve();
+    const showDeleteBtn = !isNew && canDeleteFiche;
 
     const fiche = $("eleveFicheView");
     fiche.classList.remove("hidden");
@@ -421,19 +424,19 @@
                 <input id="fInstructeur" type="text" value="${escapeHTML(eleve?.instructeur || currentMember?.display_name || "")}" ${canSaveFiche ? "" : "disabled"}>
               </div>
               <div class="field" style="grid-column:1 / -1">
-                <label>Formations (Théorique &amp; Pratique + dates de réussite / échec)</label>
+                <label>Formations (Théorique &amp; Pratique + dates de réussite / échec — modifiable à tout moment)</label>
                 <div style="display:grid;gap:7px;margin-top:4px">${renderFormationsFields(eleve?.formations, isNew)}</div>
               </div>
             </div>
             <div id="ficheError" style="color:var(--red);font-size:11px;margin-bottom:10px"></div>
             <div class="form-actions" style="justify-content:space-between">
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                ${!isNew && canDeleteFiche ? `<button class="btn-danger" type="button" id="deleteFicheBtn">Supprimer la fiche</button>` : ""}
                 ${showArchiveBtn ? (
                   archived
                     ? `<button class="btn-ghost" type="button" id="toggleArchiveBtn">Ressortir la carte (Désarchiver)</button>`
                     : `<button class="btn-ghost" type="button" id="toggleArchiveBtn">Archiver l'élève</button>`
                 ) : ""}
+                ${showDeleteBtn ? `<button class="btn-danger" type="button" id="deleteFicheBtn">Supprimer la fiche</button>` : ""}
               </div>
               <div style="display:flex;gap:8px">
                 <button class="btn-ghost" type="button" id="cancelFicheBtn">Fermer</button>
@@ -466,11 +469,11 @@
       $("ficheForm").addEventListener("submit", (e) => handleSaveFiche(e, eleve));
     }
     if (!isNew) {
-      if (canDeleteFiche) {
-        $("deleteFicheBtn")?.addEventListener("click", () => remove(eleve.id));
-      }
       if (showArchiveBtn) {
         $("toggleArchiveBtn")?.addEventListener("click", () => setArchiveState(eleve.id, !archived));
+      }
+      if (showDeleteBtn) {
+        $("deleteFicheBtn")?.addEventListener("click", () => remove(eleve.id));
       }
       if (canAddComment) {
         $("addCommentBtn")?.addEventListener("click", () => handleAddComment(eleve));
@@ -517,11 +520,7 @@
     const instructeur = $("fInstructeur").value.trim() || null;
     const formations = readFormationsFromFiche(existingEleve?.formations, isNew);
     const progression = computeProgress(formations);
-    let statut = $("fStatut").value;
-
-    if (progression === 100 && statut === "En formation") {
-      statut = "Validé";
-    }
+    const statut = $("fStatut").value;
 
     if (!nom) {
       $("ficheError").textContent = "Le nom de l'élève est obligatoire.";
