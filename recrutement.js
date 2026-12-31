@@ -124,6 +124,27 @@ window.RecrutementModule = (() => {
     return window.MDTApp?.supabaseClient || null;
   }
 
+  function getPerms() {
+    const p = window.MDTApp?.currentPermissions;
+    if (!p) {
+      return {
+        canAddCandidat: true,
+        canDeleteCandidat: true,
+        canEditPoints: true,
+        canEditInfos: true,
+        canEditQuestions: true
+      };
+    }
+    const fallbackManage = Boolean(p.can_manage_courses || p.can_manage_members || p.can_edit_permissions);
+    return {
+      canAddCandidat: p.can_add_recrutement_candidat !== undefined ? Boolean(p.can_add_recrutement_candidat) : fallbackManage,
+      canDeleteCandidat: p.can_delete_recrutement_candidat !== undefined ? Boolean(p.can_delete_recrutement_candidat) : fallbackManage,
+      canEditPoints: p.can_edit_recrutement_points !== undefined ? Boolean(p.can_edit_recrutement_points) : fallbackManage,
+      canEditInfos: p.can_edit_recrutement_infos !== undefined ? Boolean(p.can_edit_recrutement_infos) : fallbackManage,
+      canEditQuestions: p.can_edit_recrutement_questions !== undefined ? Boolean(p.can_edit_recrutement_questions) : fallbackManage
+    };
+  }
+
   function normalizeQuestion(row, fallbackIndex = 0) {
     const isInfo = Boolean(row.is_info ?? row.isInfo ?? false);
     const maxRaw = parseFloat(row.max_points ?? row.max ?? 0);
@@ -243,6 +264,11 @@ window.RecrutementModule = (() => {
   }
 
   async function persistQuestions(list) {
+    const perms = getPerms();
+    if (!perms.canEditQuestions) {
+      return { ok: false, error: "Permission refusée : modifier les questions et le barème." };
+    }
+
     const normalized = list.map((q, i) => normalizeQuestion(q, i));
     questionsCache = normalized;
     saveLocalQuestions(normalized);
@@ -282,7 +308,15 @@ window.RecrutementModule = (() => {
     }
   }
 
-  async function upsertCandidate(record) {
+  async function upsertCandidate(record, isExisting) {
+    const perms = getPerms();
+    if (!isExisting && !perms.canAddCandidat) {
+      return { ok: false, error: "Permission refusée : ajouter un candidat." };
+    }
+    if (isExisting && !perms.canEditInfos && !perms.canEditPoints) {
+      return { ok: false, error: "Permission refusée : modifier le candidat." };
+    }
+
     const current = candidatesCache || loadLocalCandidates();
     const exists = current.some(c => c.id === record.id);
     const nextList = exists
@@ -315,6 +349,11 @@ window.RecrutementModule = (() => {
   }
 
   async function deleteCandidate(id) {
+    const perms = getPerms();
+    if (!perms.canDeleteCandidat) {
+      return { ok: false, error: "Permission refusée : supprimer un candidat." };
+    }
+
     const current = candidatesCache || loadLocalCandidates();
     const nextList = current.filter(x => x.id !== id);
     candidatesCache = nextList;
@@ -372,8 +411,16 @@ window.RecrutementModule = (() => {
     const { pageContent, escapeHTML } = window.MDTApp;
     await syncDataFromDb();
 
+    const perms = getPerms();
     const candidates = getCandidates();
     const questions = getQuestions();
+
+    if (activeTab === "form" && !editingId && !perms.canAddCandidat) {
+      activeTab = "liste";
+    }
+    if (activeTab === "questions" && !perms.canEditQuestions) {
+      activeTab = "liste";
+    }
 
     const totalCount = candidates.length;
     const acceptedCount = candidates.filter(c => (c.decision_lead || c.decision_formateur) === "Oui").length;
@@ -381,6 +428,8 @@ window.RecrutementModule = (() => {
     const avg20 = totalCount
       ? (candidates.reduce((s, c) => s + calcTotals(c.scores, c.vehicules, questions).total20, 0) / totalCount).toFixed(1)
       : "—";
+
+    const showFormTab = editingId ? (perms.canEditInfos || perms.canEditPoints) : perms.canAddCandidat;
 
     pageContent.innerHTML = `
       <div class="page-heading">
@@ -391,8 +440,8 @@ window.RecrutementModule = (() => {
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button type="button" class="${activeTab === "liste" ? "btn-primary" : "btn-ghost"}" id="recTabListe">Suivi des candidats (${totalCount})</button>
-          <button type="button" class="${activeTab === "form" ? "btn-primary" : "btn-ghost"}" id="recTabForm">${editingId ? "Modifier la fiche" : "+ Nouveau candidat"}</button>
-          <button type="button" class="${activeTab === "questions" ? "btn-primary" : "btn-ghost"}" id="recTabQuestions">Questions &amp; Barème (${questions.length})</button>
+          ${showFormTab ? `<button type="button" class="${activeTab === "form" ? "btn-primary" : "btn-ghost"}" id="recTabForm">${editingId ? "Modifier la fiche" : "+ Nouveau candidat"}</button>` : ""}
+          ${perms.canEditQuestions ? `<button type="button" class="${activeTab === "questions" ? "btn-primary" : "btn-ghost"}" id="recTabQuestions">Questions &amp; Barème (${questions.length})</button>` : ""}
         </div>
       </div>
 
@@ -444,13 +493,13 @@ window.RecrutementModule = (() => {
       render();
     });
 
-    document.getElementById("recTabForm").addEventListener("click", () => {
+    document.getElementById("recTabForm")?.addEventListener("click", () => {
       activeTab = "form";
       editingQuestionId = null;
       render();
     });
 
-    document.getElementById("recTabQuestions").addEventListener("click", () => {
+    document.getElementById("recTabQuestions")?.addEventListener("click", () => {
       activeTab = "questions";
       editingId = null;
       editingQuestionId = null;
@@ -459,16 +508,17 @@ window.RecrutementModule = (() => {
 
     const container = document.getElementById("recContainer");
     if (activeTab === "form") {
-      renderForm(container, candidates, questions);
+      renderForm(container, candidates, questions, perms);
     } else if (activeTab === "questions") {
-      renderQuestionsManager(container, questions);
+      renderQuestionsManager(container, questions, perms);
     } else {
-      renderList(container, candidates, questions);
+      renderList(container, candidates, questions, perms);
     }
   }
 
-  function renderList(container, candidates, questions) {
+  function renderList(container, candidates, questions, perms) {
     const { escapeHTML } = window.MDTApp;
+    const canOpenFiche = perms.canEditInfos || perms.canEditPoints;
     const filtered = candidates.filter(c => {
       const matchSearch = !searchFilter || String(c.nom || "").toLowerCase().includes(searchFilter.toLowerCase());
       const matchDecision = !decisionFilter || (c.decision_formateur === decisionFilter || c.decision_lead === decisionFilter);
@@ -487,7 +537,7 @@ window.RecrutementModule = (() => {
           </select>
         </div>
         <div style="overflow-x:auto">
-          ${filtered.length === 0 ? `<div class="empty">Aucun candidat enregistré pour le moment. Clique sur <b>+ Nouveau candidat</b> pour commencer.</div>` : `
+          ${filtered.length === 0 ? `<div class="empty">Aucun candidat enregistré pour le moment.${perms.canAddCandidat ? ` Clique sur <b>+ Nouveau candidat</b> pour commencer.` : ""}</div>` : `
           <table class="member-table">
             <thead>
               <tr>
@@ -522,8 +572,8 @@ window.RecrutementModule = (() => {
                     <td>${decisionBadge(c.decision_formateur)}</td>
                     <td>${decisionBadge(c.decision_lead)}</td>
                     <td style="text-align:right;white-space:nowrap">
-                      <button type="button" class="btn-ghost" data-edit="${escapeHTML(c.id)}">Ouvrir</button>
-                      <button type="button" class="btn-danger" data-del="${escapeHTML(c.id)}">Suppr.</button>
+                      ${canOpenFiche ? `<button type="button" class="btn-ghost" data-edit="${escapeHTML(c.id)}">${perms.canEditInfos ? "Ouvrir" : "Noter"}</button>` : ""}
+                      ${perms.canDeleteCandidat ? `<button type="button" class="btn-danger" data-del="${escapeHTML(c.id)}">Suppr.</button>` : ""}
                     </td>
                   </tr>
                 `;
@@ -536,11 +586,11 @@ window.RecrutementModule = (() => {
 
     document.getElementById("recSearch")?.addEventListener("input", (e) => {
       searchFilter = e.target.value;
-      renderList(container, candidates, questions);
+      renderList(container, candidates, questions, perms);
     });
     document.getElementById("recFilterDecision")?.addEventListener("change", (e) => {
       decisionFilter = e.target.value;
-      renderList(container, candidates, questions);
+      renderList(container, candidates, questions, perms);
     });
     container.querySelectorAll("[data-edit]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -553,15 +603,19 @@ window.RecrutementModule = (() => {
       btn.addEventListener("click", async () => {
         const id = btn.getAttribute("data-del");
         if (!confirm("Supprimer cette fiche candidat ?")) return;
-        await deleteCandidate(id);
+        const res = await deleteCandidate(id);
+        if (!res.ok) alert(res.error);
         render();
       });
     });
   }
 
-  function renderForm(container, candidates, questions) {
+  function renderForm(container, candidates, questions, perms) {
     const { escapeHTML } = window.MDTApp;
     const existing = editingId ? candidates.find(c => c.id === editingId) : null;
+    const isExisting = Boolean(existing);
+    const canEditInfos = isExisting ? perms.canEditInfos : perms.canAddCandidat;
+    const canEditPoints = perms.canEditPoints;
     const scores = existing?.scores || {};
     const vehiculesVal = existing?.vehicules ?? "";
     const submitLabel = existing ? "Mettre à jour la fiche" : "Enregistrer le candidat";
@@ -585,19 +639,19 @@ window.RecrutementModule = (() => {
             <div class="form-grid">
               <div class="field">
                 <label for="recNom">Nom et Prénom *</label>
-                <input id="recNom" type="text" required placeholder="Ex. John Doe" value="${escapeHTML(existing?.nom || "")}">
+                <input id="recNom" type="text" required placeholder="Ex. John Doe" value="${escapeHTML(existing?.nom || "")}" ${canEditInfos ? "" : "disabled"}>
               </div>
               <div class="field">
                 <label for="recExperience">Expérience antérieure (FDO / Sécurité)</label>
-                <input id="recExperience" type="text" placeholder="Ex. Non / Oui (militaire)" value="${escapeHTML(existing?.experience || "")}">
+                <input id="recExperience" type="text" placeholder="Ex. Non / Oui (militaire)" value="${escapeHTML(existing?.experience || "")}" ${canEditInfos ? "" : "disabled"}>
               </div>
               <div class="field">
                 <label for="recVehicules">Épreuve 2 : Véhicules (/ 10 pts)</label>
-                <input id="recVehicules" type="number" min="0" max="10" step="0.5" placeholder="0 à 10" value="${escapeHTML(vehiculesVal)}">
+                <input id="recVehicules" type="number" min="0" max="10" step="0.5" placeholder="0 à 10" value="${escapeHTML(vehiculesVal)}" ${canEditPoints ? "" : "disabled"}>
               </div>
               <div class="field">
                 <label for="recDecisionFormateur">Décision Formateur</label>
-                <select id="recDecisionFormateur">
+                <select id="recDecisionFormateur" ${canEditInfos ? "" : "disabled"}>
                   <option value="">En attente</option>
                   <option value="Oui" ${existing?.decision_formateur === "Oui" ? "selected" : ""}>Oui</option>
                   <option value="A voir" ${existing?.decision_formateur === "A voir" ? "selected" : ""}>À voir</option>
@@ -606,7 +660,7 @@ window.RecrutementModule = (() => {
               </div>
               <div class="field">
                 <label for="recDecisionLead">Décision Lead P.A</label>
-                <select id="recDecisionLead">
+                <select id="recDecisionLead" ${canEditInfos ? "" : "disabled"}>
                   <option value="">En attente</option>
                   <option value="Oui" ${existing?.decision_lead === "Oui" ? "selected" : ""}>Oui</option>
                   <option value="A voir" ${existing?.decision_lead === "A voir" ? "selected" : ""}>À voir</option>
@@ -616,7 +670,7 @@ window.RecrutementModule = (() => {
             </div>
             <div class="field">
               <label for="recCommentaires">Commentaires (noter la moindre chose)</label>
-              <textarea id="recCommentaires" placeholder="Attitude, sang-froid, points forts / faibles…">${escapeHTML(existing?.commentaires || "")}</textarea>
+              <textarea id="recCommentaires" placeholder="Attitude, sang-froid, points forts / faibles…" ${canEditInfos ? "" : "disabled"}>${escapeHTML(existing?.commentaires || "")}</textarea>
             </div>
           </div>
         </section>
@@ -645,7 +699,7 @@ window.RecrutementModule = (() => {
                       ${q.isInfo ? `<span class="status-pill">Info (0 pt)</span>` : `
                         <div class="field" style="width:125px;flex-shrink:0">
                           <label for="score_${escapeHTML(q.id)}">Points / ${q.max}</label>
-                          <input class="rec-score-input" id="score_${escapeHTML(q.id)}" data-qid="${escapeHTML(q.id)}" type="number" min="0" max="${q.max}" step="0.25" value="${escapeHTML(scores[q.id] ?? "")}" placeholder="0 - ${q.max}">
+                          <input class="rec-score-input" id="score_${escapeHTML(q.id)}" data-qid="${escapeHTML(q.id)}" type="number" min="0" max="${q.max}" step="0.25" value="${escapeHTML(scores[q.id] ?? "")}" placeholder="0 - ${q.max}" ${canEditPoints ? "" : "disabled"}>
                         </div>
                       `}
                     </div>
@@ -655,6 +709,8 @@ window.RecrutementModule = (() => {
             </section>
           `;
         }).join("")}
+
+        <div id="recFormError" style="color:var(--red);font-size:13px;margin-bottom:12px"></div>
 
         <div class="form-actions" style="margin-top:16px">
           <button type="button" class="btn-ghost" data-rec-cancel>Annuler</button>
@@ -690,30 +746,43 @@ window.RecrutementModule = (() => {
 
     document.getElementById("recForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const newScores = {};
-      container.querySelectorAll(".rec-score-input").forEach(inp => {
-        newScores[inp.getAttribute("data-qid")] = inp.value;
-      });
+      const errEl = document.getElementById("recFormError");
+      if (errEl) errEl.textContent = "";
+
+      const newScores = canEditPoints
+        ? Object.fromEntries(
+            Array.from(container.querySelectorAll(".rec-score-input")).map(inp => [
+              inp.getAttribute("data-qid"),
+              inp.value
+            ])
+          )
+        : (existing?.scores || {});
+
       const record = {
         id: existing ? existing.id : String(Date.now()),
-        nom: document.getElementById("recNom").value.trim(),
-        experience: document.getElementById("recExperience").value.trim(),
-        vehicules: document.getElementById("recVehicules").value,
-        decision_formateur: document.getElementById("recDecisionFormateur").value,
-        decision_lead: document.getElementById("recDecisionLead").value,
-        commentaires: document.getElementById("recCommentaires").value.trim(),
+        nom: canEditInfos ? document.getElementById("recNom").value.trim() : (existing?.nom || ""),
+        experience: canEditInfos ? document.getElementById("recExperience").value.trim() : (existing?.experience || ""),
+        vehicules: canEditPoints ? document.getElementById("recVehicules").value : (existing?.vehicules ?? ""),
+        decision_formateur: canEditInfos ? document.getElementById("recDecisionFormateur").value : (existing?.decision_formateur || ""),
+        decision_lead: canEditInfos ? document.getElementById("recDecisionLead").value : (existing?.decision_lead || ""),
+        commentaires: canEditInfos ? document.getElementById("recCommentaires").value.trim() : (existing?.commentaires || ""),
         scores: newScores,
         updated_at: new Date().toISOString()
       };
 
-      await upsertCandidate(record);
+      const res = await upsertCandidate(record, isExisting);
+      if (!res.ok) {
+        if (errEl) errEl.textContent = res.error;
+        return;
+      }
+
       activeTab = "liste";
       editingId = null;
       render();
     });
   }
 
-  function renderQuestionsManager(container, questions) {
+  function renderQuestionsManager(container, questions, perms) {
     const { escapeHTML } = window.MDTApp;
     const editingQ = editingQuestionId ? questions.find(q => q.id === editingQuestionId) : null;
     const totalEntretienMax = questions.reduce((sum, q) => sum + (q.isInfo ? 0 : q.max), 0);
@@ -824,7 +893,7 @@ window.RecrutementModule = (() => {
         feedbackEl.style.color = res.ok ? "var(--green)" : "var(--red)";
         feedbackEl.textContent = res.ok
           ? `Questions réinitialisées (${res.mode}).`
-          : `Enregistré en local, erreur BDD : ${res.error}`;
+          : `Erreur : ${res.error}`;
       }
       editingQuestionId = null;
       render();
@@ -852,7 +921,7 @@ window.RecrutementModule = (() => {
         feedbackEl.style.color = res.ok ? "var(--green)" : "var(--red)";
         feedbackEl.textContent = res.ok
           ? `Question sauvegardée (${res.mode}).`
-          : `Sauvegardé en local, erreur BDD : ${res.error}`;
+          : `Erreur : ${res.error}`;
       }
       editingQuestionId = null;
       render();
@@ -869,7 +938,8 @@ window.RecrutementModule = (() => {
       btn.addEventListener("click", async () => {
         const id = btn.getAttribute("data-q-del");
         if (!confirm("Supprimer cette question ?")) return;
-        await persistQuestions(questions.filter(q => q.id !== id));
+        const res = await persistQuestions(questions.filter(q => q.id !== id));
+        if (!res.ok) alert(res.error);
         if (editingQuestionId === id) editingQuestionId = null;
         render();
       });
@@ -882,7 +952,8 @@ window.RecrutementModule = (() => {
         if (idx <= 0) return;
         const copy = [...questions];
         [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
-        await persistQuestions(copy);
+        const res = await persistQuestions(copy);
+        if (!res.ok) alert(res.error);
         render();
       });
     });
@@ -894,7 +965,8 @@ window.RecrutementModule = (() => {
         if (idx < 0 || idx >= questions.length - 1) return;
         const copy = [...questions];
         [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
-        await persistQuestions(copy);
+        const res = await persistQuestions(copy);
+        if (!res.ok) alert(res.error);
         render();
       });
     });
