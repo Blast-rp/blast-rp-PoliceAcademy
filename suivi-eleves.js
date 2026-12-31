@@ -1,6 +1,60 @@
 (function () {
+  const FORMATIONS_DEF = [
+    { key: "test_psychologique", label: "Test Psychologique" },
+    { key: "istc", label: "I.S.T.C" },
+    { key: "radio_communication", label: "Radio & Communication" },
+    { key: "procedure", label: "Procédure" },
+    { key: "intervention", label: "Intervention" },
+    { key: "first_lincoln", label: "First Lincoln" }
+  ];
+
   function getCtx() {
     return window.MDTApp || {};
+  }
+
+  function defaultFormations() {
+    const obj = {};
+    FORMATIONS_DEF.forEach((f) => {
+      obj[f.key] = { theorie: "a_faire", pratique: "a_faire" };
+    });
+    return obj;
+  }
+
+  function normalizeFormations(raw) {
+    const base = defaultFormations();
+    if (!raw || typeof raw !== "object") return base;
+    FORMATIONS_DEF.forEach((f) => {
+      if (raw[f.key] && typeof raw[f.key] === "object") {
+        base[f.key] = {
+          theorie: ["a_faire", "reussi", "rate"].includes(raw[f.key].theorie) ? raw[f.key].theorie : "a_faire",
+          pratique: ["a_faire", "reussi", "rate"].includes(raw[f.key].pratique) ? raw[f.key].pratique : "a_faire"
+        };
+      }
+    });
+    return base;
+  }
+
+  function computeProgress(formations) {
+    const f = normalizeFormations(formations);
+    const total = FORMATIONS_DEF.length * 2;
+    let passed = 0;
+    FORMATIONS_DEF.forEach((item) => {
+      if (f[item.key].theorie === "reussi") passed++;
+      if (f[item.key].pratique === "reussi") passed++;
+    });
+    return Math.round((passed / total) * 100);
+  }
+
+  function stateLabel(state) {
+    if (state === "reussi") return "Réussi";
+    if (state === "rate") return "Raté";
+    return "À faire";
+  }
+
+  function stateColor(state) {
+    if (state === "reussi") return "color:var(--green);border-color:#28644f;background:#102b25";
+    if (state === "rate") return "color:#e99da5;border-color:#653a42;background:#2b171d";
+    return "color:var(--muted);border-color:var(--line);background:#0f1927";
   }
 
   function statusBadge(statut) {
@@ -10,6 +64,40 @@
     return `<span class="status-pill">En formation</span>`;
   }
 
+  function renderFormationsMatrix(formations) {
+    const { escapeHTML } = getCtx();
+    const f = normalizeFormations(formations);
+    return `<div style="display:flex;flex-wrap:wrap;gap:4px;min-width:230px">` +
+      FORMATIONS_DEF.map((item) => {
+        const st = f[item.key];
+        return `<span title="${escapeHTML(item.label)} — Théorie: ${stateLabel(st.theorie)} | Pratique: ${stateLabel(st.pratique)}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:5px;border:1px solid var(--line);background:#0e1826;font-size:9px;white-space:nowrap">
+          <span style="color:#c7d6e8">${escapeHTML(item.label.split(" ")[0])}</span>
+          <span style="padding:1px 4px;border-radius:3px;border:1px solid;${stateColor(st.theorie)}">T</span>
+          <span style="padding:1px 4px;border-radius:3px;border:1px solid;${stateColor(st.pratique)}">P</span>
+        </span>`;
+      }).join("") +
+      `</div>`;
+  }
+
+  function renderFormationsFields() {
+    const { escapeHTML } = getCtx();
+    return FORMATIONS_DEF.map((item) => `
+      <div style="display:grid;grid-template-columns:minmax(140px,1.2fr) 1fr 1fr;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#0d1624">
+        <div style="font-size:11px;font-weight:650;color:#dbe5f1">${escapeHTML(item.label)}</div>
+        <select data-formation-key="${item.key}" data-formation-part="theorie" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
+          <option value="a_faire">Théorie : À faire</option>
+          <option value="reussi">Théorie : Réussi</option>
+          <option value="rate">Théorie : Raté</option>
+        </select>
+        <select data-formation-key="${item.key}" data-formation-part="pratique" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
+          <option value="a_faire">Pratique : À faire</option>
+          <option value="reussi">Pratique : Réussi</option>
+          <option value="rate">Pratique : Raté</option>
+        </select>
+      </div>
+    `).join("");
+  }
+
   async function render() {
     const { $, canManageEleves, pageContent, crumb } = getCtx();
     if (crumb) crumb.textContent = "Suivi des élèves";
@@ -17,7 +105,7 @@
 
     pageContent.innerHTML = `
       <div class="page-heading">
-        <div><div class="eyebrow">Formation &amp; élèves · P.A.</div><h1 class="page-title">Suivi des élèves</h1><p class="page-desc">Suivi de la progression, du statut et des évaluations des stagiaires.</p></div>
+        <div><div class="eyebrow">Formation &amp; élèves · P.A.</div><h1 class="page-title">Suivi des élèves</h1><p class="page-desc">Suivi des 6 formations (Théorique &amp; Pratique) et de la progression globale.</p></div>
         ${allowManage ? '<button class="btn-primary" id="toggleEleveFormBtn" type="button">+ Ajouter un élève</button>' : '<div class="date-chip">LECTURE SEULE</div>'}
       </div>
       <section class="panel hidden" id="eleveFormPanel" style="margin-bottom:16px">
@@ -27,7 +115,7 @@
             <div class="form-grid">
               <div class="field"><label for="eleveNom">Nom complet *</label><input id="eleveNom" type="text" required placeholder="Ex. John Doe"></div>
               <div class="field"><label for="eleveMatricule">Matricule</label><input id="eleveMatricule" type="text" placeholder="Ex. CD-104"></div>
-              <div class="field"><label for="eleveStatut">Statut</label>
+              <div class="field"><label for="eleveStatut">Statut global</label>
                 <select id="eleveStatut">
                   <option value="En formation">En formation</option>
                   <option value="Validé">Validé</option>
@@ -35,9 +123,12 @@
                   <option value="Abandon">Abandon</option>
                 </select>
               </div>
-              <div class="field"><label for="eleveProgression">Progression (0 - 100 %)</label><input id="eleveProgression" type="number" min="0" max="100" value="0"></div>
-              <div class="field" style="grid-column:1 / -1"><label for="eleveInstructeur">Instructeur référent</label><input id="eleveInstructeur" type="text" placeholder="Nom de l'instructeur"></div>
-              <div class="field" style="grid-column:1 / -1"><label for="eleveNotes">Notes / Observations</label><textarea id="eleveNotes" placeholder="Remarques sur la conduite, la radio, le code pénal…"></textarea></div>
+              <div class="field"><label for="eleveInstructeur">Instructeur référent</label><input id="eleveInstructeur" type="text" placeholder="Nom de l'instructeur"></div>
+              <div class="field" style="grid-column:1 / -1">
+                <label>Modules de formation (Théorique / Pratique)</label>
+                <div id="formationsFields" style="display:grid;gap:7px;margin-top:4px">${renderFormationsFields()}</div>
+              </div>
+              <div class="field" style="grid-column:1 / -1"><label for="eleveNotes">Notes / Observations</label><textarea id="eleveNotes" placeholder="Remarques sur les passages…"></textarea></div>
             </div>
             <div id="eleveFormError" style="color:var(--red);font-size:11px;margin-bottom:10px"></div>
             <div class="form-actions">
@@ -78,9 +169,16 @@
     $("eleveNom").value = eleve?.nom || "";
     $("eleveMatricule").value = eleve?.matricule || "";
     $("eleveStatut").value = eleve?.statut || "En formation";
-    $("eleveProgression").value = eleve?.progression ?? 0;
     $("eleveInstructeur").value = eleve?.instructeur || currentMember?.display_name || "";
     $("eleveNotes").value = eleve?.notes || "";
+
+    const norm = normalizeFormations(eleve?.formations);
+    document.querySelectorAll("[data-formation-key]").forEach((sel) => {
+      const k = sel.getAttribute("data-formation-key");
+      const p = sel.getAttribute("data-formation-part");
+      sel.value = norm[k]?.[p] || "a_faire";
+    });
+
     $("eleveFormError").textContent = "";
     $("eleveNom").focus();
   }
@@ -92,6 +190,16 @@
     $("eleveForm")?.reset();
   }
 
+  function readFormationsFromForm() {
+    const f = defaultFormations();
+    document.querySelectorAll("[data-formation-key]").forEach((sel) => {
+      const k = sel.getAttribute("data-formation-key");
+      const p = sel.getAttribute("data-formation-part");
+      if (f[k]) f[k][p] = sel.value;
+    });
+    return f;
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     const { $, supabaseClient, canManageEleves, editingEleveId } = getCtx();
@@ -99,19 +207,32 @@
 
     const nom = $("eleveNom").value.trim();
     const matricule = $("eleveMatricule").value.trim() || null;
-    const statut = $("eleveStatut").value;
-    let progression = parseInt($("eleveProgression").value, 10);
-    if (Number.isNaN(progression)) progression = 0;
-    progression = Math.max(0, Math.min(100, progression));
     const instructeur = $("eleveInstructeur").value.trim() || null;
     const notes = $("eleveNotes").value.trim() || null;
+    const formations = readFormationsFromForm();
+    const progression = computeProgress(formations);
+    let statut = $("eleveStatut").value;
+
+    if (progression === 100 && statut === "En formation") {
+      statut = "Validé";
+    }
 
     if (!nom) {
       $("eleveFormError").textContent = "Le nom de l'élève est obligatoire.";
       return;
     }
 
-    const payload = { nom, matricule, statut, progression, instructeur, notes, updated_at: new Date().toISOString() };
+    const payload = {
+      nom,
+      matricule,
+      statut,
+      progression,
+      instructeur,
+      notes,
+      formations,
+      updated_at: new Date().toISOString()
+    };
+
     $("saveEleveBtn").disabled = true;
     $("eleveFormError").textContent = "";
 
@@ -175,14 +296,14 @@
       return;
     }
 
-    $("eleveResults").innerHTML = `<div style="overflow-x:auto"><table class="member-table"><thead><tr><th>Élève</th><th>Statut</th><th>Progression</th><th>Instructeur</th><th>Notes</th>${allowManage ? "<th>Actions</th>" : ""}</tr></thead><tbody>${filtered.map((e) => {
-      const pct = Math.max(0, Math.min(100, Number(e.progression ?? 0)));
+    $("eleveResults").innerHTML = `<div style="overflow-x:auto"><table class="member-table"><thead><tr><th>Élève</th><th>Statut</th><th>Progression</th><th>Formations (T = Théorie, P = Pratique)</th><th>Instructeur</th>${allowManage ? "<th>Actions</th>" : ""}</tr></thead><tbody>${filtered.map((e) => {
+      const pct = e.formations ? computeProgress(e.formations) : Math.max(0, Math.min(100, Number(e.progression ?? 0)));
       return `<tr>
         <td><div class="member-name"><span class="member-avatar">${escapeHTML((e.nom || "?").slice(0, 1).toUpperCase())}</span><div><div>${escapeHTML(e.nom)}</div><div style="font-size:10px;color:var(--muted)">${escapeHTML(e.matricule || "Sans matricule")}</div></div></div></td>
         <td>${statusBadge(e.statut)}</td>
         <td><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><span style="font-size:10px;color:var(--muted)">${pct}%</span></div></td>
+        <td>${renderFormationsMatrix(e.formations)}</td>
         <td>${escapeHTML(e.instructeur || "—")}</td>
-        <td style="max-width:220px;color:var(--muted)">${escapeHTML(e.notes || "—")}</td>
         ${allowManage ? `<td style="white-space:nowrap"><button class="btn-ghost" type="button" onclick='window.SuiviElevesModule.openForm(${JSON.stringify(e).replace(/'/g, "&#39;")})'>Modifier</button> <button class="btn-danger" type="button" onclick="window.SuiviElevesModule.remove('${escapeHTML(e.id)}')">Suppr.</button></td>` : ""}
       </tr>`;
     }).join("")}</tbody></table></div>`;
