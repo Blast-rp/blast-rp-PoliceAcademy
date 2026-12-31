@@ -307,6 +307,70 @@
     return combined;
   }
 
+  async function deleteExamCodeSession(record) {
+    const { supabaseClient } = getCtx();
+    if (!record) return;
+    const targetCode = String(record.code || "").toUpperCase();
+
+    const filteredLocal = loadLocalCodes().filter((item) => String(item.code).toUpperCase() !== targetCode);
+    saveLocalCodes(filteredLocal);
+
+    if (supabaseClient && targetCode && targetCode !== "DIRECT-PA") {
+      if (record.id) {
+        await supabaseClient.from("pa_exam_codes").delete().eq("id", record.id);
+      } else {
+        await supabaseClient.from("pa_exam_codes").delete().eq("code", record.code);
+      }
+    }
+
+    document.querySelector("#submissionAnswersDrawer")?.remove();
+    await refreshTable();
+  }
+
+  async function deleteSubmissionFromSession(record, subIndex) {
+    const { supabaseClient } = getCtx();
+    if (!record) return;
+    const idx = Number(subIndex);
+    const currentSubs = normalizeSubmissions(record);
+    if (idx < 0 || idx >= currentSubs.length) return;
+
+    const nextSubs = currentSubs.filter((_, i) => i !== idx);
+    const lastSub = nextSubs.length ? nextSubs[nextSubs.length - 1] : null;
+    const targetCode = String(record.code || "").toUpperCase();
+
+    const updatedRecord = {
+      ...record,
+      submissions: nextSubs,
+      candidate_name: lastSub ? lastSub.candidate_name : null,
+      score: lastSub ? lastSub.score : null,
+      answers: lastSub ? lastSub.answers : null,
+      submitted_at: lastSub ? lastSub.submitted_at : null
+    };
+
+    const nextLocal = loadLocalCodes().map((item) =>
+      String(item.code).toUpperCase() === targetCode ? updatedRecord : item
+    );
+    saveLocalCodes(nextLocal);
+
+    if (supabaseClient && targetCode && targetCode !== "DIRECT-PA") {
+      const patch = {
+        submissions: nextSubs,
+        candidate_name: updatedRecord.candidate_name,
+        score: updatedRecord.score,
+        answers: updatedRecord.answers,
+        submitted_at: updatedRecord.submitted_at
+      };
+      if (record.id) {
+        await supabaseClient.from("pa_exam_codes").update(patch).eq("id", record.id);
+      } else {
+        await supabaseClient.from("pa_exam_codes").update(patch).eq("code", record.code);
+      }
+    }
+
+    document.querySelector("#submissionAnswersDrawer")?.remove();
+    await refreshTable();
+  }
+
   async function verifyCodeForRookie(rawCode) {
     const { supabaseClient } = getCtx();
     const cleanCode = String(rawCode || "").trim().toUpperCase();
@@ -444,9 +508,6 @@
 
     if ($("selectedCardBanner")) {
       $("selectedCardBanner").innerHTML = `Carte sélectionnée : <strong>${chosenSet.title}</strong> (${chosenSet.questions.length} questions)`;
-    }
-    if ($("examSetSelect") && !$("examSetSelect").value) {
-      // Laisse "Au choix du rookie" si non forcé, ou met à jour l'intitulé si par défaut
     }
     if ($("launchSelectedExamBtn")) {
       $("launchSelectedExamBtn").textContent = `Lancer ${chosenSet.title} →`;
@@ -880,6 +941,7 @@
               <th>Type</th>
               <th>Validité</th>
               <th>Candidats, Note &amp; Réponses</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -907,9 +969,10 @@
                             ${setLabel ? `<span class="grade-tag" style="margin-left:6px">${escapeHTML(setLabel)}</span>` : ""}
                             ${timeStr ? `<span style="color:var(--muted);font-size:10px;margin-left:6px">(${timeStr})</span>` : ""}
                           </div>
-                          <div style="display:flex;align-items:center;gap:8px">
+                          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                             <strong style="color:var(--green)">${escapeHTML(s.score || "Reçu")}</strong>
                             <button class="btn-ghost" type="button" data-view-answers="${escapeHTML(r.code)}" data-sub-index="${idx}">Voir les réponses</button>
+                            <button class="btn-danger" type="button" data-del-sub-code="${escapeHTML(r.code)}" data-sub-index="${idx}">Supprimer</button>
                           </div>
                         </div>
                       `;
@@ -927,6 +990,9 @@
                   <td style="vertical-align:top">${subs.length} résultat(s)</td>
                   <td style="vertical-align:top">${statusHtml}</td>
                   <td>${resultsHtml}</td>
+                  <td style="vertical-align:top;white-space:nowrap">
+                    <button class="btn-danger" type="button" data-del-session="${escapeHTML(r.code)}">Supprimer la session</button>
+                  </td>
                 </tr>
               `;
             }).join("")}
@@ -940,6 +1006,28 @@
         const code = btn.getAttribute("data-view-answers");
         const subIdx = btn.getAttribute("data-sub-index");
         openSubmissionAnswersModal(code, subIdx);
+      });
+    });
+
+    container.querySelectorAll("[data-del-sub-code]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const code = btn.getAttribute("data-del-sub-code");
+        const subIdx = Number(btn.getAttribute("data-sub-index"));
+        const record = lastFetchedRows.find((item) => String(item.code) === String(code));
+        if (!record) return;
+        const sub = normalizeSubmissions(record)[subIdx];
+        if (!confirm(`Supprimer le résultat de ${sub?.candidate_name || "ce candidat"} ?`)) return;
+        await deleteSubmissionFromSession(record, subIdx);
+      });
+    });
+
+    container.querySelectorAll("[data-del-session]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const code = btn.getAttribute("data-del-session");
+        const record = lastFetchedRows.find((item) => String(item.code) === String(code));
+        if (!record) return;
+        if (!confirm(`Supprimer la session / le code ${record.code} et ses résultats associés ?`)) return;
+        await deleteExamCodeSession(record);
       });
     });
   }
