@@ -1,768 +1,162 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090f19">
-<title>Police Academy | MDT LSPD</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap');
 :root{
-  --bg:#090f19;--panel:#101a29;--panel2:#142237;--panel3:#192b43;
-  --line:rgba(160,184,215,.13);--text:#edf3fa;--muted:#91a2b8;
-  --blue:#5c9df5;--blue2:#2e6fc5;--gold:#c9a96e;--green:#55c99a;
-  --red:#e47777;--sidebar:260px;
-}
-body.theme-noel{
-  --bg:#07111a;
-  --panel:#0e1d2b;
-  --panel2:#132638;
-  --panel3:#183047;
-  --line:rgba(165,214,245,.16);
-  --text:#f0f7fc;
-  --muted:#96b2c9;
-  --blue:#6ec1ff;
-  --blue2:#2574b8;
-  --gold:#e3b869;
-  --green:#4fd19e;
-  --red:#ef7d7d;
+  --bg:#070b12;--panel:#0d141f;--panel2:#121c2b;--panel3:#182538;
+  --line:#213047;--text:#e6eef9;--muted:#8b9db5;
+  --blue:#4c9bff;--blue2:#1f5fbf;--gold:#d7b56d;--green:#3fd19a;
+  --red:#ff6470;--sidebar:256px;
+  --head:"Barlow Semi Condensed","Arial Narrow",sans-serif;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.45}
+body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Barlow,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.45}
 button,input,select,textarea{font:inherit}
-button{cursor:pointer}
+button{cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .hidden{display:none!important}
 #app{min-height:100vh}
+h1,h2,h3,.brand-name,.stat-value{font-family:var(--head)}
 
-/* Décorations Noël (actives uniquement avec body.theme-noel) */
-.noel-garland{
-  display:none;
-  position:fixed;
-  top:0;
-  left:0;
-  right:0;
-  height:22px;
-  z-index:45;
-  pointer-events:none;
-  justify-content:space-around;
-  align-items:flex-start;
-  padding:0 16px;
-}
-body.theme-noel .noel-garland{
-  display:flex;
-}
-.noel-garland::before{
-  content:"";
-  position:absolute;
-  top:3px;
-  left:0;
-  right:0;
-  height:2px;
-  background:rgba(170,210,235,.22);
-}
-.noel-bulb{
-  position:relative;
-  width:7px;
-  height:10px;
-  margin-top:3px;
-  border-radius:0 0 6px 6px;
-  background:var(--bulb-color,#ffd166);
-  box-shadow:0 2px 8px var(--bulb-color,#ffd166);
-  animation:noelBlink 2.4s ease-in-out infinite;
-}
-.noel-bulb::before{
-  content:"";
-  position:absolute;
-  top:-2px;
-  left:1px;
-  width:5px;
-  height:3px;
-  border-radius:2px;
-  background:#2c4257;
-}
-.noel-bulb:nth-child(4n+1){--bulb-color:#ff6b6b;animation-delay:0s}
-.noel-bulb:nth-child(4n+2){--bulb-color:#ffd166;animation-delay:.5s}
-.noel-bulb:nth-child(4n+3){--bulb-color:#55d69c;animation-delay:1s}
-.noel-bulb:nth-child(4n){--bulb-color:#7cc6fe;animation-delay:1.5s}
-@keyframes noelBlink{
-  0%,100%{opacity:.55;transform:scale(.95)}
-  50%{opacity:1;transform:scale(1.08)}
-}
+/* Gyrophare : la signature du terminal */
+.auth-card::before,.topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--blue) 0 49.5%,transparent 49.5% 50.5%,var(--red) 50.5%)}
 
-.noel-snow-layer{
-  display:none;
-  position:fixed;
-  inset:0;
-  z-index:40;
-  pointer-events:none;
-  overflow:hidden;
-}
-body.theme-noel .noel-snow-layer{
-  display:block;
-}
-.noel-flake{
-  position:absolute;
-  top:-10px;
-  border-radius:50%;
-  background:rgba(235,248,255,.82);
-  box-shadow:0 0 4px rgba(190,232,255,.45);
-  animation-name:noelSnowFall;
-  animation-timing-function:linear;
-  animation-iteration-count:infinite;
-}
-@keyframes noelSnowFall{
-  0%{transform:translate3d(0,-12px,0);opacity:0}
-  12%{opacity:.85}
-  88%{opacity:.8}
-  100%{transform:translate3d(var(--drift,16px),102vh,0);opacity:0}
-}
-@media (prefers-reduced-motion:reduce){
-  .noel-bulb,.noel-flake{animation:none!important}
-  .noel-snow-layer{display:none!important}
-}
-
-.auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 35%,#172b45 0,#0b1421 42%,#080d15 100%)}
-body.theme-noel .auth-screen{background:radial-gradient(circle at 50% 35%,#14324a 0,#091724 45%,#050c13 100%)}
-.auth-card{width:min(460px,100%);padding:40px 36px;background:rgba(15,26,41,.96);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0008;text-align:center}
-.crest{width:66px;height:66px;margin:0 auto 20px;display:grid;place-items:center;border:1px solid #4779b5;border-radius:18px;background:#142b49;color:#8dbdff;font-size:26px}
-.auth-card h1{font-size:21px;letter-spacing:1.5px;text-transform:uppercase}
-.auth-card .sub{margin-top:7px;color:var(--muted);font-size:12px;letter-spacing:1.4px}
-.auth-message{margin:26px 0 0;padding:16px;background:#0b1420;border:1px solid var(--line);border-radius:9px;color:#b8c6d8;font-size:14px;line-height:1.6}
-.auth-error{color:#f0a0a0}
-.auth-action{margin-top:18px;padding:12px 18px;border:1px solid #4f80c3;border-radius:7px;background:#1c477c;color:#fff;font-size:14px;font-weight:650}
-.auth-foot{margin-top:24px;color:#65758a;font-size:11px;letter-spacing:.9px;text-transform:uppercase}
-.rookie-box{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);text-align:left}
-.rookie-box label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+/* Connexion */
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(#4c9bff0a 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,#4c9bff0a 1px,transparent 1px) 0 0/32px 100%,var(--bg)}
+.auth-card{position:relative;overflow:hidden;width:min(440px,100%);padding:40px 34px 30px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 30px 80px #000a;text-align:center}
+.crest{width:64px;height:72px;margin:0 auto 18px;display:grid;place-items:center;background:var(--gold);color:#1a1406;font-size:28px;clip-path:polygon(50% 0,100% 14%,92% 72%,50% 100%,8% 72%,0 14%)}
+.auth-card h1{font-size:28px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.auth-card .sub{margin-top:4px;color:var(--muted);font-size:12px;letter-spacing:1px}
+.auth-message{margin-top:24px;padding:14px 16px;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:3px;color:#b9c8dc;font-size:14px;text-align:left}
+.auth-error{color:#ffa3aa;border-left-color:var(--red)}
+.auth-action{width:100%;margin-top:14px;padding:12px;border:1px solid var(--blue);border-radius:4px;background:var(--blue2);color:#fff;font-weight:600}
+.auth-action:hover{background:#2872dc}
+.auth-foot{margin-top:22px;color:#6c7f99;font-size:12px}
+.rookie-box{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line);text-align:left}
+.rookie-box label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}
 .rookie-row{display:flex;gap:8px}
-.rookie-row input{flex:1;padding:10px 13px;border:1px solid var(--line);border-radius:7px;background:#0b1420;color:#edf3fa;font-size:13px;outline:none}
+.rookie-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);letter-spacing:1px}
+
+/* Structure */
 .shell{min-height:100vh}
-.sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);z-index:30;display:flex;flex-direction:column;background:#0c1522;border-right:1px solid var(--line)}
-body.theme-noel .sidebar{background:#09141f;border-right-color:rgba(143,211,255,.16)}
-.brand{height:82px;padding:0 21px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
-.brand-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid #477bb9;border-radius:12px;background:#142b48;color:#8fc0ff;font-size:20px}
-.brand-name{font-weight:800;font-size:13px;letter-spacing:1.2px}
-.brand-sub{margin-top:4px;color:#778ba5;font-size:10px;letter-spacing:1.1px}
-.folder-group{padding-top:14px}
-.folder-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 20px 8px;border:0;background:transparent;color:#657b96;font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;text-align:left}
-.folder-toggle:hover{color:#9ab1cd}
-.folder-chevron{font-size:11px;transition:transform .18s}
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);z-index:30;display:flex;flex-direction:column;overflow-y:auto;background:#0a101a;border-right:1px solid var(--line)}
+.brand{min-height:64px;padding:0 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.brand-icon{width:34px;height:39px;display:grid;place-items:center;background:var(--gold);color:#1a1406;clip-path:polygon(50% 0,100% 14%,92% 72%,50% 100%,8% 72%,0 14%)}
+.brand-name{font-weight:700;font-size:17px;letter-spacing:1px}
+.brand-sub{color:var(--muted);font-size:11px}
+.folder-group{padding-top:12px}
+.folder-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 18px;border:0;background:transparent;color:#667a96;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:1px}
+.folder-toggle:hover{color:var(--text)}
+.folder-chevron{transition:transform .18s}
 .folder-group.collapsed .folder-chevron{transform:rotate(-90deg)}
 .folder-group.collapsed .side-nav{display:none}
-.side-nav{padding:0 11px;display:grid;gap:5px}
-.nav-item{width:100%;display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid transparent;border-radius:8px;background:transparent;color:#aabbd0;text-align:left;font-size:13.5px;transition:.18s}
-.nav-item:hover{background:#142338;color:white}
-.nav-item.active{background:#173354;border-color:#244b77;color:#dcecff}
-body.theme-noel .nav-item.active{background:#143652;border-color:#2b638e;color:#e4f4ff}
-.nav-ico{width:20px;text-align:center;color:#80aee8;font-size:16px}
-.sidebar-bottom{margin-top:auto;padding:15px;border-top:1px solid var(--line)}
-.connection{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#101d2d}
-.online-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #55c99a88}
-.connection strong{display:block;font-size:12px}
-.connection small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
-.logout{width:100%;margin-top:10px;padding:10px;border:1px solid #7d4148;border-radius:7px;background:transparent;color:#e5a0a4;font-size:12px}
+.side-nav{display:grid;gap:2px}
+.nav-item{width:100%;display:flex;align-items:center;gap:12px;padding:10px 18px;border:0;border-left:3px solid transparent;background:transparent;color:#a9bad1;text-align:left;font-size:14px;font-weight:500}
+.nav-item:hover{background:var(--panel2);color:#fff}
+.nav-item.active{border-left-color:var(--blue);background:linear-gradient(90deg,#4c9bff26,transparent);color:#fff}
+.nav-ico{width:20px;text-align:center;color:var(--blue)}
+.sidebar-bottom{margin-top:auto;padding:14px;border-top:1px solid var(--line)}
+.connection{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.online-dot,.secure i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);flex-shrink:0}
+.connection strong{display:block;font-size:13px}
+.connection small{display:block;color:var(--muted);font-size:11px}
+.logout{width:100%;margin-top:8px;padding:9px;border:1px solid #6d333c;border-radius:4px;background:transparent;color:#ff9ba3;font-size:13px}
+.logout:hover{background:#2a141a}
 .main{min-height:100vh;margin-left:var(--sidebar)}
-.topbar{height:68px;position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(9,15,25,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
-.breadcrumb{color:#8ea0b7;font-size:12.5px;letter-spacing:.6px}
-.breadcrumb b{color:#e5edf7;font-weight:650}
-.top-right{display:flex;align-items:center;gap:17px}
-.theme-btn{padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:#122031;color:var(--text);font-size:12px;font-weight:600}
-.theme-btn:hover{border-color:#4a83b5;background:#182b42}
-body.theme-noel .theme-btn{border-color:rgba(227,184,105,.45);background:#182b3a;color:#ffe4ad}
-.secure{display:flex;align-items:center;gap:7px;color:#91a6bf;font-size:11px;letter-spacing:.8px}
-.secure i{width:7px;height:7px;border-radius:50%;background:var(--green)}
-.profile-mini{display:flex;align-items:center;gap:10px;padding-left:17px;border-left:1px solid var(--line)}
-.avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#1d3858;color:#a8ceff;font-size:12px;font-weight:800}
-.profile-mini strong{display:block;font-size:12.5px}
-.profile-mini small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
-.content{max-width:1520px;margin:auto;padding:30px}
-.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:25px;flex-wrap:wrap}
-.eyebrow{color:#77a9e8;font-size:10.5px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
-h1.page-title{margin-top:7px;font-size:28px;letter-spacing:-.4px}
-.page-desc{margin-top:6px;color:var(--muted);font-size:13.5px}
-.date-chip{padding:9px 13px;border:1px solid var(--line);border-radius:7px;background:#101a28;color:#a9bad0;font-size:11px;letter-spacing:.5px}
-.grid-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:18px}
-.stat-card{position:relative;overflow:hidden;padding:19px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,#142338,#0f1927)}
-body.theme-noel .stat-card{background:linear-gradient(145deg,#132a3e,#0d1b28)}
-.stat-top{display:flex;justify-content:space-between;align-items:center;color:#91a5bd;font-size:11px;letter-spacing:.7px;text-transform:uppercase}
-.stat-icon{width:33px;height:33px;display:grid;place-items:center;border-radius:8px;background:#1b3555;color:#8ebeff;font-size:15px}
-.stat-value{margin-top:17px;font-size:30px;font-weight:750;letter-spacing:-.8px}
-.stat-note{margin-top:5px;color:#71849c;font-size:11.5px}
+.topbar{height:64px;position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 28px;background:#0a101af2;border-bottom:1px solid var(--line)}
+.breadcrumb{color:var(--muted);font-family:var(--head);font-size:15px}
+.breadcrumb b{color:var(--text)}
+.top-right{display:flex;align-items:center;gap:16px}
+.secure{display:flex;align-items:center;gap:8px;color:var(--green);font-size:12px}
+.profile-mini{display:flex;align-items:center;gap:10px;padding-left:16px;border-left:1px solid var(--line)}
+.avatar,.member-avatar{display:grid;place-items:center;flex-shrink:0;border:1px solid #31507a;border-radius:4px;background:var(--panel3);color:#b4d3ff;font-weight:700}
+.avatar{width:36px;height:36px;font-size:13px}
+.profile-mini strong{display:block;font-size:13px}
+.profile-mini small{display:block;color:var(--gold);font-size:11px}
+.content{max-width:1500px;margin:auto;padding:28px}
+
+/* En-tête de page */
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.eyebrow{color:var(--muted);font-size:12px}
+h1.page-title{margin-top:2px;font-size:34px;font-weight:700;line-height:1.1}
+.page-desc{margin-top:4px;color:var(--muted)}
+.date-chip{padding:8px 12px;border:1px solid var(--line);border-radius:4px;color:var(--muted);font-size:12px}
+
+/* Bandeau de statistiques */
+.grid-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-bottom:18px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.stat-card{padding:18px 20px;background:var(--panel)}
+.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}
+.stat-icon{color:var(--blue);font-size:17px}
+.stat-value{margin-top:10px;font-size:36px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat-note{margin-top:4px;color:#6f829c;font-size:12px}
+
+/* Panneaux */
 .dashboard-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:16px}
-.panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:16px 20px;border-bottom:1px solid var(--line)}
-.panel-head h2{font-size:13px;letter-spacing:.7px;text-transform:uppercase}
+.panel{border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:hidden}
+.page-panel{margin-top:16px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 18px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:17px;font-weight:600}
 .panel-head span{color:var(--muted);font-size:11px}
-.panel-body{padding:20px}
-.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.quick-link{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid var(--line);border-radius:8px;background:#121f30;color:var(--text);text-align:left}
-.quick-link:hover{border-color:#37669a;background:#162941}
-.quick-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:9px;background:#1b3554;color:#91bdff;font-size:17px}
-.quick-link strong{display:block;font-size:13px}
-.quick-link small{display:block;margin-top:4px;color:var(--muted);font-size:11.5px}
-.arrow{margin-left:auto;color:#7892b1;font-size:16px}
-.info-list{display:grid;gap:0}
-.info-row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13px}
+.panel-body{padding:18px}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quick-link{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);text-align:left}
+.quick-link:hover{border-color:var(--blue);background:var(--panel3)}
+.quick-icon{width:38px;height:38px;display:grid;place-items:center;flex-shrink:0;border-radius:4px;background:#4c9bff1f;color:var(--blue);font-size:18px}
+.quick-link strong{display:block;font-family:var(--head);font-size:16px;font-weight:600}
+.quick-link small{display:block;color:var(--muted);font-size:12px}
+.arrow{margin-left:auto;color:var(--muted)}
+.info-list{display:grid}
+.info-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
 .info-row:last-child{border-bottom:0}
 .info-row span{color:var(--muted)}
-.info-row strong{font-weight:650;text-align:right}
-.permission-pill{display:inline-block;padding:4px 8px;border:1px solid #28644f;border-radius:5px;background:#102b25;color:#7ce0b5;font-size:10.5px}
-.permission-pill.no{border-color:#653a42;background:#2b171d;color:#e99da5}
-.page-panel{margin-top:18px}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line)}
-.toolbar input,.toolbar select{min-width:180px;padding:10px 13px;border:1px solid var(--line);border-radius:7px;outline:none;background:#0b1420;color:#e7eef8;font-size:13px}
+.info-row strong{text-align:right}
+
+/* Badges */
+.permission-pill,.grade-tag,.status-pill{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:3px;background:var(--panel2);color:#bcd3f2;font-size:11px;font-weight:600;white-space:nowrap}
+.info-row .permission-pill,.permission-pill,.status-pill.ok{border-color:#23674e;background:#0d2a22;color:#6ee7b7}
+.info-row .permission-pill.no,.permission-pill.no,.status-pill.bad{border-color:#6d333c;background:#2a141a;color:#ff9ba3}
+.info-row .permission-pill{color:#6ee7b7}
+.info-row .permission-pill.no{color:#ff9ba3}
+.status-pill.warn{border-color:#6e582d;background:#2a2112;color:#f0ca7c}
+
+/* Tableaux et formulaires */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.toolbar input,.toolbar select,.field input,.field select,.field textarea{padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font-size:14px}
+.toolbar input,.toolbar select{min-width:180px}
 .toolbar input{flex:1}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .member-table{width:100%;border-collapse:collapse}
-.member-table th,.member-table td{padding:15px 20px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:middle}
-.member-table th{color:#7f93ac;font-size:10.5px;letter-spacing:.9px;text-transform:uppercase;background:#0e1826}
-.member-table td{color:#dbe5f1}
-.member-table tr:last-child td{border-bottom:0}
-.member-name{display:flex;align-items:center;gap:10px;font-weight:650}
-.member-avatar{width:30px;height:30px;display:grid;place-items:center;border-radius:7px;background:#1a304b;color:#9cc5ff;font-size:11px;flex-shrink:0}
-.grade-tag{padding:4px 9px;border:1px solid #334d6b;border-radius:5px;color:#a9c7eb;font-size:10.5px;white-space:nowrap}
-.status-pill{display:inline-block;padding:4px 9px;border-radius:5px;font-size:11px;font-weight:650;border:1px solid var(--line);background:#122033;color:#bfd2ea;white-space:nowrap}
-.status-pill.ok{border-color:#28644f;background:#102b25;color:#7ce0b5}
-.status-pill.warn{border-color:#6e582d;background:#2b2213;color:#e8c47a}
-.status-pill.bad{border-color:#653a42;background:#2b171d;color:#e99da5}
-.btn-primary{padding:10px 15px;border:1px solid #4f80c3;border-radius:7px;background:#1c477c;color:#fff;font-size:12.5px;font-weight:650}
-.btn-primary:hover{background:#235696}
-.btn-ghost{padding:7px 11px;border:1px solid var(--line);border-radius:6px;background:#121f30;color:#c7d6e8;font-size:12px}
-.btn-ghost:hover{border-color:#3a689c;color:#fff}
-.btn-danger{padding:7px 11px;border:1px solid #7d4148;border-radius:6px;background:transparent;color:#e5a0a4;font-size:12px}
-.btn-danger:hover{background:#2b171d}
+.member-table th,.member-table td{padding:13px 18px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle}
+.member-table th{background:#0a101a;color:var(--muted);font-family:var(--head);font-size:13px;font-weight:600}
+.member-table tbody tr:hover{background:#4c9bff0f}
+.member-name{display:flex;align-items:center;gap:10px;font-weight:600}
+.member-avatar{width:32px;height:32px;font-size:11px}
+.btn-primary,.btn-ghost,.btn-danger{border-radius:4px;font-size:13px;font-weight:600}
+.btn-primary{padding:10px 16px;border:1px solid var(--blue);background:var(--blue2);color:#fff}
+.btn-primary:hover{background:#2872dc}
+.btn-ghost{padding:7px 12px;border:1px solid var(--line);background:var(--panel2);color:#cbdaee}
+.btn-ghost:hover{border-color:var(--blue);color:#fff}
+.btn-danger{padding:7px 12px;border:1px solid #6d333c;background:transparent;color:#ff9ba3}
+.btn-danger:hover{background:#2a141a}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-bottom:14px}
 .field{display:flex;flex-direction:column;gap:6px}
-.field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
-.field input,.field select,.field textarea{padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#0b1420;color:#edf3fa;font-size:13.5px;outline:none}
-.field textarea{min-height:74px;resize:vertical}
-.form-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
-.empty{padding:26px;text-align:center;color:var(--muted);font-size:13.5px}
-.notice{padding:15px 16px;border:1px solid #665637;border-radius:8px;background:#2a2419;color:#d9c59e;font-size:12.5px;line-height:1.6}
-.mobile-menu{display:none;border:1px solid var(--line);border-radius:6px;background:#132238;color:#dce8f8;padding:8px 11px;font-size:14px}
+.field label{color:var(--muted);font-size:13px}
+.field textarea{min-height:80px;resize:vertical}
+.form-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.notice{padding:14px 16px;border-left:3px solid var(--gold);border-radius:3px;background:#d7b56d14;color:#e3cfa0;font-size:13px}
+.mobile-menu{display:none;padding:7px 11px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--text)}
+
 @media(max-width:1050px){.grid-stats{grid-template-columns:repeat(2,1fr)}.dashboard-grid{grid-template-columns:1fr}}
 @media(max-width:720px){
- :root{--sidebar:0px}.sidebar{width:260px;transform:translateX(-100%);transition:transform .22s}.sidebar.open{transform:translateX(0);box-shadow:20px 0 50px #0009}
- .main{margin-left:0}.topbar{height:60px;padding:0 15px}.mobile-menu{display:block}.top-right .secure{display:none}
- .content{padding:22px 15px}.page-heading{align-items:flex-start;flex-direction:column}.date-chip{display:none}
- .grid-stats{gap:10px}.stat-card{padding:14px}.stat-value{font-size:25px}
- .quick-grid,.form-grid{grid-template-columns:1fr}.member-table th,.member-table td{padding:12px 10px}
+ :root{--sidebar:0px}
+ .sidebar{width:260px;transform:translateX(-100%);transition:transform .22s}
+ .sidebar.open{transform:none;box-shadow:20px 0 50px #000a}
+ .main{margin-left:0}.topbar{height:58px;padding:0 14px}.mobile-menu{display:block}
+ .top-right .secure,.date-chip{display:none}
+ .content{padding:20px 14px}.page-heading{flex-direction:column;align-items:flex-start}
+ .stat-card{padding:14px}.stat-value{font-size:28px}
+ .quick-grid,.form-grid{grid-template-columns:1fr}
+ .panel{overflow-x:auto}
+ .member-table th,.member-table td{padding:11px 10px}
  .profile-mini{padding-left:10px}.profile-mini small{max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
-</style>
-</head>
-<body>
-<div class="noel-garland" id="noelGarland" aria-hidden="true"></div>
-<div class="noel-snow-layer" id="noelSnowLayer" aria-hidden="true"></div>
-
-<div id="authScreen" class="auth-screen">
-  <div class="auth-card">
-    <div class="crest">✦</div>
-    <h1>Police Academy</h1>
-    <div class="sub">LOS SANTOS POLICE DEPARTMENT · MDT</div>
-    <div id="authMessage" class="auth-message">Initialisation du terminal sécurisé…</div>
-    <div id="authActions"><button class="auth-action" id="manualLoginButton" type="button" onclick="loginDiscord()">Se connecter avec Discord</button></div>
-
-    <div class="rookie-box">
-      <label for="rookieCodeInput">Accès Rookie par code d'examen (valide 1h)</label>
-      <form class="rookie-row" id="rookieCodeForm">
-        <input id="rookieCodeInput" type="text" placeholder="Ex. PA-A1B2C3" autocomplete="off">
-        <button class="btn-primary" type="submit">Entrer</button>
-      </form>
-      <div id="rookieCodeError" style="color:var(--red);font-size:12px;margin-top:6px"></div>
-    </div>
-
-    <div class="auth-foot">Accès réservé au personnel autorisé ou aux candidats munis d'un code</div>
-  </div>
-</div>
-
-<div id="app" class="shell hidden">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-icon">✦</div>
-      <div><div class="brand-name">POLICE ACADEMY</div><div class="brand-sub">LSPD · TERMINAL MDT</div></div>
-    </div>
-
-    <div class="folder-group" data-folder="commandement">
-      <button class="folder-toggle" type="button" data-folder-toggle="commandement">
-        <span>▸ COMMANDEMENT</span>
-        <span class="folder-chevron">▾</span>
-      </button>
-      <div class="side-nav">
-        <button class="nav-item active" data-page="dashboard"><span class="nav-ico">▦</span> Tableau de bord</button>
-      </div>
-    </div>
-
-    <div class="folder-group" data-folder="academie">
-      <button class="folder-toggle" type="button" data-folder-toggle="academie">
-        <span>▸ FORMATION &amp; ÉLÈVES</span>
-        <span class="folder-chevron">▾</span>
-      </button>
-      <div class="side-nav">
-        <button class="nav-item" data-page="formations" id="formationsNav"><span class="nav-ico">▤</span> Formations</button>
-        <button class="nav-item" data-page="eleves" id="elevesNav"><span class="nav-ico">◎</span> Suivi des élèves</button>
-        <button class="nav-item" data-page="examens" id="examensNav"><span class="nav-ico">✎</span> Examens</button>
-      </div>
-    </div>
-
-    <div class="folder-group" data-folder="admin" id="adminFolder">
-      <button class="folder-toggle" type="button" data-folder-toggle="admin">
-        <span>▸ ADMINISTRATION</span>
-        <span class="folder-chevron">▾</span>
-      </button>
-      <div class="side-nav">
-        <button class="nav-item" data-page="effectif" id="effectifNav"><span class="nav-ico">♙</span> Effectif P.A.</button>
-        <button class="nav-item" data-page="permissions" id="permissionsNav"><span class="nav-ico">⚙</span> Permissions</button>
-      </div>
-    </div>
-
-    <div class="sidebar-bottom">
-      <div class="connection"><span class="online-dot"></span><div><strong>Session sécurisée</strong><small>Authentifié via Discord</small></div></div>
-      <button class="logout" id="logoutButton">Déconnexion du terminal</button>
-    </div>
-  </aside>
-
-  <main class="main">
-    <header class="topbar">
-      <div style="display:flex;align-items:center;gap:12px">
-        <button class="mobile-menu" id="mobileMenu" aria-label="Ouvrir le menu">☰</button>
-        <div class="breadcrumb">LSPD <span style="color:#53677f">/</span> <b id="crumb">Tableau de bord</b></div>
-      </div>
-      <div class="top-right">
-        <button class="theme-btn" id="christmasThemeBtn" type="button" title="Activer ou désactiver le thème Noël">❄ Thème Noël</button>
-        <div class="secure"><i></i> TERMINAL OPÉRATIONNEL</div>
-        <div class="profile-mini"><div class="avatar" id="profileInitial">PA</div><div><strong id="profileName">Membre P.A.</strong><small id="profileGrade">Personnel autorisé</small></div></div>
-      </div>
-    </header>
-    <div class="content" id="pageContent"></div>
-  </main>
-</div>
-
-<script>
-const SUPABASE_URL="https://wdbjrmfwhpgnfogfppek.supabase.co";
-const SUPABASE_KEY="sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
-
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}
-});
-
-const gradePermissions={
-  "Chef Suprême P.A":"Admin",
-  "Superviseurs P.A":"Chef",
-  "Etat Major":"Chef +",
-  "Lead P.A":"Chef",
-  "Membre P.A":"Membre",
-  "Stagiaire P.A":"Stagiaire"
-};
-
-const pageFolderMap={
-  dashboard:"commandement",
-  formations:"academie",
-  eleves:"academie",
-  examens:"academie",
-  effectif:"admin",
-  permissions:"admin"
-};
-
-const STORAGE_PAGE_KEY="mdt_pa_current_page";
-const CHRISTMAS_THEME_KEY="mdt_pa_christmas_theme";
-
-function getSavedPage(){
-  try{
-    const saved=sessionStorage.getItem(STORAGE_PAGE_KEY);
-    return saved||"dashboard";
-  }catch(_){
-    return "dashboard";
-  }
-}
-
-function savePage(page){
-  try{
-    sessionStorage.setItem(STORAGE_PAGE_KEY,page);
-  }catch(_){}
-}
-
-let currentMember=null;
-let currentPermissions=null;
-let elevesList=[];
-let editingEleveId=null;
-let authBusy=false;
-let oauthStarted=false;
-let currentPage=getSavedPage();
-
-const $=id=>document.getElementById(id);
-function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
-function setAuthMessage(message,isError=false){$("authMessage").textContent=message;$("authMessage").classList.toggle("auth-error",isError);}
-function showAuthAction(label,handler){$("authActions").innerHTML="";const b=document.createElement("button");b.className="auth-action";b.textContent=label;b.onclick=handler;$("authActions").appendChild(b);}
-function showAuthScreen(message,isError=false){$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");setAuthMessage(message,isError);}
-function showDenied(){currentMember=null;currentPermissions=null;showAuthScreen("ACCÈS REFUSÉ — Ce compte Discord n'est pas enregistré parmi les membres autorisés de la Police Academy.",true);showAuthAction("Se déconnecter / changer de compte",logoutDiscord);}
-function showFatal(message){showAuthScreen(message,true);showAuthAction("Réessayer",initializeAuth);}
-
-function buildNoelDecorations(){
-  const garland=$("noelGarland");
-  if(garland&&!garland.childElementCount){
-    const bulbCount=28;
-    const frag=document.createDocumentFragment();
-    for(let i=0;i<bulbCount;i++){
-      const bulb=document.createElement("span");
-      bulb.className="noel-bulb";
-      const offset=Math.sin(i*0.9)*4;
-      bulb.style.marginTop=(5+offset)+"px";
-      frag.appendChild(bulb);
-    }
-    garland.appendChild(frag);
-  }
-
-  const snowLayer=$("noelSnowLayer");
-  if(snowLayer&&!snowLayer.childElementCount){
-    const flakeCount=36;
-    const frag=document.createDocumentFragment();
-    for(let i=0;i<flakeCount;i++){
-      const flake=document.createElement("span");
-      flake.className="noel-flake";
-      const size=(2+((i*7)%3)*0.9).toFixed(1);
-      const left=((i*29)%100);
-      const duration=(8+((i*13)%9)).toFixed(1);
-      const delay=(((i*17)%10)*-0.9).toFixed(1);
-      const drift=(((i%2===0)?1:-1)*(10+((i*11)%18)))+"px";
-      flake.style.width=size+"px";
-      flake.style.height=size+"px";
-      flake.style.left=left+"%";
-      flake.style.animationDuration=duration+"s";
-      flake.style.animationDelay=delay+"s";
-      flake.style.setProperty("--drift",drift);
-      frag.appendChild(flake);
-    }
-    snowLayer.appendChild(frag);
-  }
-}
-
-function applyChristmasTheme(enabled){
-  const isOn=Boolean(enabled);
-  if(isOn)buildNoelDecorations();
-  document.body.classList.toggle("theme-noel",isOn);
-  const btn=$("christmasThemeBtn");
-  if(btn){
-    btn.textContent=isOn?"❄ Noël : ON":"❄ Thème Noël";
-  }
-  try{
-    localStorage.setItem(CHRISTMAS_THEME_KEY,isOn?"1":"0");
-  }catch(_){}
-}
-
-(function initChristmasTheme(){
-  let saved=false;
-  try{
-    saved=localStorage.getItem(CHRISTMAS_THEME_KEY)==="1";
-  }catch(_){}
-  applyChristmasTheme(saved);
-  $("christmasThemeBtn")?.addEventListener("click",()=>{
-    const next=!document.body.classList.contains("theme-noel");
-    applyChristmasTheme(next);
-  });
-})();
-
-function syncAdminNavVisibility(){
-  const canViewEffectif = !!currentPermissions?.can_view_effectif;
-  $("effectifNav")?.classList.toggle("hidden", !canViewEffectif);
-  const canEditPerms = !!currentPermissions?.can_edit_permissions;
-  $("permissionsNav")?.classList.toggle("hidden", !canEditPerms);
-  $("adminFolder")?.classList.toggle("hidden", !canViewEffectif && !canEditPerms);
-}
-
-async function loginDiscord(){
-  if(oauthStarted)return;
-  oauthStarted=true;
-  showAuthScreen("Redirection vers l'authentification Discord…");
-  const redirectTo=window.location.origin+window.location.pathname;
-  try{
-    const {error}=await supabaseClient.auth.signInWithOAuth({
-      provider:"discord",
-      options:{redirectTo,scopes:"identify"}
-    });
-    if(error){
-      oauthStarted=false;
-      showAuthScreen("Connexion Discord impossible : "+error.message,true);
-      showAuthAction("Réessayer la connexion Discord",loginDiscord);
-    }
-  }catch(error){
-    oauthStarted=false;
-    showAuthScreen("Impossible de lancer Discord : "+(error.message||"erreur inconnue"),true);
-    showAuthAction("Réessayer la connexion Discord",loginDiscord);
-  }
-}
-
-window.loginDiscord = loginDiscord;
-
-async function logoutDiscord(){
-  oauthStarted=false;
-  const {error}=await supabaseClient.auth.signOut();
-  currentMember=null;currentPermissions=null;elevesList=[];
-  currentPage="dashboard";
-  savePage("dashboard");
-  if(error){
-    showAuthScreen("La déconnexion a rencontré une erreur : "+error.message,true);
-  }else{
-    showAuthScreen("Vous êtes déconnecté. Connectez-vous avec votre compte Discord pour accéder au MDT.");
-  }
-  showAuthAction("Se connecter avec Discord",loginDiscord);
-}
-
-async function getDiscordId(session){
-  const identities=session.user.identities||[];
-  const identity=identities.find(i=>i.provider==="discord");
-  let id=identity?.identity_data?.sub||identity?.provider_id||session.user.user_metadata?.provider_id;
-  if(!id){
-    const {data,error}=await supabaseClient.rpc("current_discord_id");
-    if(!error)id=data;
-  }
-  return id?String(id):null;
-}
-
-async function checkMember(session,silent=false){
-  if(authBusy)return;
-  authBusy=true;
-  try{
-    if(!session){
-      if(!silent)showAuthScreen("Aucune session active. Connexion Discord en cours…");
-      return false;
-    }
-    if(!silent)setAuthMessage("Vérification de vos autorisations…");
-    const discordId=await getDiscordId(session);
-    if(!discordId)throw new Error("Impossible de récupérer votre identifiant Discord. Vérifiez les informations du fournisseur Discord dans Supabase.");
-    const {data:member,error:memberError}=await supabaseClient.from("pa_members")
-      .select("discord_id,display_name,grade").eq("discord_id",discordId).maybeSingle();
-    if(memberError)throw new Error("Erreur de vérification du membre : "+memberError.message);
-    if(!member){showDenied();return false;}
-    const group=gradePermissions[String(member.grade).trim()];
-    if(!group)throw new Error("Aucun groupe de permissions associé au grade : "+member.grade);
-    const {data:permissions,error:permissionError}=await supabaseClient.from("pa_permissions")
-      .select("*").eq("perm_group",group).maybeSingle();
-    if(permissionError)throw new Error("Erreur de lecture des permissions : "+permissionError.message);
-    if(!permissions)throw new Error("Permissions introuvables pour le groupe "+group+".");
-    if(!permissions.can_view_academy){showDenied();return false;}
-
-    const isAlreadyActive = !!currentMember && currentMember.discord_id===member.discord_id && !$("app").classList.contains("hidden");
-    currentMember=member;
-    currentPermissions=permissions;
-
-    if(!isAlreadyActive){
-      openTerminal(getSavedPage());
-    }else{
-      $("profileName").textContent=currentMember.display_name;
-      $("profileGrade").textContent=currentMember.grade;
-      $("profileInitial").textContent=(currentMember.display_name||"PA").trim().slice(0,2).toUpperCase();
-      syncAdminNavVisibility();
-    }
-    return true;
-  }catch(error){
-    console.error("MDT AUTH ERROR",error);
-    showFatal(error.message||"Une erreur inconnue est survenue.");
-    return false;
-  }finally{authBusy=false;}
-}
-
-async function initializeAuth(){
-  showAuthScreen("Vérification de la session Discord…");
-  showAuthAction("Se connecter avec Discord",loginDiscord);
-  const {data:{session},error}=await supabaseClient.auth.getSession();
-  if(error)throw error;
-  if(session){await checkMember(session);return;}
-  showAuthScreen("Aucune session active. Connectez-vous avec Discord ou saisissez un code d'examen rookie.");
-  showAuthAction("Se connecter avec Discord",loginDiscord);
-}
-
-function openTerminal(targetPage){
-  $("authScreen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("profileName").textContent=currentMember.display_name;
-  $("profileGrade").textContent=currentMember.grade;
-  $("profileInitial").textContent=(currentMember.display_name||"PA").trim().slice(0,2).toUpperCase();
-  syncAdminNavVisibility();
-  let pageToOpen=targetPage||currentPage||"dashboard";
-  if(pageToOpen==="permissions"&&!currentPermissions?.can_edit_permissions)pageToOpen="dashboard";
-  if(pageToOpen==="effectif"&&!currentPermissions?.can_view_effectif)pageToOpen="dashboard";
-  setPage(pageToOpen);
-}
-
-function openFolderForPage(page){
-  const folderKey=pageFolderMap[page];
-  if(!folderKey)return;
-  const group=document.querySelector(`.folder-group[data-folder="${folderKey}"]`);
-  if(group)group.classList.remove("collapsed");
-}
-
-function setPage(page){
-  if(page==="permissions"&&!currentPermissions?.can_edit_permissions)return;
-  if(page==="effectif"&&!currentPermissions?.can_view_effectif)return;
-  openFolderForPage(page);
-  renderPage(page);
-  document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
-  currentPage=page;
-  savePage(page);
-  $("sidebar").classList.remove("open");
-}
-
-window.setPage = setPage;
-
-function canManageEleves(){
-  return !!(currentPermissions?.can_manage_courses || currentPermissions?.can_manage_members || currentPermissions?.can_edit_permissions);
-}
-
-window.MDTApp = {
-  $,
-  escapeHTML,
-  supabaseClient,
-  gradePermissions,
-  get currentMember(){ return currentMember; },
-  get currentPermissions(){ return currentPermissions; },
-  setCurrentPermissions(val){
-    currentPermissions = val;
-    syncAdminNavVisibility();
-  },
-  get pageContent(){ return $("pageContent"); },
-  get crumb(){ return $("crumb"); },
-  get elevesList(){ return elevesList; },
-  setElevesList(val){ elevesList = val; },
-  get editingEleveId(){ return editingEleveId; },
-  setEditingEleveId(val){ editingEleveId = val; },
-  canManageEleves
-};
-
-function renderPage(page){
-  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",formations:"Formations",eleves:"Suivi des élèves",examens:"Examens",permissions:"Gestion des permissions"};
-  $("crumb").textContent=titles[page]||"Tableau de bord";
-  if(page==="effectif"){
-    if(window.EffectifModule?.render){
-      window.EffectifModule.render();
-    }else{
-      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Effectif introuvable (effectif.js).</div></div></div>';
-    }
-    return;
-  }
-  if(page==="formations"){
-    if(window.FormationModule?.render){
-      window.FormationModule.render();
-    }else{
-      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Formations introuvable (formation.js).</div></div></div>';
-    }
-    return;
-  }
-  if(page==="eleves"){
-    if(window.SuiviElevesModule?.render){
-      window.SuiviElevesModule.render();
-    }else{
-      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Suivi des élèves introuvable (suivi-eleves.js).</div></div></div>';
-    }
-    return;
-  }
-  if(page==="examens"){
-    if(window.ExamensModule?.render){
-      window.ExamensModule.render();
-    }else{
-      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Examens introuvable (examens.js).</div></div></div>';
-    }
-    return;
-  }
-  if(page==="permissions"){
-    if(window.PermissionsModule?.render){
-      window.PermissionsModule.render();
-    }else{
-      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Permissions introuvable (permissions.js).</div></div></div>';
-    }
-    return;
-  }
-  const p=currentPermissions;
-  $("pageContent").innerHTML=`
-    <div class="page-heading">
-      <div><div class="eyebrow">Centre de commandement · Police Academy</div><h1 class="page-title">Tableau de bord</h1><p class="page-desc">Bienvenue sur votre terminal opérationnel, ${escapeHTML(currentMember.display_name)}.</p></div>
-      <div class="date-chip">◉ &nbsp; SESSION DISCORD AUTHENTIFIÉE</div>
-    </div>
-    <div class="grid-stats">
-      <div class="stat-card"><div class="stat-top">Effectif enregistré <span class="stat-icon">♙</span></div><div class="stat-value" id="statMembers">—</div><div class="stat-note">Membres référencés dans la base P.A.</div></div>
-      <div class="stat-card"><div class="stat-top">Élèves suivis <span class="stat-icon">◎</span></div><div class="stat-value" id="statEleves">—</div><div class="stat-note">Stagiaires actifs ou évalués</div></div>
-      <div class="stat-card"><div class="stat-top">Votre grade <span class="stat-icon">✦</span></div><div class="stat-value" style="font-size:19px;margin-top:22px">${escapeHTML(currentMember.grade)}</div><div class="stat-note">Groupe : ${escapeHTML(gradePermissions[currentMember.grade]||"—")}</div></div>
-      <div class="stat-card"><div class="stat-top">État du terminal <span class="stat-icon">✓</span></div><div class="stat-value" style="font-size:24px;color:var(--green)">ACTIF</div><div class="stat-note">Authentification validée</div></div>
-    </div>
-    <div class="dashboard-grid">
-      <section class="panel"><div class="panel-head"><h2>Accès rapides</h2><span>MODULES DISPONIBLES</span></div><div class="panel-body"><div class="quick-grid">
-        ${p.can_view_effectif?'<button class="quick-link" onclick="setPage(\'effectif\')"><span class="quick-icon">♙</span><span><strong>Effectif P.A.</strong><small>Consulter les membres</small></span><span class="arrow">›</span></button>':""}
-        <button class="quick-link" onclick="setPage('eleves')"><span class="quick-icon">◎</span><span><strong>Suivi des élèves</strong><small>Progression &amp; évaluations</small></span><span class="arrow">›</span></button>
-        <button class="quick-link" onclick="setPage('examens')"><span class="quick-icon">✎</span><span><strong>Examens</strong><small>Cartes, codes 1h &amp; réponses</small></span><span class="arrow">›</span></button>
-        <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Documents pédagogiques</small></span><span class="arrow">›</span></button>
-        ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\'permissions\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
-      </div></div></section>
-      <section class="panel"><div class="panel-head"><h2>Votre habilitation</h2><span>ACCÈS</span></div><div class="panel-body"><div class="info-list">
-        ${permissionRow("Consulter l'académie",p.can_view_academy)}
-        ${permissionRow("Voir l'effectif",p.can_view_effectif)}
-        ${permissionRow("Modifier les permissions",p.can_edit_permissions)}
-        ${permissionRow("Gérer les formations",p.can_manage_courses)}
-      </div></div></section>
-    </div>
-    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code> et <code>permissions.js</code> sont reliés au terminal.</div></div></section>`;
-  loadDashboardCounts();
-}
-
-function permissionRow(label,allowed){return `<div class="info-row"><span>${label}</span><strong class="permission-pill ${allowed?"":"no"}">${allowed?"AUTORISÉ":"REFUSÉ"}</strong></div>`;}
-
-async function loadDashboardCounts(){
-  const mTarget=$("statMembers");
-  if(mTarget){
-    const {count,error}=await supabaseClient.from("pa_members").select("*",{count:"exact",head:true});
-    if(!error&&$("statMembers"))$("statMembers").textContent=String(count??"—");
-  }
-  const eTarget=$("statEleves");
-  if(eTarget){
-    const {count,error}=await supabaseClient.from("pa_eleves").select("*",{count:"exact",head:true});
-    if(!error&&$("statEleves"))$("statEleves").textContent=String(count??"0");
-  }
-}
-
-document.querySelectorAll("[data-folder-toggle]").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    const key=btn.getAttribute("data-folder-toggle");
-    const group=document.querySelector(`.folder-group[data-folder="${key}"]`);
-    if(group)group.classList.toggle("collapsed");
-  });
-});
-
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>setPage(button.dataset.page)));
-$("logoutButton").addEventListener("click",logoutDiscord);
-$("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
-
-$("rookieCodeForm")?.addEventListener("submit",async(e)=>{
-  e.preventDefault();
-  const codeVal=$("rookieCodeInput")?.value||"";
-  const errEl=$("rookieCodeError");
-  if(errEl)errEl.textContent="";
-  if(!window.ExamensModule?.verifyCodeForRookie||!window.ExamensModule?.renderRookieExamScreen){
-    if(errEl)errEl.textContent="Le module d'examen n'est pas encore chargé.";
-    return;
-  }
-  const res=await window.ExamensModule.verifyCodeForRookie(codeVal);
-  if(!res?.ok){
-    if(errEl)errEl.textContent=res?.error||"Code invalide ou expiré.";
-    return;
-  }
-  await window.ExamensModule.renderRookieExamScreen(res,$("authScreen"));
-});
-
-supabaseClient.auth.onAuthStateChange((_event,session)=>{
-  if(session){
-    checkMember(session,true);
-  }else if(!oauthStarted&&!currentMember){
-    showAuthScreen("Aucune session active. Connectez-vous avec Discord ou saisissez un code d'examen rookie.");
-    showAuthAction("Se connecter avec Discord",loginDiscord);
-  }
-});
-
-initializeAuth().catch(err=>{
-  console.error("INIT AUTH ERROR",err);
-  showFatal(err.message||"Erreur d'initialisation.");
-});
-</script>
-<script src="effectif.js"></script>
-<script src="formation.js"></script>
-<script src="suivi-eleves.js"></script>
-<script src="examens.js"></script>
-<script src="permission.js"></script>
-</body>
-</html>
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
