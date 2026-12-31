@@ -28,6 +28,10 @@ button{cursor:pointer}
 .auth-error{color:#f0a0a0}
 .auth-action{margin-top:18px;padding:11px 16px;border:1px solid #4f80c3;border-radius:7px;background:#1c477c;color:#fff;font-weight:650}
 .auth-foot{margin-top:25px;color:#65758a;font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.rookie-box{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);text-align:left}
+.rookie-box label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.rookie-row{display:flex;gap:8px}
+.rookie-row input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#0b1420;color:#edf3fa;font-size:12px;outline:none}
 .shell{min-height:100vh}
 .sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);z-index:30;display:flex;flex-direction:column;background:#0c1522;border-right:1px solid var(--line)}
 .brand{height:82px;padding:0 21px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
@@ -45,7 +49,6 @@ button{cursor:pointer}
 .nav-item:hover{background:#142338;color:white}
 .nav-item.active{background:#173354;border-color:#244b77;color:#dcecff}
 .nav-ico{width:20px;text-align:center;color:#80aee8;font-size:15px}
-.nav-item .soon{margin-left:auto;color:#74869d;font-size:9px}
 .sidebar-bottom{margin-top:auto;padding:15px;border-top:1px solid var(--line)}
 .connection{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#101d2d}
 .online-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #55c99a88}
@@ -111,9 +114,6 @@ h1.page-title{margin-top:7px;font-size:25px;letter-spacing:-.5px}
 .status-pill.ok{border-color:#28644f;background:#102b25;color:#7ce0b5}
 .status-pill.warn{border-color:#6e582d;background:#2b2213;color:#e8c47a}
 .status-pill.bad{border-color:#653a42;background:#2b171d;color:#e99da5}
-.progress-wrap{display:flex;align-items:center;gap:8px;min-width:110px}
-.progress-bar{flex:1;height:7px;background:#0b1420;border:1px solid var(--line);border-radius:99px;overflow:hidden}
-.progress-fill{height:100%;background:var(--blue);border-radius:99px}
 .btn-primary{padding:9px 13px;border:1px solid #4f80c3;border-radius:7px;background:#1c477c;color:#fff;font-size:11px;font-weight:650}
 .btn-primary:hover{background:#235696}
 .btn-ghost{padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:#121f30;color:#c7d6e8;font-size:10px}
@@ -148,7 +148,17 @@ h1.page-title{margin-top:7px;font-size:25px;letter-spacing:-.5px}
     <div class="sub">LOS SANTOS POLICE DEPARTMENT · MDT</div>
     <div id="authMessage" class="auth-message">Initialisation du terminal sécurisé…</div>
     <div id="authActions"><button class="auth-action" id="manualLoginButton" type="button" onclick="loginDiscord()">Se connecter avec Discord</button></div>
-    <div class="auth-foot">Accès réservé au personnel autorisé</div>
+
+    <div class="rookie-box">
+      <label for="rookieCodeInput">Accès Rookie par code d'examen (valide 1h)</label>
+      <form class="rookie-row" id="rookieCodeForm">
+        <input id="rookieCodeInput" type="text" placeholder="Ex. PA-A1B2C3" autocomplete="off">
+        <button class="btn-primary" type="submit">Entrer</button>
+      </form>
+      <div id="rookieCodeError" style="color:var(--red);font-size:11px;margin-top:6px"></div>
+    </div>
+
+    <div class="auth-foot">Accès réservé au personnel autorisé ou aux candidats munis d'un code</div>
   </div>
 </div>
 
@@ -177,6 +187,7 @@ h1.page-title{margin-top:7px;font-size:25px;letter-spacing:-.5px}
       <div class="side-nav">
         <button class="nav-item" data-page="formations" id="formationsNav"><span class="nav-ico">▤</span> Formations</button>
         <button class="nav-item" data-page="eleves" id="elevesNav"><span class="nav-ico">◎</span> Suivi des élèves</button>
+        <button class="nav-item" data-page="examens" id="examensNav"><span class="nav-ico">✎</span> Examens</button>
       </div>
     </div>
 
@@ -233,6 +244,7 @@ const pageFolderMap={
   dashboard:"commandement",
   formations:"academie",
   eleves:"academie",
+  examens:"academie",
   effectif:"admin",
   permissions:"admin"
 };
@@ -376,7 +388,7 @@ async function initializeAuth(){
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   if(session){await checkMember(session);return;}
-  showAuthScreen("Aucune session active. Cliquez sur le bouton ci-dessous pour vous authentifier avec Discord.");
+  showAuthScreen("Aucune session active. Connectez-vous avec Discord ou saisissez un code d'examen rookie.");
   showAuthAction("Se connecter avec Discord",loginDiscord);
 }
 
@@ -438,7 +450,7 @@ window.MDTApp = {
 };
 
 function renderPage(page){
-  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",formations:"Formations",eleves:"Suivi des élèves",permissions:"Gestion des permissions"};
+  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",formations:"Formations",eleves:"Suivi des élèves",examens:"Examens",permissions:"Gestion des permissions"};
   $("crumb").textContent=titles[page]||"Tableau de bord";
   if(page==="effectif"){
     if(window.EffectifModule?.render){
@@ -461,6 +473,14 @@ function renderPage(page){
       window.SuiviElevesModule.render();
     }else{
       $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Suivi des élèves introuvable (suivi-eleves.js).</div></div></div>';
+    }
+    return;
+  }
+  if(page==="examens"){
+    if(window.ExamensModule?.render){
+      window.ExamensModule.render();
+    }else{
+      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Examens introuvable (examens.js).</div></div></div>';
     }
     return;
   }
@@ -488,6 +508,7 @@ function renderPage(page){
       <section class="panel"><div class="panel-head"><h2>Accès rapides</h2><span>MODULES DISPONIBLES</span></div><div class="panel-body"><div class="quick-grid">
         ${p.can_view_effectif?'<button class="quick-link" onclick="setPage(\'effectif\')"><span class="quick-icon">♙</span><span><strong>Effectif P.A.</strong><small>Consulter les membres</small></span><span class="arrow">›</span></button>':""}
         <button class="quick-link" onclick="setPage('eleves')"><span class="quick-icon">◎</span><span><strong>Suivi des élèves</strong><small>Progression &amp; évaluations</small></span><span class="arrow">›</span></button>
+        <button class="quick-link" onclick="setPage('examens')"><span class="quick-icon">✎</span><span><strong>Examens</strong><small>Codes 1h &amp; résultats</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Documents pédagogiques</small></span><span class="arrow">›</span></button>
         ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\'permissions\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
       </div></div></section>
@@ -498,7 +519,7 @@ function renderPage(page){
         ${permissionRow("Gérer les formations",p.can_manage_courses)}
       </div></div></section>
     </div>
-    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code> et <code>permissions.js</code> sont reliés au terminal.</div></div></section>`;
+    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code> et <code>permissions.js</code> sont reliés au terminal.</div></div></section>`;
   loadDashboardCounts();
 }
 
@@ -529,6 +550,23 @@ document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("
 $("logoutButton").addEventListener("click",logoutDiscord);
 $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 
+$("rookieCodeForm")?.addEventListener("submit",async(e)=>{
+  e.preventDefault();
+  const codeVal=$("rookieCodeInput")?.value||"";
+  const errEl=$("rookieCodeError");
+  if(errEl)errEl.textContent="";
+  if(!window.ExamensModule?.verifyCodeForRookie){
+    if(errEl)errEl.textContent="Module examens.js non chargé.";
+    return;
+  }
+  const check=await window.ExamensModule.verifyCodeForRookie(codeVal);
+  if(!check?.ok){
+    if(errEl)errEl.textContent=check?.error||"Code invalide ou expiré.";
+    return;
+  }
+  window.ExamensModule.renderRookieExamScreen(check,$("authScreen"));
+});
+
 supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT"){
     currentMember=null;currentPermissions=null;elevesList=[];
@@ -555,6 +593,7 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
 <script src="./effectif.js"></script>
 <script src="./formation.js"></script>
 <script src="./suivi-eleves.js"></script>
+<script src="./examens.js"></script>
 <script src="./permissions.js"></script>
 </body>
 </html>
