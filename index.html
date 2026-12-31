@@ -220,6 +220,9 @@ async function loginDiscord(){
   }
 }
 
+// Expose la fonction au bouton HTML de connexion manuelle.
+window.loginDiscord = loginDiscord;
+
 async function logoutDiscord(){
   oauthStarted=false;
   const {error}=await supabaseClient.auth.signOut();
