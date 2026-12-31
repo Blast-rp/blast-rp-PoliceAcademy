@@ -172,6 +172,32 @@
     });
   }
 
+  function sanitizeSingleSet(key, customSet, fallbackSet) {
+    return {
+      id: key,
+      title: String(customSet?.title || fallbackSet.title).trim() || fallbackSet.title,
+      category: String(customSet?.category || fallbackSet.category).trim() || fallbackSet.category,
+      summary: String(customSet?.summary ?? fallbackSet.summary),
+      questions: Array.isArray(customSet?.questions) && customSet.questions.length
+        ? customSet.questions.map((q, qIdx) => {
+            const opts = Array.isArray(q?.options) && q.options.length >= 2
+              ? q.options.map((o) => String(o ?? ""))
+              : ["Option 1", "Option 2"];
+            let corr = Number(q?.correctIndex);
+            if (!Number.isInteger(corr) || corr < 0 || corr >= opts.length) {
+              corr = 0;
+            }
+            return {
+              id: String(q?.id || `${key}_q${qIdx + 1}`),
+              question: String(q?.question ?? ""),
+              options: opts,
+              correctIndex: corr
+            };
+          })
+        : cloneSet(fallbackSet.questions)
+    };
+  }
+
   function loadExamSets() {
     const base = {};
     Object.keys(DEFAULT_EXAM_SETS).forEach((key) => {
@@ -185,30 +211,7 @@
       if (parsed && typeof parsed === "object") {
         Object.keys(base).forEach((key) => {
           if (parsed[key] && typeof parsed[key] === "object") {
-            const customSet = parsed[key];
-            base[key] = {
-              id: key,
-              title: String(customSet.title || base[key].title).trim() || base[key].title,
-              category: String(customSet.category || base[key].category).trim() || base[key].category,
-              summary: String(customSet.summary ?? base[key].summary),
-              questions: Array.isArray(customSet.questions) && customSet.questions.length
-                ? customSet.questions.map((q, qIdx) => {
-                    const opts = Array.isArray(q.options) && q.options.length >= 2
-                      ? q.options.map((o) => String(o ?? ""))
-                      : ["Option 1", "Option 2"];
-                    let corr = Number(q.correctIndex);
-                    if (!Number.isInteger(corr) || corr < 0 || corr >= opts.length) {
-                      corr = 0;
-                    }
-                    return {
-                      id: String(q.id || `${key}_q${qIdx + 1}`),
-                      question: String(q.question ?? ""),
-                      options: opts,
-                      correctIndex: corr
-                    };
-                  })
-                : cloneSet(base[key].questions)
-            };
+            base[key] = sanitizeSingleSet(key, parsed[key], base[key]);
           }
         });
       }
@@ -231,6 +234,93 @@
   let selectedCardSetId = "istc";
   let lastFetchedRows = [];
 
+  function getCtx() {
+    return window.MDTApp || {};
+  }
+
+  async function syncExamSetsFromRemote() {
+    const { supabaseClient } = getCtx();
+    if (!supabaseClient) return examSets;
+
+    const { data, error } = await supabaseClient
+      .from("pa_exam_sets")
+      .select("id, data");
+
+    if (error) {
+      console.warn("[Examens] Erreur SELECT pa_exam_sets :", error.message, error);
+      return examSets;
+    }
+
+    if (Array.isArray(data)) {
+      const next = {};
+      Object.keys(DEFAULT_EXAM_SETS).forEach((key) => {
+        next[key] = cloneSet(DEFAULT_EXAM_SETS[key]);
+      });
+
+      data.forEach((row) => {
+        const key = String(row?.id || "").trim();
+        if (next[key] && row?.data && typeof row.data === "object") {
+          next[key] = sanitizeSingleSet(key, row.data, next[key]);
+        }
+      });
+
+      examSets = next;
+      saveExamSets(examSets);
+    }
+
+    return examSets;
+  }
+
+  async function persistExamSet(setId, setObj) {
+    const { supabaseClient } = getCtx();
+    examSets[setId] = sanitizeSingleSet(setId, setObj, DEFAULT_EXAM_SETS[setId] || setObj);
+    saveExamSets(examSets);
+
+    if (!supabaseClient) {
+      return { ok: true, remote: false };
+    }
+
+    const { error } = await supabaseClient
+      .from("pa_exam_sets")
+      .upsert(
+        [{
+          id: setId,
+          data: examSets[setId],
+          updated_at: new Date().toISOString()
+        }],
+        { onConflict: "id" }
+      );
+
+    if (error) {
+      console.error("[Examens] Échec UPSERT pa_exam_sets :", error.message, error);
+      return { ok: true, remote: false, error: error.message };
+    }
+
+    return { ok: true, remote: true };
+  }
+
+  async function resetExamSetToDefault(setId) {
+    const { supabaseClient } = getCtx();
+    examSets[setId] = cloneSet(DEFAULT_EXAM_SETS[setId]);
+    saveExamSets(examSets);
+
+    if (!supabaseClient) {
+      return { ok: true, remote: false };
+    }
+
+    const { error } = await supabaseClient
+      .from("pa_exam_sets")
+      .delete()
+      .eq("id", setId);
+
+    if (error) {
+      console.warn("[Examens] Erreur DELETE reset pa_exam_sets :", error.message, error);
+      return { ok: true, remote: false, error: error.message };
+    }
+
+    return { ok: true, remote: true };
+  }
+
   function getExamSetList() {
     return [
       examSets.istc,
@@ -238,10 +328,6 @@
       examSets.intervention,
       examSets.radio_communication
     ].filter(Boolean);
-  }
-
-  function getCtx() {
-    return window.MDTApp || {};
   }
 
   function getExamSetById(setId) {
@@ -520,6 +606,7 @@
   }
 
   async function verifyCodeForRookie(rawCode) {
+    await syncExamSetsFromRemote();
     const { supabaseClient } = getCtx();
     const cleanCode = String(rawCode || "").trim().toUpperCase();
     if (!cleanCode) {
@@ -712,7 +799,8 @@
     }
   }
 
-  function openCardEditor(setId, draftQuestions = null) {
+  async function openCardEditor(setId, draftQuestions = null) {
+    await syncExamSetsFromRemote();
     const { escapeHTML, pageContent, crumb } = getCtx();
     const targetId = examSets[setId] ? setId : "istc";
     selectedCardSetId = targetId;
@@ -875,18 +963,20 @@
       rerenderQuestionsList(draft);
     });
 
-    pageContent.querySelector("#resetCardDefaultBtn")?.addEventListener("click", () => {
+    pageContent.querySelector("#resetCardDefaultBtn")?.addEventListener("click", async () => {
       if (!confirm(`Réinitialiser la carte ${baseSet.title} avec les questions par défaut ?`)) return;
-      examSets[targetId] = cloneSet(DEFAULT_EXAM_SETS[targetId]);
-      saveExamSets(examSets);
+      await resetExamSetToDefault(targetId);
       openCardEditor(targetId);
     });
 
     pageContent.querySelector("#backFromCardEditorBtn")?.addEventListener("click", render);
     pageContent.querySelector("#cancelCardEditorBtn")?.addEventListener("click", render);
 
-    pageContent.querySelector("#cardEditorForm")?.addEventListener("submit", (e) => {
+    pageContent.querySelector("#cardEditorForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const saveBtn = pageContent.querySelector("#saveCardChangesBtn");
+      if (saveBtn) saveBtn.disabled = true;
+
       const newTitle = (pageContent.querySelector("#cardTitleInput")?.value || "").trim() || baseSet.title;
       const newCategory = (pageContent.querySelector("#cardCategoryInput")?.value || "").trim() || baseSet.category;
       const newSummary = (pageContent.querySelector("#cardSummaryInput")?.value || "").trim();
@@ -901,19 +991,22 @@
         };
       });
 
-      examSets[targetId] = {
+      const saved = await persistExamSet(targetId, {
         id: targetId,
         title: newTitle,
         category: newCategory,
         summary: newSummary,
         questions: draftQuestions
-      };
-      saveExamSets(examSets);
+      });
+
+      if (saveBtn) saveBtn.disabled = false;
 
       const fb = pageContent.querySelector("#cardEditorFeedback");
       if (fb) {
         fb.classList.remove("hidden");
-        fb.textContent = `Modifications enregistrées pour la carte "${newTitle}" (${draftQuestions.length} question(s)).`;
+        fb.textContent = saved.remote
+          ? `Modifications enregistrées dans la base de données pour "${newTitle}" (${draftQuestions.length} question(s)).`
+          : `Modifications enregistrées en local pour "${newTitle}" (${saved.error ? `Supabase : ${saved.error}` : "hors ligne"}).`;
       }
     });
   }
@@ -1167,6 +1260,7 @@
   }
 
   async function render() {
+    await syncExamSetsFromRemote();
     const { $, escapeHTML, pageContent, crumb } = getCtx();
     if (crumb) crumb.textContent = "Examens";
     const initialSet = getExamSetById(selectedCardSetId);
