@@ -96,7 +96,7 @@ window.RecrutementModule = (() => {
     }
   ];
 
-  let activeTab = "liste"; // "liste" | "form"
+  let activeTab = "liste";
   let editingId = null;
   let searchFilter = "";
   let decisionFilter = "";
@@ -158,17 +158,48 @@ window.RecrutementModule = (() => {
           <h1 class="page-title">Recrutement</h1>
           <p class="page-desc">Entretien oral (20 pts), épreuve véhicules (10 pts), commentaires et décisions formateur / Lead P.A.</p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button type="button" class="${activeTab === "liste" ? "btn-primary" : "btn-ghost"}" id="recTabListe">Suivi des candidats (${totalCount})</button>
           <button type="button" class="${activeTab === "form" ? "btn-primary" : "btn-ghost"}" id="recTabForm">${editingId ? "Modifier la fiche" : "+ Nouveau candidat"}</button>
         </div>
       </div>
 
-      <div class="grid-stats">
-        <div class="stat-card"><div class="stat-top">Candidats <span class="stat-icon">♙</span></div><div class="stat-value">${totalCount}</div><div class="stat-note">Dossiers enregistrés (local)</div></div>
-        <div class="stat-card"><div class="stat-top">Retenus <span class="stat-icon">✓</span></div><div class="stat-value" style="color:var(--green)">${acceptedCount}</div><div class="stat-note">Décision Oui</div></div>
-        <div class="stat-card"><div class="stat-top">En attente / À voir <span class="stat-icon">◎</span></div><div class="stat-value" style="color:var(--gold)">${pendingCount}</div><div class="stat-note">À valider par Lead P.A.</div></div>
-        <div class="stat-card"><div class="stat-top">Moyenne / 20 <span class="stat-icon">✦</span></div><div class="stat-value">${escapeHTML(avg20)}</div><div class="stat-note">Sur l'ensemble des fiches</div></div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span>Candidats</span>
+            <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          </div>
+          <div class="kpi-value">${totalCount}</div>
+          <div class="kpi-sub">Dossiers enregistrés (local)</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span>Retenus</span>
+            <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+          </div>
+          <div class="kpi-value ok">${acceptedCount}</div>
+          <div class="kpi-sub">Décision Oui</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span>En attente / À voir</span>
+            <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+          </div>
+          <div class="kpi-value" style="color:var(--amber)">${pendingCount}</div>
+          <div class="kpi-sub">À valider par Lead P.A.</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span>Moyenne / 20</span>
+            <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          </div>
+          <div class="kpi-value">${escapeHTML(avg20)}</div>
+          <div class="kpi-sub">Sur l'ensemble des fiches</div>
+        </div>
       </div>
 
       <div id="recContainer"></div>
@@ -297,13 +328,13 @@ window.RecrutementModule = (() => {
 
     container.innerHTML = `
       <form id="recForm">
-        <section class="panel" style="margin-bottom:16px">
+        <section class="panel" style="margin-bottom:20px">
           <div class="panel-head" style="flex-wrap:wrap;gap:12px">
             <div>
               <h2>Identité &amp; Évaluation globale</h2>
-              <span id="recLiveScore" style="color:var(--blue);font-weight:700;display:inline-block;margin-top:4px">Total : 0 / 30 (0 / 20)</span>
+              <span id="recLiveScore" style="color:var(--accent-bright);font-weight:600;display:inline-block;margin-top:4px">Total : 0 / 30 (0 / 20)</span>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button type="button" class="btn-ghost" data-rec-cancel>Annuler</button>
               <button type="submit" class="btn-primary">${submitLabel}</button>
             </div>
@@ -351,26 +382,26 @@ window.RecrutementModule = (() => {
         ${categories.map(cat => {
           const qs = QUESTIONS.filter(q => q.cat === cat);
           return `
-            <section class="panel" style="margin-bottom:16px">
+            <section class="panel" style="margin-bottom:20px">
               <div class="panel-head">
                 <h2>${escapeHTML(cat)}</h2>
                 <span>${qs.reduce((s, q) => s + q.max, 0)} pts</span>
               </div>
               <div class="panel-body" style="display:grid;gap:14px">
                 ${qs.map((q, idx) => `
-                  <div style="padding:14px;border:1px solid var(--line);border-radius:8px;background:#0d1624">
+                  <div style="padding:16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
-                        <div style="font-weight:650;font-size:14px;margin-bottom:6px">${idx + 1}. ${escapeHTML(q.question)}</div>
+                        <div style="font-weight:650;font-size:14px;color:#fff;margin-bottom:6px">${idx + 1}. ${escapeHTML(q.question)}</div>
                         <details style="font-size:12.5px;color:var(--muted)">
-                          <summary style="cursor:pointer;color:var(--blue)">Voir la réponse attendue</summary>
-                          <div style="margin-top:6px;line-height:1.5;padding:8px 10px;border-left:2px solid var(--blue2);background:#09101a;border-radius:4px">
+                          <summary style="cursor:pointer;color:var(--accent-bright)">Voir la réponse attendue</summary>
+                          <div style="margin-top:8px;line-height:1.55;padding:10px 12px;border-left:2px solid var(--accent);background:var(--surface);border-radius:4px">
                             ${escapeHTML(q.expected)}
                           </div>
                         </details>
                       </div>
                       ${q.isInfo ? `<span class="status-pill">Info (0 pt)</span>` : `
-                        <div class="field" style="width:120px;flex-shrink:0">
+                        <div class="field" style="width:125px;flex-shrink:0">
                           <label for="score_${q.id}">Points / ${q.max}</label>
                           <input class="rec-score-input" id="score_${q.id}" data-qid="${q.id}" type="number" min="0" max="${q.max}" step="0.25" value="${escapeHTML(scores[q.id] ?? "")}" placeholder="0 - ${q.max}">
                         </div>
