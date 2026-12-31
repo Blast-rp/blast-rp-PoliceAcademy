@@ -43,6 +43,22 @@
   }
 
   let membersCache = [];
+  let isAddPanelOpen = false;
+
+  function toggleAddPanel(forceState) {
+    const { $ } = getCtx();
+    const panel = $("addMemberPanel");
+    const btn = $("toggleAddMemberBtn");
+    if (!panel) return;
+    isAddPanelOpen = typeof forceState === "boolean" ? forceState : !isAddPanelOpen;
+    panel.classList.toggle("hidden", !isAddPanelOpen);
+    if (btn) {
+      btn.textContent = isAddPanelOpen ? "✕ Fermer l'ajout" : "+ Ajouter un membre";
+    }
+    if (isAddPanelOpen) {
+      $("newMemName")?.focus();
+    }
+  }
 
   async function render() {
     const { $, escapeHTML, currentMember, pageContent, crumb } = getCtx();
@@ -50,6 +66,10 @@
 
     const allowManage = canManageEffectif();
     const assignable = assignableGradesFor(currentMember?.grade);
+    const canShowAddButton = allowManage && assignable.length > 0;
+    if (!canShowAddButton) {
+      isAddPanelOpen = false;
+    }
 
     pageContent.innerHTML = `
       <div class="page-heading">
@@ -58,39 +78,42 @@
           <h1 class="page-title">Effectif de la Police Academy</h1>
           <p class="page-desc">Annuaire interne et gestion hiérarchique du personnel.</p>
         </div>
-        <div class="date-chip">${allowManage ? "GESTION ACTIVE" : "LECTURE SEULE"}</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          ${canShowAddButton ? `<button class="btn-primary" type="button" id="toggleAddMemberBtn">${isAddPanelOpen ? "✕ Fermer l'ajout" : "+ Ajouter un membre"}</button>` : ""}
+          <div class="date-chip">${allowManage ? "GESTION ACTIVE" : "LECTURE SEULE"}</div>
+        </div>
       </div>
 
-      ${allowManage ? `
-        <section class="panel" style="margin-bottom:18px">
+      ${canShowAddButton ? `
+        <section class="panel ${isAddPanelOpen ? "" : "hidden"}" id="addMemberPanel" style="margin-bottom:18px">
           <div class="panel-head">
             <h2>Ajouter un nouveau membre</h2>
             <span>GRADE STRICTEMENT INFÉRIEUR AU VÔTRE</span>
           </div>
           <div class="panel-body">
-            ${assignable.length ? `
-              <form id="addMemberForm">
-                <div class="form-grid">
-                  <div class="field">
-                    <label for="newMemName">Nom / Pseudo affiché *</label>
-                    <input id="newMemName" type="text" required placeholder="Ex. J. Miller">
-                  </div>
-                  <div class="field">
-                    <label for="newMemDiscordId">Identifiant Discord *</label>
-                    <input id="newMemDiscordId" type="text" required placeholder="Ex. 123456789012345678">
-                  </div>
-                  <div class="field" style="grid-column:1 / -1">
-                    <label for="newMemGrade">Grade initial</label>
-                    <select id="newMemGrade">
-                      ${assignable.map((g) => `<option value="${escapeHTML(g)}">${escapeHTML(g)}</option>`).join("")}
-                    </select>
-                  </div>
+            <form id="addMemberForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="newMemName">Nom / Pseudo affiché *</label>
+                  <input id="newMemName" type="text" required placeholder="Ex. J. Miller">
                 </div>
-                <div id="addMemberError" style="color:var(--red);font-size:11px;margin-bottom:10px"></div>
-                <div class="form-actions">
-                  <button class="btn-primary" type="submit" id="addMemberBtn">+ Ajouter le membre</button>
+                <div class="field">
+                  <label for="newMemDiscordId">Identifiant Discord *</label>
+                  <input id="newMemDiscordId" type="text" required placeholder="Ex. 123456789012345678">
                 </div>
-              </form>` : `<div class="notice">Votre grade actuel ne permet pas d'attribuer un grade inférieur.</div>`}
+                <div class="field" style="grid-column:1 / -1">
+                  <label for="newMemGrade">Grade initial</label>
+                  <select id="newMemGrade">
+                    ${assignable.map((g) => `<option value="${escapeHTML(g)}">${escapeHTML(g)}</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+              <div id="addMemberError" style="color:var(--red);font-size:11px;margin-bottom:10px"></div>
+              <div class="form-actions">
+                <button class="btn-ghost" type="button" id="cancelAddMemberBtn">Annuler</button>
+                <button class="btn-primary" type="submit" id="addMemberBtn">+ Ajouter le membre</button>
+              </div>
+            </form>
           </div>
         </section>` : ""}
 
@@ -109,7 +132,9 @@
         <div id="effectifResults"><div class="empty">Chargement de l'effectif…</div></div>
       </section>`;
 
-    if (allowManage && assignable.length) {
+    if (canShowAddButton) {
+      $("toggleAddMemberBtn")?.addEventListener("click", () => toggleAddPanel());
+      $("cancelAddMemberBtn")?.addEventListener("click", () => toggleAddPanel(false));
       $("addMemberForm")?.addEventListener("submit", handleAddMember);
     }
     await loadMembers();
@@ -241,6 +266,7 @@
     }
 
     $("addMemberForm").reset();
+    toggleAddPanel(false);
     await loadMembers();
   }
 
