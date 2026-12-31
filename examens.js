@@ -1,5 +1,5 @@
 (function () {
-  const EXAM_SETS = {
+  const DEFAULT_EXAM_SETS = {
     istc: {
       id: "istc",
       title: "I.S.T.C",
@@ -154,23 +154,83 @@
     }
   };
 
-  const EXAM_SET_LIST = [
-    EXAM_SETS.istc,
-    EXAM_SETS.procedure,
-    EXAM_SETS.intervention,
-    EXAM_SETS.radio_communication
-  ];
-
+  const LOCAL_SETS_KEY = "mdt_pa_exam_sets_v1";
   const LOCAL_CODES_KEY = "mdt_pa_exam_codes_v1";
+
+  function cloneSet(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function loadExamSets() {
+    const base = {};
+    Object.keys(DEFAULT_EXAM_SETS).forEach((key) => {
+      base[key] = cloneSet(DEFAULT_EXAM_SETS[key]);
+    });
+
+    try {
+      const raw = localStorage.getItem(LOCAL_SETS_KEY);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        Object.keys(base).forEach((key) => {
+          if (parsed[key] && typeof parsed[key] === "object") {
+            const customSet = parsed[key];
+            base[key] = {
+              id: key,
+              title: String(customSet.title || base[key].title).trim() || base[key].title,
+              category: String(customSet.category || base[key].category).trim() || base[key].category,
+              summary: String(customSet.summary ?? base[key].summary),
+              questions: Array.isArray(customSet.questions) && customSet.questions.length
+                ? customSet.questions.map((q, qIdx) => {
+                    const opts = Array.isArray(q.options) && q.options.length >= 2
+                      ? q.options.map((o) => String(o ?? ""))
+                      : ["Option 1", "Option 2"];
+                    let corr = Number(q.correctIndex);
+                    if (!Number.isInteger(corr) || corr < 0 || corr >= opts.length) {
+                      corr = 0;
+                    }
+                    return {
+                      id: String(q.id || `${key}_q${qIdx + 1}`),
+                      question: String(q.question ?? ""),
+                      options: opts,
+                      correctIndex: corr
+                    };
+                  })
+                : cloneSet(base[key].questions)
+            };
+          }
+        });
+      }
+    } catch (_) {}
+
+    return base;
+  }
+
+  function saveExamSets(setsObj) {
+    try {
+      localStorage.setItem(LOCAL_SETS_KEY, JSON.stringify(setsObj));
+    } catch (_) {}
+  }
+
+  let examSets = loadExamSets();
   let selectedCardSetId = "istc";
   let lastFetchedRows = [];
+
+  function getExamSetList() {
+    return [
+      examSets.istc,
+      examSets.procedure,
+      examSets.intervention,
+      examSets.radio_communication
+    ].filter(Boolean);
+  }
 
   function getCtx() {
     return window.MDTApp || {};
   }
 
   function getExamSetById(setId) {
-    return EXAM_SETS[setId] || EXAM_SETS.istc;
+    return examSets[setId] || examSets.istc;
   }
 
   function loadLocalCodes() {
@@ -507,7 +567,7 @@
 
   function selectCard(setId) {
     const { $ } = getCtx();
-    selectedCardSetId = EXAM_SETS[setId] ? setId : "istc";
+    selectedCardSetId = examSets[setId] ? setId : "istc";
     const chosenSet = getExamSetById(selectedCardSetId);
 
     document.querySelectorAll("[data-exam-card]").forEach((card) => {
@@ -526,6 +586,268 @@
     if ($("launchSelectedExamBtn")) {
       $("launchSelectedExamBtn").textContent = `Lancer ${chosenSet.title} →`;
     }
+  }
+
+  function openCardEditor(setId, draftQuestions = null) {
+    const { escapeHTML, pageContent, crumb } = getCtx();
+    const targetId = examSets[setId] ? setId : "istc";
+    selectedCardSetId = targetId;
+    const baseSet = getExamSetById(targetId);
+    const questions = Array.isArray(draftQuestions) ? cloneSet(draftQuestions) : cloneSet(baseSet.questions);
+
+    if (crumb) crumb.textContent = `Examens / Carte ${baseSet.title}`;
+
+    pageContent.innerHTML = `
+      <div class="page-heading">
+        <div>
+          <button class="btn-ghost" type="button" id="backFromCardEditorBtn" style="margin-bottom:10px">← Retour aux cartes d'examen</button>
+          <div class="eyebrow">ÉDITION DE CARTE · ${escapeHTML(baseSet.id.toUpperCase())}</div>
+          <h1 class="page-title">Ouvrir Carte : ${escapeHTML(baseSet.title)}</h1>
+          <p class="page-desc">Modifiez les informations de la carte, les questions, les choix et la bonne réponse pour chaque question.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-ghost" type="button" id="resetCardDefaultBtn">Réinitialiser par défaut</button>
+          <button class="btn-primary" type="button" id="launchEditedCardBtn">Lancer cet examen →</button>
+        </div>
+      </div>
+
+      <form id="cardEditorForm">
+        <section class="panel" style="margin-bottom:18px">
+          <div class="panel-head">
+            <h2>Paramètres de la carte</h2>
+            <span>${questions.length} QUESTION(S)</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label for="cardTitleInput">Titre de la carte *</label>
+                <input id="cardTitleInput" type="text" required value="${escapeHTML(baseSet.title)}">
+              </div>
+              <div class="field">
+                <label for="cardCategoryInput">Catégorie *</label>
+                <input id="cardCategoryInput" type="text" required value="${escapeHTML(baseSet.category)}">
+              </div>
+            </div>
+            <div class="field">
+              <label for="cardSummaryInput">Description</label>
+              <textarea id="cardSummaryInput">${escapeHTML(baseSet.summary)}</textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" style="margin-bottom:18px">
+          <div class="panel-head">
+            <h2>Questions &amp; Bonnes réponses</h2>
+            <button class="btn-primary" type="button" id="addQuestionBtn">+ Ajouter une question</button>
+          </div>
+          <div class="panel-body" id="questionsEditorContainer" style="display:grid;gap:16px">
+            ${questions.map((q, qIdx) => renderQuestionEditorCard(q, qIdx, escapeHTML)).join("")}
+          </div>
+        </section>
+
+        <div id="cardEditorFeedback" class="hidden" style="margin-bottom:14px;padding:12px 14px;border:1px solid #28644f;border-radius:8px;background:#102b25;color:#7ce0b5;font-size:12px"></div>
+        <div class="form-actions">
+          <button class="btn-ghost" type="button" id="cancelCardEditorBtn">Retour</button>
+          <button class="btn-primary" type="submit" id="saveCardChangesBtn">Enregistrer toutes les modifications</button>
+        </div>
+      </form>
+    `;
+
+    function collectCurrentDraft() {
+      const currentQuestions = [];
+      pageContent.querySelectorAll("[data-q-block]").forEach((block, idx) => {
+        const qId = block.getAttribute("data-q-id") || `${targetId}_q${idx + 1}`;
+        const qText = block.querySelector(`[data-q-text]`)?.value ?? "";
+        const optInputs = Array.from(block.querySelectorAll("[data-q-option]"));
+        const options = optInputs.map((inp) => inp.value ?? "");
+        const correctSelectVal = Number(block.querySelector("[data-q-correct]")?.value ?? 0);
+        const safeCorrect = Number.isInteger(correctSelectVal) && correctSelectVal >= 0 && correctSelectVal < options.length
+          ? correctSelectVal
+          : 0;
+        currentQuestions.push({
+          id: qId,
+          question: qText,
+          options,
+          correctIndex: safeCorrect
+        });
+      });
+      return currentQuestions;
+    }
+
+    function rerenderQuestionsList(nextQs) {
+      const container = pageContent.querySelector("#questionsEditorContainer");
+      if (!container) return;
+      container.innerHTML = nextQs.map((q, idx) => renderQuestionEditorCard(q, idx, escapeHTML)).join("");
+      bindQuestionEvents();
+    }
+
+    function bindQuestionEvents() {
+      pageContent.querySelectorAll("[data-del-q]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idxToDel = Number(btn.getAttribute("data-del-q"));
+          const draft = collectCurrentDraft();
+          if (draft.length <= 1) {
+            alert("La carte doit conserver au moins une question.");
+            return;
+          }
+          const filtered = draft.filter((_, i) => i !== idxToDel);
+          rerenderQuestionsList(filtered);
+        });
+      });
+
+      pageContent.querySelectorAll("[data-add-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const qIdx = Number(btn.getAttribute("data-add-opt"));
+          const draft = collectCurrentDraft();
+          if (!draft[qIdx]) return;
+          draft[qIdx].options.push(`Choix ${draft[qIdx].options.length + 1}`);
+          rerenderQuestionsList(draft);
+        });
+      });
+
+      pageContent.querySelectorAll("[data-del-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const qIdx = Number(btn.getAttribute("data-del-opt-q"));
+          const oIdx = Number(btn.getAttribute("data-del-opt"));
+          const draft = collectCurrentDraft();
+          if (!draft[qIdx] || draft[qIdx].options.length <= 2) {
+            alert("Chaque question doit avoir au moins 2 choix.");
+            return;
+          }
+          draft[qIdx].options.splice(oIdx, 1);
+          if (draft[qIdx].correctIndex >= draft[qIdx].options.length) {
+            draft[qIdx].correctIndex = 0;
+          }
+          rerenderQuestionsList(draft);
+        });
+      });
+
+      pageContent.querySelectorAll("[data-q-option]").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          const block = inp.closest("[data-q-block]");
+          if (!block) return;
+          const selectEl = block.querySelector("[data-q-correct]");
+          if (!selectEl) return;
+          const currentSelected = Number(selectEl.value || 0);
+          const allOpts = Array.from(block.querySelectorAll("[data-q-option]")).map((el, i) =>
+            (el.value || "").trim() || `Choix ${i + 1}`
+          );
+          selectEl.innerHTML = allOpts.map((label, idx) =>
+            `<option value="${idx}" ${idx === currentSelected ? "selected" : ""}>Choix ${idx + 1} — ${escapeHTML(label)}</option>`
+          ).join("");
+        });
+      });
+    }
+
+    bindQuestionEvents();
+
+    pageContent.querySelector("#addQuestionBtn")?.addEventListener("click", () => {
+      const draft = collectCurrentDraft();
+      draft.push({
+        id: `${targetId}_q_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        question: "",
+        options: ["Réponse 1", "Réponse 2", "Réponse 3"],
+        correctIndex: 0
+      });
+      rerenderQuestionsList(draft);
+    });
+
+    pageContent.querySelector("#resetCardDefaultBtn")?.addEventListener("click", () => {
+      if (!confirm(`Réinitialiser la carte ${baseSet.title} avec les questions par défaut ?`)) return;
+      examSets[targetId] = cloneSet(DEFAULT_EXAM_SETS[targetId]);
+      saveExamSets(examSets);
+      openCardEditor(targetId);
+    });
+
+    pageContent.querySelector("#launchEditedCardBtn")?.addEventListener("click", () => {
+      saveCurrentEditorToState(false);
+      launchMemberExam(targetId);
+    });
+
+    pageContent.querySelector("#backFromCardEditorBtn")?.addEventListener("click", render);
+    pageContent.querySelector("#cancelCardEditorBtn")?.addEventListener("click", render);
+
+    function saveCurrentEditorToState(showBanner = true) {
+      const newTitle = (pageContent.querySelector("#cardTitleInput")?.value || "").trim() || baseSet.title;
+      const newCategory = (pageContent.querySelector("#cardCategoryInput")?.value || "").trim() || baseSet.category;
+      const newSummary = (pageContent.querySelector("#cardSummaryInput")?.value || "").trim();
+      const draftQuestions = collectCurrentDraft().map((q, idx) => {
+        const cleanOptions = q.options.map((opt, oIdx) => String(opt || "").trim() || `Choix ${oIdx + 1}`);
+        const validCorrect = q.correctIndex >= 0 && q.correctIndex < cleanOptions.length ? q.correctIndex : 0;
+        return {
+          id: q.id || `${targetId}_q${idx + 1}`,
+          question: String(q.question || "").trim() || `Question ${idx + 1}`,
+          options: cleanOptions,
+          correctIndex: validCorrect
+        };
+      });
+
+      examSets[targetId] = {
+        id: targetId,
+        title: newTitle,
+        category: newCategory,
+        summary: newSummary,
+        questions: draftQuestions
+      };
+      saveExamSets(examSets);
+
+      if (showBanner) {
+        const fb = pageContent.querySelector("#cardEditorFeedback");
+        if (fb) {
+          fb.classList.remove("hidden");
+          fb.textContent = `Modifications enregistrées pour la carte "${newTitle}" (${draftQuestions.length} question(s)).`;
+        }
+      }
+    }
+
+    pageContent.querySelector("#cardEditorForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saveCurrentEditorToState(true);
+    });
+  }
+
+  function renderQuestionEditorCard(q, qIdx, escapeHTML) {
+    const options = Array.isArray(q.options) && q.options.length >= 2 ? q.options : ["Choix 1", "Choix 2"];
+    const correctIndex = Number.isInteger(Number(q.correctIndex)) && Number(q.correctIndex) >= 0 && Number(q.correctIndex) < options.length
+      ? Number(q.correctIndex)
+      : 0;
+
+    return `
+      <div data-q-block data-q-id="${escapeHTML(q.id || `q_${qIdx + 1}`)}" style="padding:14px;border:1px solid var(--line);border-radius:9px;background:#0b1420">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+          <strong style="font-size:12px;color:#edf3fa">Question ${qIdx + 1}</strong>
+          <button class="btn-danger" type="button" data-del-q="${qIdx}">Supprimer la question</button>
+        </div>
+
+        <div class="field" style="margin-bottom:12px">
+          <label>Énoncé de la question *</label>
+          <input type="text" data-q-text required value="${escapeHTML(q.question || "")}" placeholder="Saisissez la question…">
+        </div>
+
+        <div style="display:grid;gap:8px;margin-bottom:12px">
+          <label style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px">Choix de réponses</label>
+          ${options.map((opt, oIdx) => `
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="grade-tag">${oIdx + 1}</span>
+              <input type="text" data-q-option required value="${escapeHTML(opt)}" placeholder="Option ${oIdx + 1}" style="flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#101a29;color:#edf3fa;font-size:12px">
+              ${options.length > 2 ? `<button class="btn-ghost" type="button" data-del-opt="${oIdx}" data-del-opt-q="${qIdx}">✕</button>` : ""}
+            </div>
+          `).join("")}
+          <div>
+            <button class="btn-ghost" type="button" data-add-opt="${qIdx}">+ Ajouter un choix</button>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:0">
+          <label>Bonne réponse *</label>
+          <select data-q-correct>
+            ${options.map((opt, oIdx) => `
+              <option value="${oIdx}" ${oIdx === correctIndex ? "selected" : ""}>Choix ${oIdx + 1} — ${escapeHTML((opt || "").trim() || `Choix ${oIdx + 1}`)}</option>
+            `).join("")}
+          </select>
+        </div>
+      </div>
+    `;
   }
 
   function openSubmissionAnswersModal(recordCode, subIndex) {
@@ -550,7 +872,7 @@
       <div class="panel-head">
         <h2>Réponses de ${escapeHTML(sub.candidate_name || "Candidat")} · ${escapeHTML(sub.exam_set_title || examSet.title)}</h2>
         <div style="display:flex;align-items:center;gap:10px">
-          <span class="status-pill ok">Note : ${escapeHTML(sub.score || computeScore(examSet, answers))}</span>
+          <span class="status-pill ok">Note : ${escapeHTML(computeScore(examSet, answers))}</span>
           <button class="btn-ghost" type="button" id="closeAnswersDrawerBtn">✕ Fermer</button>
         </div>
       </div>
@@ -665,6 +987,7 @@
   function renderRookieExamScreen(sessionInfo, containerEl, preselectedSetId = null) {
     const { escapeHTML } = getCtx();
     const lockedSetId = preselectedSetId || sessionInfo.exam_set_id || null;
+    const setList = getExamSetList();
 
     if (!lockedSetId) {
       containerEl.innerHTML = `
@@ -679,7 +1002,7 @@
           </div>
 
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:18px">
-            ${EXAM_SET_LIST.map((set) => `
+            ${setList.map((set) => `
               <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;background:#0b1420">
                 <div>
                   <div class="panel-head">
@@ -812,13 +1135,14 @@
     const { $, escapeHTML, pageContent, crumb } = getCtx();
     if (crumb) crumb.textContent = "Examens";
     const initialSet = getExamSetById(selectedCardSetId);
+    const setList = getExamSetList();
 
     pageContent.innerHTML = `
       <div class="page-heading">
         <div>
           <div class="eyebrow">Formation &amp; évaluations · Police Academy</div>
           <h1 class="page-title">Examens &amp; Questionnaires</h1>
-          <p class="page-desc">Cliquez sur une carte pour la sélectionner, lancez l'examen ou générez un code rookie valide 1 heure.</p>
+          <p class="page-desc">Cliquez sur "Ouvrir Carte" pour modifier les questions et bonnes réponses, ou lancez un examen / générez un code 1h.</p>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span class="date-chip" id="selectedCardBanner">Carte sélectionnée : <strong>${escapeHTML(initialSet.title)}</strong> (${initialSet.questions.length} questions)</span>
@@ -827,7 +1151,7 @@
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px">
-        ${EXAM_SET_LIST.map((set) => {
+        ${setList.map((set) => {
           const isSel = set.id === selectedCardSetId;
           return `
             <article data-exam-card="${escapeHTML(set.id)}" class="panel" style="display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;border-color:${isSel ? "var(--blue)" : "var(--line)"};box-shadow:${isSel ? "0 0 0 1px var(--blue)" : "none"}">
@@ -845,7 +1169,7 @@
                 </div>
               </div>
               <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                <button class="btn-ghost" type="button" data-choose-card="${escapeHTML(set.id)}">Choisir carte</button>
+                <button class="btn-ghost" type="button" data-open-card="${escapeHTML(set.id)}">Ouvrir Carte</button>
                 <button class="btn-primary" type="button" data-launch-set="${escapeHTML(set.id)}">Lancer →</button>
               </div>
             </article>
@@ -864,7 +1188,7 @@
               <label for="examSetSelect">Questionnaire associé</label>
               <select id="examSetSelect">
                 <option value="">Au choix du rookie (4 cartes)</option>
-                ${EXAM_SET_LIST.map((s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.title)}</option>`).join("")}
+                ${setList.map((s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.title)}</option>`).join("")}
               </select>
             </div>
             <div class="field" style="flex:1;min-width:220px;margin-bottom:0">
@@ -890,15 +1214,15 @@
 
     pageContent.querySelectorAll("[data-exam-card]").forEach((card) => {
       card.addEventListener("click", (e) => {
-        if (e.target.closest("[data-launch-set]")) return;
+        if (e.target.closest("[data-launch-set]") || e.target.closest("[data-open-card]")) return;
         selectCard(card.getAttribute("data-exam-card"));
       });
     });
 
-    pageContent.querySelectorAll("[data-choose-card]").forEach((btn) => {
+    pageContent.querySelectorAll("[data-open-card]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        selectCard(btn.getAttribute("data-choose-card"));
+        openCardEditor(btn.getAttribute("data-open-card"));
       });
     });
 
@@ -1051,6 +1375,7 @@
 
   window.ExamensModule = {
     render,
+    openCardEditor,
     launchMemberExam,
     verifyCodeForRookie,
     renderRookieExamScreen
