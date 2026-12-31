@@ -1317,7 +1317,6 @@
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span class="date-chip" id="selectedCardBanner">Questionnaire sélectionné : <strong>${escapeHTML(initialSet.title)}</strong> (${initialSet.questions.length} questions)</span>
-          <button class="btn-primary" type="button" id="focusGenerateCodeBtn">Générer un code pour cette carte ↓</button>
         </div>
       </div>
 
