@@ -1634,4 +1634,3 @@ window.ExamensModule = (function () {
     renderRookieExamScreen
   };
 })();
-```[cite: 1]
