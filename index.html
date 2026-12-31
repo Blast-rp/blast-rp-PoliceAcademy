@@ -399,7 +399,7 @@ function renderPage(page){
     if(window.SuiviElevesModule?.render){
       window.SuiviElevesModule.render();
     }else{
-      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Suivi des élèves introuvable (./Suivi/suivi-eleves.js).</div></div></div>';
+      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Suivi des élèves introuvable (suivi-eleves.js).</div></div></div>';
     }
     return;
   }
@@ -524,6 +524,6 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
   catch(error){console.error(error);showFatal(error.message||"Impossible d'initialiser l'authentification.");}
 })();
 </script>
-<script src="./Suivi/suivi-eleves.js"></script>
+<script src="suivi-eleves.js"></script>
 </body>
 </html>
