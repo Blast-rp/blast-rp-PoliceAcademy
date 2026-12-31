@@ -10,9 +10,12 @@
     },
     {
       title: "Effectif P.A.",
-      subtitle: "Gestion des membres et de l'annuaire interne",
+      subtitle: "Consultation de l'effectif, ajout, changement de grade et exclusion",
       items: [
-        { key: "can_manage_members", label: "Gérer les membres" }
+        { key: "can_view_effectif", label: "Voir la catégorie effectif" },
+        { key: "can_add_member", label: "Ajouter un membre" },
+        { key: "can_edit_member_grade", label: "Changer le grade d'un membre" },
+        { key: "can_fire_member", label: "Virer un membre" }
       ]
     },
     {
