@@ -189,6 +189,7 @@ h1.page-title{margin-top:7px;font-size:28px;letter-spacing:-.4px}
         <button class="nav-item" data-page="eleves" id="elevesNav"><span class="nav-ico">◎</span> Suivi des élèves</button>
         <button class="nav-item" data-page="examens" id="examensNav"><span class="nav-ico">✎</span> Examens</button>
         <button class="nav-item" data-page="ppapdc" id="ppapdcNav"><span class="nav-ico">❖</span> PPA / PDC</button>
+        <button class="nav-item" data-page="recrutement" id="recrutementNav"><span class="nav-ico">✚</span> Recrutement</button>
       </div>
     </div>
 
@@ -228,6 +229,10 @@ h1.page-title{margin-top:7px;font-size:28px;letter-spacing:-.4px}
 const SUPABASE_URL="https://wdbjrmfwhpgnfogfppek.supabase.co";
 const SUPABASE_KEY="sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
 
+// Mettre sur true pour tester en local sans connexion Discord
+// ⚠️ Remettre sur false avant de déployer en ligne !
+const DEV_BYPASS_AUTH = true;
+
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}
 });
@@ -247,6 +252,7 @@ const pageFolderMap={
   eleves:"academie",
   examens:"academie",
   ppapdc:"academie",
+  recrutement:"academie",
   effectif:"admin",
   permissions:"admin"
 };
@@ -385,6 +391,33 @@ async function checkMember(session,silent=false){
 }
 
 async function initializeAuth(){
+  if(DEV_BYPASS_AUTH){
+    currentMember={
+      discord_id:"000000000000000000",
+      display_name:"Testeur Local",
+      grade:"Chef Suprême P.A"
+    };
+    currentPermissions={
+      perm_group:"Admin",
+      can_view_academy:true,
+      can_view_effectif:true,
+      can_manage_members:true,
+      can_edit_permissions:true,
+      can_manage_courses:true,
+      can_add_exam_question:true,
+      can_delete_exam_question:true,
+      can_add_exam_choice:true,
+      can_delete_exam_choice:true,
+      can_edit_exam_question:true,
+      can_edit_exam_answer:true,
+      can_generate_exam_code:true,
+      can_delete_exam_session:true,
+      can_delete_exam_submission:true
+    };
+    openTerminal(getSavedPage());
+    return;
+  }
+
   showAuthScreen("Vérification de la session Discord…");
   showAuthAction("Se connecter avec Discord",loginDiscord);
   const {data:{session},error}=await supabaseClient.auth.getSession();
@@ -452,7 +485,7 @@ window.MDTApp = {
 };
 
 function renderPage(page){
-  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",formations:"Formations",eleves:"Suivi des élèves",examens:"Examens",ppapdc:"PPA / PDC",permissions:"Gestion des permissions"};
+  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",formations:"Formations",eleves:"Suivi des élèves",examens:"Examens",ppapdc:"PPA / PDC",recrutement:"Recrutement",permissions:"Gestion des permissions"};
   $("crumb").textContent=titles[page]||"Tableau de bord";
   if(page==="effectif"){
     if(window.EffectifModule?.render){
@@ -494,6 +527,14 @@ function renderPage(page){
     }
     return;
   }
+  if(page==="recrutement"){
+    if(window.RecrutementModule?.render){
+      window.RecrutementModule.render();
+    }else{
+      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Recrutement introuvable (recrutement.js).</div></div></div>';
+    }
+    return;
+  }
   if(page==="permissions"){
     if(window.PermissionsModule?.render){
       window.PermissionsModule.render();
@@ -520,6 +561,7 @@ function renderPage(page){
         <button class="quick-link" onclick="setPage('eleves')"><span class="quick-icon">◎</span><span><strong>Suivi des élèves</strong><small>Progression &amp; évaluations</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('examens')"><span class="quick-icon">✎</span><span><strong>Examens</strong><small>Cartes, codes 1h &amp; réponses</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('ppapdc')"><span class="quick-icon">❖</span><span><strong>PPA / PDC</strong><small>Questionnaires dédiés</small></span><span class="arrow">›</span></button>
+        <button class="quick-link" onclick="setPage('recrutement')"><span class="quick-icon">✚</span><span><strong>Recrutement</strong><small>Entretien &amp; épreuves</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Documents pédagogiques</small></span><span class="arrow">›</span></button>
         ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\'permissions\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
       </div></div></section>
@@ -530,7 +572,7 @@ function renderPage(page){
         ${permissionRow("Gérer les formations",p.can_manage_courses)}
       </div></div></section>
     </div>
-    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code>, <code>ppapdc.js</code> et <code>permission.js</code> sont reliés au terminal.</div></div></section>`;
+    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code>, <code>ppapdc.js</code>, <code>recrutement.js</code> et <code>permission.js</code> sont reliés au terminal.</div></div></section>`;
   loadDashboardCounts();
 }
 
@@ -581,6 +623,7 @@ $("rookieCodeForm")?.addEventListener("submit",async(e)=>{
 });
 
 supabaseClient.auth.onAuthStateChange((_event,session)=>{
+  if(DEV_BYPASS_AUTH)return;
   if(session){
     checkMember(session,true);
   }else if(!oauthStarted&&!currentMember){
@@ -595,10 +638,11 @@ initializeAuth().catch(err=>{
 });
 </script>
 <script src="effectif.js"></script>
-<script src="formation.js"></script>
+<script src="formations.js"></script>
 <script src="suivi-eleves.js"></script>
 <script src="examens.js"></script>
 <script src="ppapdc.js"></script>
+<script src="recrutement.js"></script>
 <script src="permissions.js"></script>
 </body>
 </html>
