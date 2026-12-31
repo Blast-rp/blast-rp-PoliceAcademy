@@ -1,5 +1,5 @@
 (function () {
-  const PERM_SECTIONS = [
+  const PERM_SECTIONS = [ 
     {
       title: "Général & Administration",
       subtitle: "Accès global au terminal et aux réglages",
