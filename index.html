@@ -99,9 +99,7 @@ h1 em{color:var(--gold-light);font-style:normal}
 .private-area p{color:var(--muted);font-size:13px;margin-top:7px}
 .permission-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .permission-item{padding:13px;border:1px solid var(--line);background:#101e31;font-size:12px;color:#dce4ed}
-.permission-item span{display:block;color:var(--gold-light);font-size:10px;margin-top:4px}
-
-/* EFFECTIF */
+.permission-item span{display:block;font-size:10px;margin-top:4px}
 
 .effectif-panel{margin-top:25px;padding:23px;background:#101e31;border:1px solid rgba(201,169,110,.35)}
 .effectif-header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
@@ -109,14 +107,12 @@ h1 em{color:var(--gold-light);font-style:normal}
 .effectif-count{color:var(--gold-light);font-size:12px}
 .effectif-controls{display:flex;gap:10px;margin:20px 0;flex-wrap:wrap}
 .effectif-controls input,.effectif-controls select{flex:1;min-width:160px;padding:12px;background:#0b1422;border:1px solid var(--line);color:white;outline:none}
-.effectif-controls input:focus,.effectif-controls select:focus{border-color:var(--gold)}
 .effectif-list{display:grid;gap:9px}
 .effectif-member{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px;background:#14243a;border:1px solid var(--line)}
 .effectif-member strong{font-size:13px}
 .effectif-grade{color:var(--gold-light);font-size:11px;text-align:right}
 .effectif-empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
 .effectif-close{background:transparent;border:1px solid var(--line);color:#cbd5e1;padding:7px 12px;font-size:10px}
-.effectif-close:hover{border-color:var(--gold);color:var(--gold-light)}
 
 footer{background:#080f1a}
 .footer-inner{max-width:1180px;margin:auto;padding:28px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
@@ -143,15 +139,11 @@ nav.open{display:flex}
 
 <body>
 <div class="topline"></div>
-
 <header>
 <div class="nav">
 <a class="brand" href="#accueil">
 <div class="brand-mark">PD</div>
-<div>
-<strong>POLICE ACADEMY</strong>
-<span>LOS SANTOS POLICE DEPARTMENT</span>
-</div>
+<div><strong>POLICE ACADEMY</strong><span>LOS SANTOS POLICE DEPARTMENT</span></div>
 </a>
 <nav id="navigation">
 <a href="#accueil">Accueil</a>
@@ -176,12 +168,7 @@ nav.open{display:flex}
 <a class="btn btn-outline" href="#academie">Découvrir la P.A.</a>
 </div>
 </div>
-<div class="hero-foot">
-<div class="hero-foot-inner">
-<span><b>Discipline</b> · Engagement · Intégrité</span>
-<span>Police Academy — Los Santos</span>
-</div>
-</div>
+<div class="hero-foot"><div class="hero-foot-inner"><span><b>Discipline</b> · Engagement · Intégrité</span><span>Police Academy — Los Santos</span></div></div>
 </section>
 
 <section class="section" id="academie">
@@ -244,12 +231,12 @@ nav.open{display:flex}
 </footer>
 
 <script>
-const SUPABASE_URL = "https://wdbjrmfwhpgnfogfppek.supabase.co";
-const SUPABASE_KEY = "sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
+const SUPABASE_URL="https://wdbjrmfwhpgnfogfppek.supabase.co";
+const SUPABASE_KEY="sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const gradePermissions = {
+const gradePermissions={
  "Chef Suprême P.A":"Admin",
  "Superviseurs P.A":"Chef",
  "Etat Major":"Chef",
@@ -258,13 +245,14 @@ const gradePermissions = {
  "Stagiaire P.A":"Stagiaire"
 };
 
-let currentMember = null;
-let currentPermissions = null;
-let effectifMembers = [];
+let currentMember=null;
+let currentPermissions=null;
+let effectifMembers=[];
+let checking=false;
 
 async function loginDiscord(){
  setStatus("Redirection vers Discord...");
- const {error} = await supabaseClient.auth.signInWithOAuth({
+ const {error}=await supabaseClient.auth.signInWithOAuth({
   provider:"discord",
   options:{redirectTo:window.location.origin+window.location.pathname}
  });
@@ -273,54 +261,84 @@ async function loginDiscord(){
 
 async function logoutDiscord(){
  const {error}=await supabaseClient.auth.signOut();
- if(error){setStatus("Erreur : "+error.message);return;}
+ if(error){setStatus(error.message);return;}
  currentMember=null;
  currentPermissions=null;
- window.location.reload();
+ showDisconnected();
 }
 
 async function checkMember(){
- const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
- if(sessionError){showError(sessionError.message);return;}
- if(!session){showDisconnected();return;}
+ if(checking)return;
+ checking=true;
 
- const identity=session.user.identities?.find(i=>i.provider==="discord");
- let discordId=identity?.identity_data?.sub||identity?.provider_id||session.user.user_metadata?.provider_id;
+ try{
+  setStatus("Vérification de votre compte...");
 
- if(!discordId){
-  const {data,error}=await supabaseClient.rpc("current_discord_id");
-  if(error){showError("Impossible de récupérer votre identifiant Discord : "+error.message);return;}
-  discordId=data;
+  const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+
+  if(sessionError)throw new Error("Session : "+sessionError.message);
+  if(!session){showDisconnected();return;}
+
+  const identity=session.user.identities?.find(i=>i.provider==="discord");
+
+  let discordId=
+   identity?.identity_data?.sub||
+   identity?.provider_id||
+   session.user.user_metadata?.provider_id;
+
+  if(!discordId){
+   const {data,error}=await supabaseClient.rpc("current_discord_id");
+   if(error)throw new Error("Identifiant Discord : "+error.message);
+   discordId=data;
+  }
+
+  if(!discordId)throw new Error("Identifiant Discord introuvable.");
+
+  discordId=String(discordId);
+  console.log("DISCORD ID RÉCUPÉRÉ :",discordId);
+
+  const {data:member,error:memberError}=await supabaseClient
+   .from("pa_members")
+   .select("discord_id,display_name,grade")
+   .eq("discord_id",discordId)
+   .maybeSingle();
+
+  console.log("MEMBRE :",member);
+  if(memberError)throw new Error("Erreur membres : "+memberError.message);
+  if(!member){showUnauthorized();return;}
+
+  const group=gradePermissions[String(member.grade).trim()];
+
+  console.log("GRADE MEMBRE :",JSON.stringify(member.grade));
+  console.log("GROUPE CALCULÉ :",JSON.stringify(group));
+
+  if(!group)throw new Error("Aucun groupe de permissions associé au grade : "+member.grade);
+
+  const {data:permissions,error:permissionError,status}=await supabaseClient
+   .from("pa_permissions")
+   .select("*")
+   .eq("perm_group",group)
+   .maybeSingle();
+
+  console.log("RÉSULTAT PERMISSIONS :",{
+   permissions,
+   permissionError,
+   status
+  });
+
+  if(permissionError)throw new Error("Erreur SQL permissions : "+permissionError.message);
+  if(!permissions)throw new Error("Permissions introuvables pour le groupe '"+group+"'. Vérifie les logs Console et les politiques RLS.");
+
+  currentMember=member;
+  currentPermissions=permissions;
+  showConnected(member,permissions);
+
+ }catch(error){
+  console.error("ERREUR CONNEXION :",error);
+  showError(error.message);
+ }finally{
+  checking=false;
  }
- if(!discordId){showError("Identifiant Discord introuvable.");return;}
-
- discordId=String(discordId);
- console.log("Discord ID :",discordId);
-
- const {data:member,error:memberError}=await supabaseClient
-  .from("pa_members")
-  .select("discord_id,display_name,grade")
-  .eq("discord_id",discordId)
-  .maybeSingle();
-
- if(memberError){showError("Erreur membres : "+memberError.message);return;}
- if(!member){showUnauthorized();return;}
-
- const group=gradePermissions[member.grade];
- if(!group){showError("Groupe de permissions inconnu.");return;}
-
- const {data:permissions,error:permissionError}=await supabaseClient
-  .from("pa_permissions")
-  .select("*")
-  .eq("perm_group",group)
-  .maybeSingle();
-
- if(permissionError){showError("Erreur permissions : "+permissionError.message);return;}
- if(!permissions){showError("Permissions introuvables.");return;}
-
- currentMember=member;
- currentPermissions=permissions;
- showConnected(member,permissions);
 }
 
 function showDisconnected(){
@@ -328,7 +346,7 @@ function showDisconnected(){
  currentPermissions=null;
  document.getElementById("authArea").innerHTML=`
  <button class="discord-button" onclick="loginDiscord()">Se connecter avec Discord</button>
- <div class="auth-status">Authentification réservée aux membres autorisés de la P.A.</div>`;
+ <div class="auth-status" id="authStatus">Authentification réservée aux membres autorisés de la P.A.</div>`;
 }
 
 function showUnauthorized(){
@@ -339,7 +357,6 @@ function showUnauthorized(){
 }
 
 function showError(message){
- console.error(message);
  document.getElementById("authArea").innerHTML=`
  <div style="color:#e7a3a3;font-weight:bold">ERREUR DE CONNEXION</div>
  <div class="auth-status">${escapeHTML(message)}</div>
@@ -348,8 +365,7 @@ function showError(message){
 }
 
 function showConnected(member,permissions){
- const area=document.getElementById("authArea");
- area.innerHTML=`
+ document.getElementById("authArea").innerHTML=`
  <div class="user-info">
   <div class="status-badge">MEMBRE AUTORISÉ</div>
   <div class="user-name">${escapeHTML(member.display_name)}</div>
@@ -362,12 +378,11 @@ function showConnected(member,permissions){
    <div id="permissionList" class="permission-list"></div>
 
    <div style="margin-top:25px">
-    <button class="btn btn-primary" id="effectifButton" onclick="showEffectif()">
-     👥 Voir l'effectif P.A.
-    </button>
+    <button class="btn btn-primary" id="effectifButton" onclick="showEffectif()">👥 Voir l'effectif P.A.</button>
    </div>
    <div id="effectifArea"></div>
   </div>
+
   <button class="logout-button" onclick="logoutDiscord()">Déconnexion</button>
  </div>`;
 
@@ -379,20 +394,25 @@ function showConnected(member,permissions){
  };
 
  const list=document.getElementById("permissionList");
+
  Object.entries(labels).forEach(([key,label])=>{
   const item=document.createElement("div");
   item.className="permission-item";
+
   const title=document.createElement("div");
   title.textContent=label;
+
   const status=document.createElement("span");
   status.textContent=permissions[key]?"AUTORISÉ":"NON AUTORISÉ";
   status.style.color=permissions[key]?"#69d5a5":"#e7a3a3";
+
   item.append(title,status);
   list.appendChild(item);
  });
 
  const button=document.getElementById("effectifButton");
  button.disabled=!permissions.can_view_academy;
+
  if(!permissions.can_view_academy){
   button.textContent="Accès effectif non autorisé";
   button.style.opacity=".5";
@@ -400,20 +420,18 @@ function showConnected(member,permissions){
 }
 
 async function showEffectif(){
- if(!currentMember||!currentPermissions||!currentPermissions.can_view_academy){
-  return;
- }
+ if(!currentMember||!currentPermissions||!currentPermissions.can_view_academy)return;
 
  const area=document.getElementById("effectifArea");
  area.innerHTML=`<p class="auth-status">Chargement de l'effectif...</p>`;
 
  const {data:members,error}=await supabaseClient
   .from("pa_members")
-  .select("display_name,grade,created_at")
+  .select("display_name,grade")
   .order("display_name");
 
  if(error){
-  console.error(error);
+  console.error("ERREUR EFFECTIF :",error);
   area.innerHTML=`<p style="color:#e7a3a3">Impossible de charger l'effectif : ${escapeHTML(error.message)}</p>`;
   return;
  }
@@ -441,7 +459,6 @@ function renderEffectif(){
    <span class="effectif-count">${effectifMembers.length} membre(s)</span>
    <button class="effectif-close" onclick="closeEffectif()">FERMER</button>
   </div>
-
   <div class="effectif-controls">
    <input id="effectifSearch" type="search" placeholder="Rechercher un membre...">
    <select id="effectifGrade">
@@ -449,7 +466,6 @@ function renderEffectif(){
     ${grades.map(g=>`<option value="${escapeHTML(g)}">${escapeHTML(g)}</option>`).join("")}
    </select>
   </div>
-
   <div id="effectifResults" class="effectif-list"></div>
  </div>`;
 
@@ -468,13 +484,12 @@ function filterEffectif(){
  );
 
  const results=document.getElementById("effectifResults");
+ results.innerHTML="";
 
  if(!filtered.length){
   results.innerHTML=`<div class="effectif-empty">Aucun membre trouvé.</div>`;
   return;
  }
-
- results.innerHTML="";
 
  filtered.forEach(member=>{
   const row=document.createElement("div");
@@ -513,7 +528,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT")showDisconnected();
   if(event==="SIGNED_IN"&&session){
-   setTimeout(()=>checkMember(),0);
+   setTimeout(checkMember,0);
   }
  });
 
