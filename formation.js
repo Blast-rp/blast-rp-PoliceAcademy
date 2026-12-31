@@ -333,7 +333,7 @@
                 <input id="newCourseCategory" type="text" placeholder="Ex. Terrain / Spécialisation">
               </div>
               <div class="field">
-                <label for="newCourseDocUrl">Lien Google Doc (GOC)</label>
+                <label for="newCourseDocUrl">Lien Google Doc (GDOC)</label>
                 <input id="newCourseDocUrl" type="url" placeholder="https://docs.google.com/document/d/...">
               </div>
               <div class="field">
@@ -469,8 +469,8 @@
       const style = getCategoryAccent(c.categorie);
       const hasDoc = Boolean(c.docUrl);
       const docBadge = hasDoc
-        ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(52,211,153,0.14);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35)">GOC lié</span>`
-        : `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(148,163,184,0.12);color:var(--muted);border:1px solid var(--line)">GOC à ajouter</span>`;
+        ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(52,211,153,0.14);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35)">GDOC lié</span>`
+        : `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(148,163,184,0.12);color:var(--muted);border:1px solid var(--line)">GDOC à ajouter</span>`;
 
       return `
         <article
@@ -498,8 +498,8 @@
           <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,0.14)">
             <button class="btn-ghost" type="button" onclick="window.FormationModule.openCourseDoc('${escapeHTML(c.id)}')">Fiche &amp; lien</button>
             ${hasDoc
-              ? `<a class="btn-primary" href="${escapeHTML(c.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">Ouvrir le GOC ↗</a>`
-              : `<button class="btn-primary" type="button" onclick="window.FormationModule.openCourseDoc('${escapeHTML(c.id)}')">${canManageCourses() ? "+ Ajouter le lien GOC" : "Voir la fiche"}</button>`
+              ? `<a class="btn-primary" href="${escapeHTML(c.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">Ouvrir le GDOC ↗</a>`
+              : `<button class="btn-primary" type="button" onclick="window.FormationModule.openCourseDoc('${escapeHTML(c.id)}')">${canManageCourses() ? "+ Ajouter le lien GDOC" : "Voir la fiche"}</button>`
             }
           </div>
         </article>
@@ -530,7 +530,7 @@
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span id="docSaveStatus" style="font-size:12px;color:var(--muted)"></span>
           ${course.docUrl
-            ? `<a class="btn-primary" id="directGocLink" href="${escapeHTML(course.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le Google Doc (GOC) ↗</a>`
+            ? `<a class="btn-primary" id="directGocLink" href="${escapeHTML(course.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le Google Doc (GDOC) ↗</a>`
             : ""
           }
           ${editable ? `<button class="btn-ghost" type="button" id="saveCourseDocBtn">Enregistrer</button>` : `<div class="date-chip">LECTURE SEULE</div>`}
@@ -554,7 +554,7 @@
                 <input id="docCategoryInput" type="text" value="${escapeHTML(course.categorie || "")}">
               </div>
               <div class="field" style="grid-column:1 / -1">
-                <label for="docUrlInput">Lien Google Doc (GOC)</label>
+                <label for="docUrlInput">Lien Google Doc (GDOC)</label>
                 <input id="docUrlInput" type="url" value="${escapeHTML(course.docUrl || "")}" placeholder="https://docs.google.com/document/d/...">
               </div>
               <div class="field" style="grid-column:1 / -1">
@@ -607,7 +607,7 @@
                     <div style="font-size:12px;color:var(--muted)">Document Google Doc officiel</div>
                     <div style="font-size:13px;color:#93c5fd;word-break:break-all">${escapeHTML(course.docUrl)}</div>
                   </div>
-                  <a class="btn-primary" href="${escapeHTML(course.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le GOC ↗</a>
+                  <a class="btn-primary" href="${escapeHTML(course.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le GDOC ↗</a>
                 </div>`
               : ""
             }
