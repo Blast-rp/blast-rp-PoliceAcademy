@@ -20,244 +20,579 @@
     --muted:#aab6c5;
     --line:rgba(255,255,255,.12);
 }
+
 * {box-sizing:border-box;margin:0;padding:0}
 html {scroll-behavior:smooth}
+
 body {
     font-family:"Segoe UI",Arial,sans-serif;
     background:var(--navy);
     color:var(--white);
     line-height:1.6;
 }
+
 a {color:inherit;text-decoration:none}
 button {font-family:inherit;cursor:pointer}
+
 .topline {
     height:4px;
     background:linear-gradient(90deg,var(--gold),#f0dfb8,var(--gold));
 }
+
 header {
-    position:sticky;top:0;z-index:20;
+    position:sticky;
+    top:0;
+    z-index:20;
     background:rgba(11,20,34,.96);
     backdrop-filter:blur(14px);
     border-bottom:1px solid var(--line);
 }
+
 .nav {
-    max-width:1180px;margin:auto;padding:17px 26px;
-    display:flex;align-items:center;
-    justify-content:space-between;gap:20px;
+    max-width:1180px;
+    margin:auto;
+    padding:17px 26px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
 }
-.brand {display:flex;align-items:center;gap:13px}
+
+.brand {
+    display:flex;
+    align-items:center;
+    gap:13px;
+}
+
 .brand-mark {
-    width:43px;height:43px;display:grid;place-items:center;
-    border:1px solid var(--gold);color:var(--gold);
-    font-size:17px;font-weight:800;
+    width:43px;
+    height:43px;
+    display:grid;
+    place-items:center;
+    border:1px solid var(--gold);
+    color:var(--gold);
+    font-size:17px;
+    font-weight:800;
     clip-path:polygon(50% 0,91% 13%,86% 76%,50% 100%,14% 76%,9% 13%);
 }
-.brand strong {display:block;font-size:13px;letter-spacing:2px}
-.brand span {display:block;color:var(--muted);font-size:9px;letter-spacing:1.5px}
-nav {display:flex;align-items:center;gap:25px}
+
+.brand strong {
+    display:block;
+    font-size:13px;
+    letter-spacing:2px;
+}
+
+.brand span {
+    display:block;
+    color:var(--muted);
+    font-size:9px;
+    letter-spacing:1.5px;
+}
+
+nav {
+    display:flex;
+    align-items:center;
+    gap:25px;
+}
+
 nav a {
-    color:#d7dee8;font-size:11px;font-weight:650;
-    letter-spacing:1px;text-transform:uppercase;
+    color:#d7dee8;
+    font-size:11px;
+    font-weight:650;
+    letter-spacing:1px;
+    text-transform:uppercase;
 }
+
 nav a:hover {color:var(--gold-light)}
+
 .nav-cta {
-    border:1px solid var(--gold);padding:10px 15px;
-    color:var(--gold-light);font-size:11px;
-    font-weight:700;letter-spacing:1px;
+    border:1px solid var(--gold);
+    padding:10px 15px;
+    color:var(--gold-light);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1px;
 }
+
 .menu-btn {
-    display:none;background:none;color:white;
-    border:1px solid var(--line);padding:8px 11px;
+    display:none;
+    background:none;
+    color:white;
+    border:1px solid var(--line);
+    padding:8px 11px;
     font-size:20px;
 }
 
 /* HERO */
 
 .hero {
-    min-height:610px;position:relative;
-    display:flex;align-items:center;overflow:hidden;
+    min-height:610px;
+    position:relative;
+    display:flex;
+    align-items:center;
+    overflow:hidden;
     background:
     linear-gradient(90deg,rgba(7,14,25,.97),rgba(7,14,25,.72)),
     linear-gradient(0deg,rgba(7,14,25,.8),transparent),
     url("https://images.unsplash.com/photo-1453873531674-2151bcd01707?auto=format&fit=crop&w=2000&q=85") center/cover;
 }
+
 .hero-inner {
-    width:100%;max-width:1180px;margin:auto;
+    width:100%;
+    max-width:1180px;
+    margin:auto;
     padding:90px 26px 110px;
 }
+
 .eyebrow {
-    color:var(--gold-light);font-size:11px;
-    font-weight:750;letter-spacing:3px;text-transform:uppercase;
-}
-.eyebrow:before {
-    content:"";display:inline-block;width:34px;
-    height:1px;background:var(--gold);
-    vertical-align:middle;margin-right:13px;
-}
-h1 {
-    max-width:720px;margin:23px 0 20px;
-    font-size:clamp(42px,6vw,76px);
-    line-height:1.04;letter-spacing:-2px;
+    color:var(--gold-light);
+    font-size:11px;
+    font-weight:750;
+    letter-spacing:3px;
     text-transform:uppercase;
 }
-h1 em {color:var(--gold-light);font-style:normal}
-.hero p {max-width:570px;color:#c1cad6;font-size:16px}
-.actions {display:flex;flex-wrap:wrap;gap:13px;margin-top:34px}
-.btn {
-    display:inline-flex;align-items:center;justify-content:center;
-    min-height:48px;padding:0 22px;
-    font-size:11px;font-weight:750;letter-spacing:1px;
-    text-transform:uppercase;transition:.2s;
+
+.eyebrow:before {
+    content:"";
+    display:inline-block;
+    width:34px;
+    height:1px;
+    background:var(--gold);
+    vertical-align:middle;
+    margin-right:13px;
 }
-.btn-primary {color:#101827;background:var(--gold);border:1px solid var(--gold)}
-.btn-primary:hover {background:var(--gold-light);transform:translateY(-2px)}
-.btn-outline {color:white;border:1px solid rgba(255,255,255,.35)}
-.btn-outline:hover {border-color:var(--gold);color:var(--gold-light)}
+
+h1 {
+    max-width:720px;
+    margin:23px 0 20px;
+    font-size:clamp(42px,6vw,76px);
+    line-height:1.04;
+    letter-spacing:-2px;
+    text-transform:uppercase;
+}
+
+h1 em {
+    color:var(--gold-light);
+    font-style:normal;
+}
+
+.hero p {
+    max-width:570px;
+    color:#c1cad6;
+    font-size:16px;
+}
+
+.actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:13px;
+    margin-top:34px;
+}
+
+.btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:48px;
+    padding:0 22px;
+    font-size:11px;
+    font-weight:750;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    transition:.2s;
+}
+
+.btn-primary {
+    color:#101827;
+    background:var(--gold);
+    border:1px solid var(--gold);
+}
+
+.btn-primary:hover {
+    background:var(--gold-light);
+    transform:translateY(-2px);
+}
+
+.btn-outline {
+    color:white;
+    border:1px solid rgba(255,255,255,.35);
+}
+
+.btn-outline:hover {
+    border-color:var(--gold);
+    color:var(--gold-light);
+}
+
 .hero-foot {
-    position:absolute;bottom:0;left:0;right:0;
+    position:absolute;
+    bottom:0;
+    left:0;
+    right:0;
     border-top:1px solid rgba(255,255,255,.13);
     background:rgba(8,16,28,.48);
 }
+
 .hero-foot-inner {
-    max-width:1180px;margin:auto;padding:17px 26px;
-    display:flex;justify-content:space-between;gap:20px;
-    color:#c2cbd6;font-size:10px;letter-spacing:1.5px;
+    max-width:1180px;
+    margin:auto;
+    padding:17px 26px;
+    display:flex;
+    justify-content:space-between;
+    gap:20px;
+    color:#c2cbd6;
+    font-size:10px;
+    letter-spacing:1.5px;
     text-transform:uppercase;
 }
+
 .hero-foot b {color:var(--gold-light)}
 
 /* SECTIONS */
 
-.section {max-width:1180px;margin:auto;padding:90px 26px}
-.section-head {max-width:650px;margin-bottom:42px}
+.section {
+    max-width:1180px;
+    margin:auto;
+    padding:90px 26px;
+}
+
+.section-head {
+    max-width:650px;
+    margin-bottom:42px;
+}
+
 .section-head h2 {
-    margin-top:13px;font-size:clamp(29px,4vw,43px);
-    line-height:1.15;text-transform:uppercase;
+    margin-top:13px;
+    font-size:clamp(29px,4vw,43px);
+    line-height:1.15;
+    text-transform:uppercase;
 }
-.section-head p {margin-top:14px;color:var(--muted);font-size:14px}
+
+.section-head p {
+    margin-top:14px;
+    color:var(--muted);
+    font-size:14px;
+}
+
 .about-grid {
-    display:grid;grid-template-columns:1.05fr .95fr;
-    gap:65px;align-items:center;
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:65px;
+    align-items:center;
 }
-.about-copy p {color:#b7c1ce;font-size:15px;margin-bottom:17px}
+
+.about-copy p {
+    color:#b7c1ce;
+    font-size:15px;
+    margin-bottom:17px;
+}
+
 .signature {
-    margin-top:28px;padding-left:17px;
+    margin-top:28px;
+    padding-left:17px;
     border-left:2px solid var(--gold);
-    color:var(--gold-light);font-size:11px;
-    letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--gold-light);
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
 }
+
 .feature-panel {
-    padding:30px;border:1px solid var(--line);
+    padding:30px;
+    border:1px solid var(--line);
     background:linear-gradient(145deg,#14243a,#0d192a);
 }
-.feature {display:flex;gap:17px;padding:19px 0;border-bottom:1px solid var(--line)}
-.feature:last-child {border-bottom:0;padding-bottom:0}
+
+.feature {
+    display:flex;
+    gap:17px;
+    padding:19px 0;
+    border-bottom:1px solid var(--line);
+}
+
+.feature:last-child {
+    border-bottom:0;
+    padding-bottom:0;
+}
+
 .feature:first-child {padding-top:0}
+
 .feature-icon {
-    flex:0 0 39px;height:39px;display:grid;place-items:center;
+    flex:0 0 39px;
+    height:39px;
+    display:grid;
+    place-items:center;
     border:1px solid rgba(201,169,110,.45);
-    color:var(--gold-light);font-size:15px;
+    color:var(--gold-light);
+    font-size:15px;
 }
-.feature h3 {font-size:13px;letter-spacing:.8px;text-transform:uppercase}
-.feature p {color:var(--muted);font-size:12px;margin-top:4px}
 
-.program {background:#0e1a2a;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.cards {display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.feature h3 {
+    font-size:13px;
+    letter-spacing:.8px;
+    text-transform:uppercase;
+}
+
+.feature p {
+    color:var(--muted);
+    font-size:12px;
+    margin-top:4px;
+}
+
+/* FORMATIONS */
+
+.program {
+    background:#0e1a2a;
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+}
+
+.cards {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:17px;
+}
+
 .card {
-    min-height:205px;padding:27px 25px;
-    background:#111f32;border:1px solid var(--line);
+    min-height:205px;
+    padding:27px 25px;
+    background:#111f32;
+    border:1px solid var(--line);
 }
-.card .number {color:var(--gold);font-size:11px;letter-spacing:2px}
-.card h3 {margin:18px 0 9px;font-size:16px;text-transform:uppercase}
-.card p {color:var(--muted);font-size:12px}
 
-/* RECRUITMENT */
+.card .number {
+    color:var(--gold);
+    font-size:11px;
+    letter-spacing:2px;
+}
+
+.card h3 {
+    margin:18px 0 9px;
+    font-size:16px;
+    text-transform:uppercase;
+}
+
+.card p {
+    color:var(--muted);
+    font-size:12px;
+}
+
+/* RECRUTEMENT */
 
 .recruit {
-    text-align:center;padding:85px 26px;
+    text-align:center;
+    padding:85px 26px;
     background:linear-gradient(110deg,#142a42,#0b1727);
 }
+
 .recruit .eyebrow:before {display:none}
+
 .recruit h2 {
-    max-width:700px;margin:14px auto;
+    max-width:700px;
+    margin:14px auto;
     font-size:clamp(30px,4vw,45px);
-    line-height:1.12;text-transform:uppercase;
+    line-height:1.12;
+    text-transform:uppercase;
 }
-.recruit p {max-width:570px;margin:auto;color:var(--muted);font-size:14px}
+
+.recruit p {
+    max-width:570px;
+    margin:auto;
+    color:var(--muted);
+    font-size:14px;
+}
+
 .recruit .btn {margin-top:27px}
 
-/* MEMBER LOGIN */
+/* CONNEXION */
 
 .login-section {
     padding:75px 26px;
     background:#101e31;
     border-top:1px solid var(--line);
 }
-.login-container {max-width:700px;margin:auto;text-align:center}
-.login-container h2 {
-    font-size:30px;text-transform:uppercase;margin:12px 0;
+
+.login-container {
+    max-width:700px;
+    margin:auto;
+    text-align:center;
 }
-.login-container > p {color:var(--muted);font-size:14px}
+
+.login-container h2 {
+    font-size:30px;
+    text-transform:uppercase;
+    margin:12px 0;
+}
+
+.login-container > p {
+    color:var(--muted);
+    font-size:14px;
+}
+
 .auth-box {
-    margin-top:28px;padding:30px;
+    margin-top:28px;
+    padding:30px;
     border:1px solid var(--line);
     background:#0b1422;
 }
+
 .discord-button {
-    display:inline-flex;align-items:center;justify-content:center;
-    gap:12px;padding:14px 24px;
-    border:0;border-radius:4px;
-    background:#5865F2;color:white;
-    font-size:13px;font-weight:750;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    padding:14px 24px;
+    border:0;
+    border-radius:4px;
+    background:#5865F2;
+    color:white;
+    font-size:13px;
+    font-weight:750;
     transition:.2s;
 }
-.discord-button:hover {background:#4752c4;transform:translateY(-2px)}
-.discord-button svg {width:21px;height:21px;fill:white}
-.auth-status {color:var(--muted);font-size:13px;margin-top:15px}
-.user-info {display:flex;flex-direction:column;gap:7px}
-.user-name {font-size:20px;font-weight:700}
-.user-grade {color:var(--gold-light);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+
+.discord-button:hover {
+    background:#4752c4;
+    transform:translateY(-2px);
+}
+
+.discord-button svg {
+    width:21px;
+    height:21px;
+    fill:white;
+}
+
+.auth-status {
+    color:var(--muted);
+    font-size:13px;
+    margin-top:15px;
+}
+
+.user-info {
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+}
+
+.user-name {
+    font-size:22px;
+    font-weight:700;
+}
+
+.user-grade {
+    color:var(--gold-light);
+    font-size:12px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+}
+
 .status-badge {
-    display:inline-block;margin:12px auto;
-    padding:5px 12px;border:1px solid #26976a;
-    color:#69d5a5;font-size:10px;letter-spacing:1px;
+    display:inline-block;
+    margin:12px auto;
+    padding:5px 12px;
+    border:1px solid #26976a;
+    color:#69d5a5;
+    font-size:10px;
+    letter-spacing:1px;
 }
+
 .logout-button {
-    background:transparent;border:1px solid #a34e4e;
-    color:#e7a3a3;padding:10px 18px;margin-top:16px;
-    font-size:11px;text-transform:uppercase;
+    background:transparent;
+    border:1px solid #a34e4e;
+    color:#e7a3a3;
+    padding:10px 18px;
+    margin-top:16px;
+    font-size:11px;
+    text-transform:uppercase;
 }
+
 .private-area {
-    margin-top:25px;padding-top:24px;
-    border-top:1px solid var(--line);text-align:left;
+    margin-top:25px;
+    padding-top:24px;
+    border-top:1px solid var(--line);
+    text-align:left;
 }
-.private-area h3 {font-size:17px;text-transform:uppercase}
-.private-area p {color:var(--muted);font-size:13px;margin-top:7px}
-.permission-list {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+
+.private-area h3 {
+    font-size:17px;
+    text-transform:uppercase;
+}
+
+.private-area p {
+    color:var(--muted);
+    font-size:13px;
+    margin-top:7px;
+}
+
+.permission-list {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-top:18px;
+}
+
 .permission-item {
-    padding:13px;border:1px solid var(--line);
-    background:#101e31;font-size:12px;color:#dce4ed;
+    padding:13px;
+    border:1px solid var(--line);
+    background:#101e31;
+    font-size:12px;
+    color:#dce4ed;
 }
-.permission-item span {display:block;color:var(--gold-light);font-size:10px;margin-top:4px}
+
+.permission-item span {
+    display:block;
+    color:var(--gold-light);
+    font-size:10px;
+    margin-top:4px;
+}
 
 /* FOOTER */
 
 footer {background:#080f1a}
+
 .footer-inner {
-    max-width:1180px;margin:auto;padding:28px 26px;
-    display:flex;align-items:center;justify-content:space-between;gap:20px;
+    max-width:1180px;
+    margin:auto;
+    padding:28px 26px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
 }
-.footer-brand {font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
-.footer-brand span {display:block;color:#7f8b9b;font-size:9px;margin-top:4px}
-.copyright {color:#748194;font-size:10px;text-align:right}
+
+.footer-brand {
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1.4px;
+    text-transform:uppercase;
+}
+
+.footer-brand span {
+    display:block;
+    color:#7f8b9b;
+    font-size:9px;
+    margin-top:4px;
+}
+
+.copyright {
+    color:#748194;
+    font-size:10px;
+    text-align:right;
+}
 
 @media(max-width:780px) {
     nav {
-        display:none;position:absolute;top:77px;left:0;right:0;
-        padding:20px 26px;background:#0b1422;
+        display:none;
+        position:absolute;
+        top:77px;
+        left:0;
+        right:0;
+        padding:20px 26px;
+        background:#0b1422;
         border-bottom:1px solid var(--line);
-        flex-direction:column;align-items:flex-start;
+        flex-direction:column;
+        align-items:flex-start;
     }
+
     nav.open {display:flex}
     .menu-btn {display:block}
     .nav-cta {display:none}
@@ -274,6 +609,7 @@ footer {background:#080f1a}
 </head>
 
 <body>
+
 <div class="topline"></div>
 
 <header>
@@ -304,17 +640,12 @@ footer {background:#080f1a}
 
 <main>
 
-<!-- ACCUEIL -->
-
 <section class="hero" id="accueil">
 <div class="hero-inner">
 
 <div class="eyebrow">Los Santos Police Department</div>
 
-<h1>
-Former les agents.<br>
-<em>Servir la ville.</em>
-</h1>
+<h1>Former les agents.<br><em>Servir la ville.</em></h1>
 
 <p>
 La Police Academy est chargée de former, d'accompagner
@@ -337,8 +668,6 @@ au cœur de notre engagement.
 </div>
 </div>
 </section>
-
-<!-- ACADEMIE -->
 
 <section class="section" id="academie">
 
@@ -399,8 +728,6 @@ et de sérieux adapté aux responsabilités de la fonction.
 </div>
 </section>
 
-<!-- FORMATIONS -->
-
 <section class="program" id="formation">
 <div class="section">
 
@@ -437,8 +764,6 @@ les bases indispensables avant d'exercer leurs fonctions sur le terrain.
 </div>
 </section>
 
-<!-- RECRUTEMENT -->
-
 <section class="recruit" id="recrutement">
 
 <div class="eyebrow">Votre carrière commence ici</div>
@@ -454,8 +779,6 @@ et rapprochez-vous du service de recrutement.
 <a class="btn btn-primary" href="#connexion">Accéder à l'espace membre →</a>
 
 </section>
-
-<!-- CONNEXION DISCORD -->
 
 <section class="login-section" id="connexion">
 
@@ -483,12 +806,6 @@ Se connecter avec Discord
 Authentification réservée aux membres autorisés de la P.A.
 </div>
 
-<div id="privateArea" class="private-area" hidden>
-<h3>Bienvenue dans votre espace membre</h3>
-<p>Votre compte est autorisé à accéder à la Police Academy.</p>
-<div id="permissionList" class="permission-list"></div>
-</div>
-
 </div>
 </div>
 </section>
@@ -509,13 +826,14 @@ Site non officiel — Environnement roleplay
 </footer>
 
 <script>
-/* ==================================
+
+/* ===================================
    CONFIGURATION SUPABASE
-================================== */
+=================================== */
 
-const SUPABASE_URL = "https://wdbjrmfwhpgnfogfppek.supabase.co";
+const SUPABASE_URL =
+"https://wdbjrmfwhpgnfogfppek.supabase.co";
 
-// Clé publique du projet
 const SUPABASE_KEY =
 "sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
 
@@ -524,9 +842,10 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
-/* ==================================
+
+/* ===================================
    CORRESPONDANCE DES GRADES
-================================== */
+=================================== */
 
 const gradePermissions = {
     "Chef Suprême P.A": "Admin",
@@ -537,11 +856,14 @@ const gradePermissions = {
     "Stagiaire P.A": "Stagiaire"
 };
 
-/* ==================================
+
+/* ===================================
    CONNEXION DISCORD
-================================== */
+=================================== */
 
 async function loginDiscord() {
+
+    setStatus("Redirection vers Discord...");
 
     const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: "discord",
@@ -551,102 +873,212 @@ async function loginDiscord() {
     });
 
     if (error) {
-        setStatus("Erreur de connexion : " + error.message);
+        setStatus("Erreur Discord : " + error.message);
     }
 }
 
-/* ==================================
+
+/* ===================================
    DECONNEXION
-================================== */
+=================================== */
 
 async function logoutDiscord() {
 
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
-        setStatus("Erreur de déconnexion.");
+        setStatus("Erreur de déconnexion : " + error.message);
         return;
     }
 
     window.location.reload();
 }
 
-/* ==================================
+
+/* ===================================
    VERIFICATION DU MEMBRE
-================================== */
+=================================== */
+
+let checkingMember = false;
 
 async function checkMember() {
 
-    setStatus("Vérification de votre compte...");
+    if (checkingMember) return;
 
-    const {
-        data: { session },
-        error
-    } = await supabaseClient.auth.getSession();
+    checkingMember = true;
 
-    if (error || !session) {
-        showDisconnected();
-        return;
+    try {
+
+        setStatus("Vérification de votre compte...");
+
+        const {
+            data: { session },
+            error: sessionError
+        } = await supabaseClient.auth.getSession();
+
+        if (sessionError) {
+            console.error("Erreur session :", sessionError);
+            setStatus("Impossible de récupérer votre session.");
+            showDisconnected();
+            return;
+        }
+
+        if (!session) {
+            showDisconnected();
+            return;
+        }
+
+        /*
+          Récupération de l'identité Discord.
+
+          On utilise directement le provider_id / sub
+          de l'identité OAuth, plutôt que de supposer
+          que l'identifiant est dans user_metadata.
+        */
+
+        const discordIdentity = session.user.identities?.find(
+            identity => identity.provider === "discord"
+        );
+
+        let discordId =
+            discordIdentity?.identity_data?.sub ||
+            discordIdentity?.provider_id ||
+            session.user.user_metadata?.provider_id;
+
+        /*
+          Si l'identité n'est pas exposée dans la session,
+          on utilise notre fonction SQL de secours.
+        */
+
+        if (!discordId) {
+
+            const {
+                data: rpcId,
+                error: rpcError
+            } = await supabaseClient.rpc("current_discord_id");
+
+            if (!rpcError) {
+                discordId = rpcId;
+            } else {
+                console.error("Erreur récupération Discord ID :", rpcError);
+            }
+        }
+
+        if (!discordId) {
+            console.error("Identité Discord introuvable.");
+            showError(
+                "Impossible de récupérer votre identifiant Discord. Vérifiez la configuration OAuth."
+            );
+            return;
+        }
+
+        discordId = String(discordId);
+
+        console.log("Discord ID récupéré :", discordId);
+
+        /*
+          Recherche dans pa_members
+        */
+
+        const {
+            data: member,
+            error: memberError
+        } = await supabaseClient
+            .from("pa_members")
+            .select("discord_id, display_name, grade")
+            .eq("discord_id", discordId)
+            .maybeSingle();
+
+        console.log("Résultat membre :", member);
+        console.log("Erreur membre :", memberError);
+
+        if (memberError) {
+
+            console.error("Erreur lecture pa_members :", memberError);
+
+            showError(
+                "Erreur de lecture Supabase : " + memberError.message
+            );
+
+            return;
+        }
+
+        if (!member) {
+
+            showUnauthorized();
+            return;
+        }
+
+        /*
+          Identification du groupe de permissions
+        */
+
+        const permissionGroup = gradePermissions[member.grade];
+
+        if (!permissionGroup) {
+
+            showError(
+                "Le grade enregistré ne possède aucun groupe de permissions."
+            );
+
+            return;
+        }
+
+        /*
+          Récupération des permissions
+        */
+
+        const {
+            data: permissions,
+            error: permissionError
+        } = await supabaseClient
+            .from("pa_permissions")
+            .select("*")
+            .eq("perm_group", permissionGroup)
+            .maybeSingle();
+
+        console.log("Permissions :", permissions);
+        console.log("Erreur permissions :", permissionError);
+
+        if (permissionError) {
+
+            showError(
+                "Erreur de lecture des permissions : " +
+                permissionError.message
+            );
+
+            return;
+        }
+
+        if (!permissions) {
+
+            showError(
+                "Aucun groupe de permissions trouvé pour " +
+                permissionGroup
+            );
+
+            return;
+        }
+
+        showConnected(member, permissions);
+
+    } catch (error) {
+
+        console.error("Erreur générale :", error);
+
+        showError("Une erreur inattendue est survenue.");
+
+    } finally {
+
+        checkingMember = false;
+
     }
-
-    // Récupération de l'identifiant Discord via SQL.
-    const {
-        data: discordId,
-        error: discordError
-    } = await supabaseClient.rpc("current_discord_id");
-
-    if (discordError || !discordId) {
-        await supabaseClient.auth.signOut();
-        showUnauthorized();
-        return;
-    }
-
-    // Recherche du membre dans la table autorisée.
-    const {
-        data: member,
-        error: memberError
-    } = await supabaseClient
-        .from("pa_members")
-        .select("discord_id, display_name, grade")
-        .eq("discord_id", discordId)
-        .maybeSingle();
-
-    if (memberError || !member) {
-        await supabaseClient.auth.signOut();
-        showUnauthorized();
-        return;
-    }
-
-    const permissionGroup = gradePermissions[member.grade];
-
-    if (!permissionGroup) {
-        await supabaseClient.auth.signOut();
-        showUnauthorized();
-        return;
-    }
-
-    // Récupération des permissions.
-    const {
-        data: permissions,
-        error: permissionError
-    } = await supabaseClient
-        .from("pa_permissions")
-        .select("*")
-        .eq("perm_group", permissionGroup)
-        .maybeSingle();
-
-    if (permissionError || !permissions) {
-        await supabaseClient.auth.signOut();
-        showUnauthorized();
-        return;
-    }
-
-    showConnected(member, permissions);
 }
 
-/* ==================================
+
+/* ===================================
    AFFICHAGE DECONNECTE
-================================== */
+=================================== */
 
 function showDisconnected() {
 
@@ -654,15 +1086,17 @@ function showDisconnected() {
         <button class="discord-button" onclick="loginDiscord()">
             Se connecter avec Discord
         </button>
-        <div class="auth-status">
+
+        <div class="auth-status" id="authStatus">
             Authentification réservée aux membres autorisés de la P.A.
         </div>
     `;
 }
 
-/* ==================================
+
+/* ===================================
    ACCES REFUSE
-================================== */
+=================================== */
 
 function showUnauthorized() {
 
@@ -684,9 +1118,41 @@ function showUnauthorized() {
     `;
 }
 
-/* ==================================
+
+/* ===================================
+   ERREURS
+=================================== */
+
+function showError(message) {
+
+    console.error(message);
+
+    document.getElementById("authArea").innerHTML = `
+        <div style="color:#e7a3a3;font-weight:bold">
+            ERREUR DE CONNEXION
+        </div>
+
+        <div class="auth-status" style="margin-top:12px">
+            ${escapeHTML(message)}
+        </div>
+
+        <button class="discord-button"
+            style="margin-top:20px"
+            onclick="checkMember()">
+            Réessayer
+        </button>
+
+        <button class="logout-button"
+            onclick="logoutDiscord()">
+            Déconnexion
+        </button>
+    `;
+}
+
+
+/* ===================================
    AFFICHAGE CONNECTE
-================================== */
+=================================== */
 
 function showConnected(member, permissions) {
 
@@ -712,10 +1178,13 @@ function showConnected(member, permissions) {
             </div>
 
             <div id="privateArea" class="private-area">
+
                 <h3>Espace interne P.A.</h3>
+
                 <p>Vos autorisations actuelles :</p>
 
                 <div id="permissionList" class="permission-list"></div>
+
             </div>
 
             <button class="logout-button" onclick="logoutDiscord()">
@@ -725,7 +1194,8 @@ function showConnected(member, permissions) {
         </div>
     `;
 
-    const permissionList = document.getElementById("permissionList");
+    const permissionList =
+        document.getElementById("permissionList");
 
     const permissionLabels = {
         can_view_academy: "Consulter l'académie",
@@ -752,17 +1222,21 @@ function showConnected(member, permissions) {
         item.appendChild(status);
 
         permissionList.appendChild(item);
+
     });
 
     if (!permissions.can_view_academy) {
+
         document.getElementById("privateArea").innerHTML =
             "<p>Vous n'avez pas l'autorisation de consulter l'académie.</p>";
+
     }
 }
 
-/* ==================================
-   SECURITE AFFICHAGE TEXTE
-================================== */
+
+/* ===================================
+   PROTECTION DU TEXTE
+=================================== */
 
 function escapeHTML(value) {
 
@@ -773,11 +1247,13 @@ function escapeHTML(value) {
         '"': "&quot;",
         "'": "&#39;"
     })[char]);
+
 }
 
-/* ==================================
+
+/* ===================================
    STATUT
-================================== */
+=================================== */
 
 function setStatus(message) {
 
@@ -786,17 +1262,22 @@ function setStatus(message) {
     if (status) {
         status.textContent = message;
     }
+
 }
 
-/* ==================================
+
+/* ===================================
    INITIALISATION
-================================== */
+=================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
     checkMember();
 
-    // Détection des changements de connexion.
+    /*
+      Surveillance de la session OAuth.
+    */
+
     supabaseClient.auth.onAuthStateChange((event, session) => {
 
         if (event === "SIGNED_OUT") {
@@ -806,9 +1287,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event === "SIGNED_IN" && session) {
             checkMember();
         }
+
     });
 
-    // Menu mobile.
+    /*
+      Menu mobile.
+    */
+
     const menuBtn = document.getElementById("menuBtn");
     const navigation = document.getElementById("navigation");
 
@@ -818,6 +1303,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         menuBtn.setAttribute("aria-expanded", String(isOpen));
         menuBtn.textContent = isOpen ? "✕" : "☰";
+
     });
 
     navigation.querySelectorAll("a").forEach(link => {
@@ -827,10 +1313,13 @@ document.addEventListener("DOMContentLoaded", () => {
             navigation.classList.remove("open");
             menuBtn.setAttribute("aria-expanded", "false");
             menuBtn.textContent = "☰";
+
         });
+
     });
 
 });
+
 </script>
 
 </body>
