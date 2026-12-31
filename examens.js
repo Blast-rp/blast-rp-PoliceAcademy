@@ -247,7 +247,6 @@
       .select("id, data");
 
     if (error) {
-      console.warn("[Examens] Erreur SELECT pa_exam_sets :", error.message, error);
       return examSets;
     }
 
@@ -269,6 +268,49 @@
     }
 
     return examSets;
+  }
+
+  async function fetchRookieExamSet(setId) {
+    const { supabaseClient } = getCtx();
+    const fallback = getExamSetById(setId);
+
+    if (!supabaseClient) {
+      return {
+        ...fallback,
+        questions: fallback.questions.map((q) => ({
+          id: q.id,
+          question: q.question,
+          options: q.options
+        }))
+      };
+    }
+
+    const { data, error } = await supabaseClient.rpc("get_exam_questions_for_rookie", {
+      p_set_id: setId
+    });
+
+    if (!error && data && typeof data === "object" && data.ok === true && Array.isArray(data.questions)) {
+      return {
+        id: String(data.id || setId),
+        title: String(data.title || fallback.title),
+        category: String(data.category || fallback.category),
+        summary: String(data.summary ?? fallback.summary),
+        questions: data.questions.map((q, idx) => ({
+          id: String(q?.id || `${setId}_q${idx + 1}`),
+          question: String(q?.question ?? ""),
+          options: Array.isArray(q?.options) ? q.options.map((o) => String(o ?? "")) : []
+        }))
+      };
+    }
+
+    return {
+      ...fallback,
+      questions: fallback.questions.map((q) => ({
+        id: q.id,
+        question: q.question,
+        options: q.options
+      }))
+    };
   }
 
   async function persistExamSet(setId, setObj) {
@@ -347,7 +389,7 @@
   function resolveSetIdFromRecord(rec) {
     if (!rec) return null;
     const explicitId = String(rec.exam_set_id || "").trim();
-    if (explicitId && examSets[explicitId]) return explicitId;
+    if (explicitId && DEFAULT_EXAM_SETS[explicitId]) return explicitId;
     return detectSetIdFromText(rec.exam_title);
   }
 
@@ -434,7 +476,7 @@
     const code = generateRandomCode();
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
-    const effectiveSetId = (selectedSetId && examSets[selectedSetId])
+    const effectiveSetId = (selectedSetId && DEFAULT_EXAM_SETS[selectedSetId])
       ? selectedSetId
       : detectSetIdFromText(examTitle);
     const setObj = effectiveSetId ? getExamSetById(effectiveSetId) : null;
@@ -606,7 +648,6 @@
   }
 
   async function verifyCodeForRookie(rawCode) {
-    await syncExamSetsFromRemote();
     const { supabaseClient } = getCtx();
     const cleanCode = String(rawCode || "").trim().toUpperCase();
     if (!cleanCode) {
@@ -682,13 +723,57 @@
       }
     }
 
-    const score = computeScore(examSet, answersObj);
-    const submittedAt = new Date().toISOString();
     const enrichedAnswers = {
       ...(answersObj || {}),
       _questionnaire_id: examSet.id,
       _questionnaire_title: examSet.title
     };
+
+    if (supabaseClient && !options.directMemberSession) {
+      const { data, error } = await supabaseClient.rpc("submit_exam_attempt", {
+        p_code: cleanCode,
+        p_candidate_name: `${candidateName} [${examSet.title}]`,
+        p_answers: enrichedAnswers,
+        p_score: null
+      });
+
+      if (error) {
+        return { ok: false, error: error.message || "Erreur lors de la soumission côté serveur." };
+      }
+
+      if (data && typeof data === "object") {
+        if (data.ok === false) {
+          return { ok: false, error: data.error || "Soumission refusée." };
+        }
+        const serverScore = String(data.score || "0 / " + (examSet.questions?.length || 0));
+        const submittedAt = new Date().toISOString();
+        const entry = {
+          candidate_name: candidateName,
+          exam_set_id: examSet.id,
+          exam_set_title: examSet.title,
+          score: serverScore,
+          answers: enrichedAnswers,
+          submitted_at: submittedAt
+        };
+        const localList = loadLocalCodes().map((item) => {
+          if (String(item.code).toUpperCase() !== cleanCode) return item;
+          const prevSubs = normalizeSubmissions(item);
+          return {
+            ...item,
+            submissions: [...prevSubs, entry],
+            candidate_name: candidateName,
+            answers: enrichedAnswers,
+            score: serverScore,
+            submitted_at: submittedAt
+          };
+        });
+        saveLocalCodes(localList);
+        return { ok: true, score: serverScore };
+      }
+    }
+
+    const score = computeScore(examSet, answersObj);
+    const submittedAt = new Date().toISOString();
     const entry = {
       candidate_name: candidateName,
       exam_set_id: examSet.id,
@@ -698,80 +783,30 @@
       submitted_at: submittedAt
     };
 
-    if (options.directMemberSession) {
-      const localList = loadLocalCodes();
-      const directRecord = {
-        id: makeUuid(),
-        code: "DIRECT-PA",
-        exam_title: `Examen ${examSet.title}`,
-        exam_set_id: examSet.id,
-        created_by_discord_id: String(getCtx().currentMember?.discord_id || ""),
-        created_by_name: String(getCtx().currentMember?.display_name || "Membre P.A."),
-        created_at: submittedAt,
-        expires_at: submittedAt,
-        submissions: [entry],
-        submitted_at: submittedAt,
-        candidate_name: candidateName,
-        answers: enrichedAnswers,
-        score
-      };
-      localList.unshift(directRecord);
-      saveLocalCodes(localList);
-      return { ok: true, score };
-    }
-
-    if (supabaseClient) {
-      const { data, error } = await supabaseClient.rpc("submit_exam_attempt", {
-        p_code: cleanCode,
-        p_candidate_name: `${candidateName} [${examSet.title}]`,
-        p_answers: enrichedAnswers,
-        p_score: score
-      });
-      if (error) {
-        console.warn("[Examens] Erreur RPC submit_exam_attempt :", error.message, error);
-      } else if (data && typeof data === "object" && data.ok === true) {
-        const localList = loadLocalCodes().map((item) => {
-          if (String(item.code).toUpperCase() !== cleanCode) return item;
-          const prevSubs = normalizeSubmissions(item);
-          return {
-            ...item,
-            submissions: [...prevSubs, entry],
-            candidate_name: candidateName,
-            answers: enrichedAnswers,
-            score,
-            submitted_at: submittedAt
-          };
-        });
-        saveLocalCodes(localList);
-        return { ...data, score };
-      }
-    }
-
     const localList = loadLocalCodes();
-    const idx = localList.findIndex((item) => String(item.code).toUpperCase() === cleanCode);
-    if (idx === -1) {
-      return { ok: false, error: "Code introuvable." };
-    }
-    if (new Date(localList[idx].expires_at).getTime() <= Date.now()) {
-      return { ok: false, error: "Le délai d'1 heure est dépassé." };
-    }
-
-    const prevSubs = normalizeSubmissions(localList[idx]);
-    localList[idx] = {
-      ...localList[idx],
-      submissions: [...prevSubs, entry],
+    const directRecord = {
+      id: makeUuid(),
+      code: "DIRECT-PA",
+      exam_title: `Examen ${examSet.title}`,
+      exam_set_id: examSet.id,
+      created_by_discord_id: String(getCtx().currentMember?.discord_id || ""),
+      created_by_name: String(getCtx().currentMember?.display_name || "Membre P.A."),
+      created_at: submittedAt,
+      expires_at: submittedAt,
+      submissions: [entry],
+      submitted_at: submittedAt,
       candidate_name: candidateName,
       answers: enrichedAnswers,
-      score,
-      submitted_at: submittedAt
+      score
     };
+    localList.unshift(directRecord);
     saveLocalCodes(localList);
     return { ok: true, score };
   }
 
   function selectCard(setId, syncSelect = true) {
     const { $ } = getCtx();
-    selectedCardSetId = examSets[setId] ? setId : "istc";
+    selectedCardSetId = DEFAULT_EXAM_SETS[setId] ? setId : "istc";
     const chosenSet = getExamSetById(selectedCardSetId);
 
     document.querySelectorAll("[data-exam-card]").forEach((card) => {
@@ -802,7 +837,7 @@
   async function openCardEditor(setId, draftQuestions = null) {
     await syncExamSetsFromRemote();
     const { escapeHTML, pageContent, crumb } = getCtx();
-    const targetId = examSets[setId] ? setId : "istc";
+    const targetId = DEFAULT_EXAM_SETS[setId] ? setId : "istc";
     selectedCardSetId = targetId;
     const baseSet = getExamSetById(targetId);
     const questions = Array.isArray(draftQuestions) ? cloneSet(draftQuestions) : cloneSet(baseSet.questions);
@@ -1077,7 +1112,7 @@
       <div class="panel-head">
         <h2>Réponses de ${escapeHTML(sub.candidate_name || "Candidat")} · ${escapeHTML(sub.exam_set_title || examSet.title)}</h2>
         <div style="display:flex;align-items:center;gap:10px">
-          <span class="status-pill ok">Note : ${escapeHTML(computeScore(examSet, answers))}</span>
+          <span class="status-pill ok">Note : ${escapeHTML(sub.score || computeScore(examSet, answers))}</span>
           <button class="btn-ghost" type="button" id="closeAnswersDrawerBtn">✕ Fermer</button>
         </div>
       </div>
@@ -1109,10 +1144,10 @@
     drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function renderRookieExamScreen(sessionInfo, containerEl, preselectedSetId = null) {
+  async function renderRookieExamScreen(sessionInfo, containerEl, preselectedSetId = null) {
     const { escapeHTML } = getCtx();
     const rawLockedId = resolveSetIdFromRecord(sessionInfo) || preselectedSetId || null;
-    const lockedSetId = rawLockedId && examSets[rawLockedId] ? rawLockedId : null;
+    const lockedSetId = rawLockedId && DEFAULT_EXAM_SETS[rawLockedId] ? rawLockedId : null;
     const setList = getExamSetList();
 
     if (!lockedSetId) {
@@ -1166,7 +1201,15 @@
       return;
     }
 
-    const examSet = getExamSetById(lockedSetId);
+    containerEl.innerHTML = `
+      <div class="auth-card" style="width:min(680px,100%);text-align:center">
+        <div class="crest">✦</div>
+        <h1>Chargement du questionnaire</h1>
+        <div class="auth-message">Récupération des questions sécurisées…</div>
+      </div>
+    `;
+
+    const examSet = await fetchRookieExamSet(lockedSetId);
 
     containerEl.innerHTML = `
       <div class="auth-card" style="width:min(680px,100%);text-align:left">
@@ -1216,7 +1259,6 @@
     containerEl.querySelector("#rookieExamForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const lockedFormSetId = e.currentTarget.getAttribute("data-locked-set-id") || lockedSetId;
-      const lockedExamSet = getExamSetById(lockedFormSetId);
       const nameInput = containerEl.querySelector("#rookieCandidateName");
       const errEl = containerEl.querySelector("#rookieExamError");
       const submitBtn = containerEl.querySelector("#rookieSubmitBtn");
@@ -1228,7 +1270,7 @@
       }
 
       const answersObj = {};
-      lockedExamSet.questions.forEach((q) => {
+      examSet.questions.forEach((q) => {
         const checked = containerEl.querySelector(`input[name="${q.id}"]:checked`);
         answersObj[q.id] = checked ? parseAnswerIndex(checked.value, q.options.length) : null;
       });
@@ -1236,7 +1278,7 @@
       if (errEl) errEl.textContent = "";
       if (submitBtn) submitBtn.disabled = true;
 
-      const res = await submitExamForRookie(sessionInfo.code, candidateName, lockedExamSet, answersObj);
+      const res = await submitExamForRookie(sessionInfo.code, candidateName, { ...examSet, id: lockedFormSetId }, answersObj);
 
       if (submitBtn) submitBtn.disabled = false;
 
@@ -1249,9 +1291,9 @@
         <div class="auth-card" style="width:min(480px,100%);text-align:center">
           <div class="crest">✓</div>
           <h1>Examen transmis</h1>
-          <div class="sub">${escapeHTML(lockedExamSet.title)} · RÉSULTATS ENVOYÉS</div>
+          <div class="sub">${escapeHTML(examSet.title)} · RÉSULTATS ENVOYÉS</div>
           <div class="auth-message">
-            Merci <strong>${escapeHTML(candidateName)}</strong>. Votre questionnaire <strong>${escapeHTML(lockedExamSet.title)}</strong> (code <strong>${escapeHTML(sessionInfo.code)}</strong>) a bien été enregistré et transmis aux membres P.A.
+            Merci <strong>${escapeHTML(candidateName)}</strong>. Votre questionnaire <strong>${escapeHTML(examSet.title)}</strong> (code <strong>${escapeHTML(sessionInfo.code)}</strong>) a bien été enregistré et transmis aux membres P.A.
           </div>
           <button class="auth-action" type="button" onclick="window.location.reload()">Retour à l'accueil</button>
         </div>
@@ -1368,7 +1410,7 @@
 
     $("examSetSelect")?.addEventListener("change", (e) => {
       const val = e.target.value;
-      if (val && examSets[val]) {
+      if (val && DEFAULT_EXAM_SETS[val]) {
         selectCard(val, false);
       } else if ($("examTitleInput")) {
         $("examTitleInput").value = "Examen Rookie P.A. (Au choix)";
@@ -1384,7 +1426,7 @@
       const { record, remote, error } = await createExamCode(title, chosenSetId || null);
       if (btn) btn.disabled = false;
 
-      const resolvedLinkedId = resolveSetIdFromRecord(record) || (chosenSetId && examSets[chosenSetId] ? chosenSetId : null);
+      const resolvedLinkedId = resolveSetIdFromRecord(record) || (chosenSetId && DEFAULT_EXAM_SETS[chosenSetId] ? chosenSetId : null);
       const linkedSet = resolvedLinkedId ? getExamSetById(resolvedLinkedId).title : "Au choix du rookie";
       const box = $("generatedCodeBox");
       if (box) {
@@ -1449,7 +1491,7 @@
                       const resolvedSetId = s.exam_set_id || s.answers?._questionnaire_id || resolvedSessionSetId || "istc";
                       const examSet = getExamSetById(resolvedSetId);
                       const setLabel = s.exam_set_title || s.answers?._questionnaire_title || examSet.title || "";
-                      const computedNote = s.answers ? computeScore(examSet, s.answers) : (s.score || "Reçu");
+                      const computedNote = s.score || (s.answers ? computeScore(examSet, s.answers) : "Reçu");
                       return `
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#0b1420;flex-wrap:wrap">
                           <div>
