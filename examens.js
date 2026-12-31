@@ -1,5 +1,5 @@
 (function () {
-  const DEFAULT_EXAM_SETS = {
+  const DEFAULT_EXAM_SETS = { 
     istc: {
       id: "istc",
       title: "I.S.T.C",
