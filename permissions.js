@@ -38,7 +38,7 @@
       ]
     },
     {
-      title: "Examens",
+      title: "Examens / PPA / PDC",
       subtitle: "Gestion des cartes d'examen, choix, bonnes réponses, codes et résultats",
       items: [
         { key: "can_add_exam_question", label: "Ajouter une question" },
@@ -78,11 +78,11 @@
   }
 
   function getAllPermKeys() {
-    const keys = [];
+    const keys = new Set();
     PERM_SECTIONS.forEach((sec) => {
-      sec.items.forEach((item) => keys.push(item.key));
+      sec.items.forEach((item) => keys.add(item.key));
     });
-    return keys;
+    return Array.from(keys);
   }
 
   function buildFlagsObject(sourceRow) {
@@ -142,20 +142,27 @@
     }).join("");
   }
 
+  function syncDuplicateCheckboxes(key, checked) {
+    document.querySelectorAll(`input[data-perm-key="${key}"]`).forEach((cb) => {
+      cb.checked = checked;
+      const row = cb.closest(".perm-row");
+      if (row) {
+        row.classList.toggle("is-on", checked);
+        row.style.background = checked ? "rgba(28,71,124,.16)" : "#0d1624";
+      }
+    });
+    document.querySelectorAll(`[data-pill-for="${key}"]`).forEach((pill) => {
+      pill.textContent = checked ? "AUTORISÉ" : "REFUSÉ";
+      pill.classList.toggle("no", !checked);
+    });
+  }
+
   function bindCheckboxLivePill() {
-    document.querySelectorAll('input[data-perm-key]').forEach((cb) => {
+    document.querySelectorAll("input[data-perm-key]").forEach((cb) => {
       cb.addEventListener("change", () => {
         const key = cb.getAttribute("data-perm-key");
-        const pill = document.querySelector(`[data-pill-for="${key}"]`);
-        const row = cb.closest(".perm-row");
-        const checked = !!cb.checked;
-        if (pill) {
-          pill.textContent = checked ? "AUTORISÉ" : "REFUSÉ";
-          pill.classList.toggle("no", !checked);
-        }
-        if (row) {
-          row.style.background = checked ? "rgba(28,71,124,.16)" : "#0d1624";
-        }
+        if (!key) return;
+        syncDuplicateCheckboxes(key, !!cb.checked);
       });
     });
   }
