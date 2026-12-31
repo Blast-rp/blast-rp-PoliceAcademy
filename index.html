@@ -508,7 +508,7 @@ function renderPage(page){
       <section class="panel"><div class="panel-head"><h2>Accès rapides</h2><span>MODULES DISPONIBLES</span></div><div class="panel-body"><div class="quick-grid">
         ${p.can_view_effectif?'<button class="quick-link" onclick="setPage(\'effectif\')"><span class="quick-icon">♙</span><span><strong>Effectif P.A.</strong><small>Consulter les membres</small></span><span class="arrow">›</span></button>':""}
         <button class="quick-link" onclick="setPage('eleves')"><span class="quick-icon">◎</span><span><strong>Suivi des élèves</strong><small>Progression &amp; évaluations</small></span><span class="arrow">›</span></button>
-        <button class="quick-link" onclick="setPage('examens')"><span class="quick-icon">✎</span><span><strong>Examens</strong><small>Cartes, notes &amp; réponses</small></span><span class="arrow">›</span></button>
+        <button class="quick-link" onclick="setPage('examens')"><span class="quick-icon">✎</span><span><strong>Examens</strong><small>Cartes, codes 1h &amp; réponses</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Documents pédagogiques</small></span><span class="arrow">›</span></button>
         ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\'permissions\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
       </div></div></section>
