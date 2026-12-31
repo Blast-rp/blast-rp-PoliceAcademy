@@ -1,5 +1,5 @@
 (function () {
-  const PERM_SECTIONS = [ 
+  const PERM_SECTIONS = [
     {
       title: "Général & Administration",
       subtitle: "Accès global au terminal et aux réglages",
@@ -50,6 +50,17 @@
         { key: "can_generate_exam_code", label: "Générer un code" },
         { key: "can_delete_exam_session", label: "Supprimer une session" },
         { key: "can_delete_exam_submission", label: "Supprimer la réponse d'un candidat" }
+      ]
+    },
+    {
+      title: "Recrutement",
+      subtitle: "Gestion des candidats, points d'entretien/véhicules, fiches et questions",
+      items: [
+        { key: "can_add_recrutement_candidat", label: "Ajouter un candidat" },
+        { key: "can_delete_recrutement_candidat", label: "Supprimer un candidat" },
+        { key: "can_edit_recrutement_points", label: "Ajouter / modifier les points d'un candidat" },
+        { key: "can_edit_recrutement_infos", label: "Modifier les informations d'un candidat" },
+        { key: "can_edit_recrutement_questions", label: "Modifier Questions & Barème" }
       ]
     }
   ];
