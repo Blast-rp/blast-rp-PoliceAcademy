@@ -29,8 +29,10 @@
 
   function canArchiveEleve() {
     const p = getCtx().currentPermissions || {};
+    if (typeof p.can_archive_eleve === "boolean") {
+      return p.can_archive_eleve;
+    }
     return !!(
-      p.can_archive_eleve ||
       p.can_manage_courses ||
       p.can_manage_members ||
       p.can_edit_permissions ||
