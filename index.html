@@ -33,6 +33,94 @@ button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 #app{min-height:100vh}
+
+/* Décorations Noël (actives uniquement avec body.theme-noel) */
+.noel-garland{
+  display:none;
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:22px;
+  z-index:45;
+  pointer-events:none;
+  justify-content:space-around;
+  align-items:flex-start;
+  padding:0 16px;
+}
+body.theme-noel .noel-garland{
+  display:flex;
+}
+.noel-garland::before{
+  content:"";
+  position:absolute;
+  top:3px;
+  left:0;
+  right:0;
+  height:2px;
+  background:rgba(170,210,235,.22);
+}
+.noel-bulb{
+  position:relative;
+  width:7px;
+  height:10px;
+  margin-top:3px;
+  border-radius:0 0 6px 6px;
+  background:var(--bulb-color,#ffd166);
+  box-shadow:0 2px 8px var(--bulb-color,#ffd166);
+  animation:noelBlink 2.4s ease-in-out infinite;
+}
+.noel-bulb::before{
+  content:"";
+  position:absolute;
+  top:-2px;
+  left:1px;
+  width:5px;
+  height:3px;
+  border-radius:2px;
+  background:#2c4257;
+}
+.noel-bulb:nth-child(4n+1){--bulb-color:#ff6b6b;animation-delay:0s}
+.noel-bulb:nth-child(4n+2){--bulb-color:#ffd166;animation-delay:.5s}
+.noel-bulb:nth-child(4n+3){--bulb-color:#55d69c;animation-delay:1s}
+.noel-bulb:nth-child(4n){--bulb-color:#7cc6fe;animation-delay:1.5s}
+@keyframes noelBlink{
+  0%,100%{opacity:.55;transform:scale(.95)}
+  50%{opacity:1;transform:scale(1.08)}
+}
+
+.noel-snow-layer{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:40;
+  pointer-events:none;
+  overflow:hidden;
+}
+body.theme-noel .noel-snow-layer{
+  display:block;
+}
+.noel-flake{
+  position:absolute;
+  top:-10px;
+  border-radius:50%;
+  background:rgba(235,248,255,.82);
+  box-shadow:0 0 4px rgba(190,232,255,.45);
+  animation-name:noelSnowFall;
+  animation-timing-function:linear;
+  animation-iteration-count:infinite;
+}
+@keyframes noelSnowFall{
+  0%{transform:translate3d(0,-12px,0);opacity:0}
+  12%{opacity:.85}
+  88%{opacity:.8}
+  100%{transform:translate3d(var(--drift,16px),102vh,0);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .noel-bulb,.noel-flake{animation:none!important}
+  .noel-snow-layer{display:none!important}
+}
+
 .auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 35%,#172b45 0,#0b1421 42%,#080d15 100%)}
 body.theme-noel .auth-screen{background:radial-gradient(circle at 50% 35%,#14324a 0,#091724 45%,#050c13 100%)}
 .auth-card{width:min(460px,100%);padding:40px 36px;background:rgba(15,26,41,.96);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0008;text-align:center}
@@ -162,6 +250,9 @@ body.theme-noel .stat-card{background:linear-gradient(145deg,#132a3e,#0d1b28)}
 </style>
 </head>
 <body>
+<div class="noel-garland" id="noelGarland" aria-hidden="true"></div>
+<div class="noel-snow-layer" id="noelSnowLayer" aria-hidden="true"></div>
+
 <div id="authScreen" class="auth-screen">
   <div class="auth-card">
     <div class="crest">✦</div>
@@ -305,8 +396,48 @@ function showAuthScreen(message,isError=false){$("app").classList.add("hidden");
 function showDenied(){currentMember=null;currentPermissions=null;showAuthScreen("ACCÈS REFUSÉ — Ce compte Discord n'est pas enregistré parmi les membres autorisés de la Police Academy.",true);showAuthAction("Se déconnecter / changer de compte",logoutDiscord);}
 function showFatal(message){showAuthScreen(message,true);showAuthAction("Réessayer",initializeAuth);}
 
+function buildNoelDecorations(){
+  const garland=$("noelGarland");
+  if(garland&&!garland.childElementCount){
+    const bulbCount=28;
+    const frag=document.createDocumentFragment();
+    for(let i=0;i<bulbCount;i++){
+      const bulb=document.createElement("span");
+      bulb.className="noel-bulb";
+      const offset=Math.sin(i*0.9)*4;
+      bulb.style.marginTop=(5+offset)+"px";
+      frag.appendChild(bulb);
+    }
+    garland.appendChild(frag);
+  }
+
+  const snowLayer=$("noelSnowLayer");
+  if(snowLayer&&!snowLayer.childElementCount){
+    const flakeCount=36;
+    const frag=document.createDocumentFragment();
+    for(let i=0;i<flakeCount;i++){
+      const flake=document.createElement("span");
+      flake.className="noel-flake";
+      const size=(2+((i*7)%3)*0.9).toFixed(1);
+      const left=((i*29)%100);
+      const duration=(8+((i*13)%9)).toFixed(1);
+      const delay=(((i*17)%10)*-0.9).toFixed(1);
+      const drift=(((i%2===0)?1:-1)*(10+((i*11)%18)))+"px";
+      flake.style.width=size+"px";
+      flake.style.height=size+"px";
+      flake.style.left=left+"%";
+      flake.style.animationDuration=duration+"s";
+      flake.style.animationDelay=delay+"s";
+      flake.style.setProperty("--drift",drift);
+      frag.appendChild(flake);
+    }
+    snowLayer.appendChild(frag);
+  }
+}
+
 function applyChristmasTheme(enabled){
   const isOn=Boolean(enabled);
+  if(isOn)buildNoelDecorations();
   document.body.classList.toggle("theme-noel",isOn);
   const btn=$("christmasThemeBtn");
   if(btn){
@@ -632,6 +763,6 @@ initializeAuth().catch(err=>{
 <script src="formation.js"></script>
 <script src="suivi-eleves.js"></script>
 <script src="examens.js"></script>
-<script src="permissions.js"></script>
+<script src="permission.js"></script>
 </body>
 </html>
