@@ -201,7 +201,9 @@
           }
         });
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn("[Examens] Erreur chargement local des cartes :", err);
+    }
 
     return base;
   }
@@ -209,7 +211,9 @@
   function saveExamSets(setsObj) {
     try {
       localStorage.setItem(LOCAL_SETS_KEY, JSON.stringify(setsObj));
-    } catch (_) {}
+    } catch (err) {
+      console.warn("[Examens] Erreur sauvegarde local des cartes :", err);
+    }
   }
 
   let examSets = loadExamSets();
@@ -238,7 +242,8 @@
       const raw = localStorage.getItem(LOCAL_CODES_KEY);
       const list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list : [];
-    } catch (_) {
+    } catch (err) {
+      console.warn("[Examens] Erreur lecture localStorage des codes :", err);
       return [];
     }
   }
@@ -246,7 +251,9 @@
   function saveLocalCodes(list) {
     try {
       localStorage.setItem(LOCAL_CODES_KEY, JSON.stringify(list));
-    } catch (_) {}
+    } catch (err) {
+      console.warn("[Examens] Erreur écriture localStorage des codes :", err);
+    }
   }
 
   function normalizeSubmissions(record) {
@@ -341,12 +348,20 @@
         .insert([record])
         .select()
         .maybeSingle();
-      if (!error && data) {
+
+      if (error) {
+        console.error("[Examens] Échec INSERT pa_exam_codes :", error.message, error);
+        return { record, remote: false, error: error.message };
+      }
+
+      if (data) {
+        console.info("[Examens] Code inséré dans pa_exam_codes :", data.code);
         const merged = [data, ...localList.filter((r) => r.code !== data.code)];
         saveLocalCodes(merged);
         return { record: data, remote: true };
       }
-      return { record, remote: false, error: error?.message };
+    } else {
+      console.warn("[Examens] supabaseClient absent : code enregistré en local uniquement.");
     }
 
     return { record, remote: false };
@@ -363,7 +378,12 @@
       .select("*")
       .order("created_at", { ascending: false });
 
-    if (error || !Array.isArray(data)) {
+    if (error) {
+      console.warn("[Examens] Erreur SELECT pa_exam_codes :", error.message, error);
+      return localList;
+    }
+
+    if (!Array.isArray(data)) {
       return localList;
     }
 
@@ -390,10 +410,12 @@
     saveLocalCodes(filteredLocal);
 
     if (supabaseClient && targetCode && targetCode !== "DIRECT-PA") {
-      if (record.id) {
-        await supabaseClient.from("pa_exam_codes").delete().eq("id", record.id);
-      } else {
-        await supabaseClient.from("pa_exam_codes").delete().eq("code", record.code);
+      const query = record.id
+        ? supabaseClient.from("pa_exam_codes").delete().eq("id", record.id)
+        : supabaseClient.from("pa_exam_codes").delete().eq("code", record.code);
+      const { error } = await query;
+      if (error) {
+        console.warn("[Examens] Erreur DELETE pa_exam_codes :", error.message, error);
       }
     }
 
@@ -434,10 +456,12 @@
         answers: updatedRecord.answers,
         submitted_at: updatedRecord.submitted_at
       };
-      if (record.id) {
-        await supabaseClient.from("pa_exam_codes").update(patch).eq("id", record.id);
-      } else {
-        await supabaseClient.from("pa_exam_codes").update(patch).eq("code", record.code);
+      const query = record.id
+        ? supabaseClient.from("pa_exam_codes").update(patch).eq("id", record.id)
+        : supabaseClient.from("pa_exam_codes").update(patch).eq("code", record.code);
+      const { error } = await query;
+      if (error) {
+        console.warn("[Examens] Erreur UPDATE soumission pa_exam_codes :", error.message, error);
       }
     }
 
@@ -461,7 +485,10 @@
         .select("*")
         .ilike("code", cleanCode)
         .maybeSingle();
-      if (!error && data) {
+
+      if (error) {
+        console.warn("[Examens] Erreur SELECT vérification pa_exam_codes :", error.message, error);
+      } else if (data) {
         rec = data;
         saveLocalCodes([data, ...localList.filter((item) => String(item.code).toUpperCase() !== cleanCode)]);
       }
@@ -482,11 +509,14 @@
 
     if (supabaseClient) {
       const { data, error } = await supabaseClient.rpc("verify_exam_code", { p_code: cleanCode });
-      if (!error && data && typeof data === "object" && data.ok === true) {
+      if (error) {
+        console.warn("[Examens] Erreur RPC verify_exam_code :", error.message, error);
+      } else if (data && typeof data === "object" && data.ok === true) {
         return data;
       }
     }
 
+    console.warn("[Examens] Code introuvable :", cleanCode);
     return { ok: false, error: "Code d'examen introuvable." };
   }
 
@@ -539,7 +569,9 @@
         p_answers: enrichedAnswers,
         p_score: score
       });
-      if (!error && data && typeof data === "object" && data.ok === true) {
+      if (error) {
+        console.warn("[Examens] Erreur RPC submit_exam_attempt :", error.message, error);
+      } else if (data && typeof data === "object" && data.ok === true) {
         const localList = loadLocalCodes().map((item) => {
           if (String(item.code).toUpperCase() !== cleanCode) return item;
           const prevSubs = normalizeSubmissions(item);
@@ -559,7 +591,10 @@
 
     const localList = loadLocalCodes();
     const idx = localList.findIndex((item) => String(item.code).toUpperCase() === cleanCode);
-    if (idx === -1) return { ok: false, error: "Code introuvable." };
+    if (idx === -1) {
+      console.warn("[Examens] Soumission impossible : code absent en local :", cleanCode);
+      return { ok: false, error: "Code introuvable." };
+    }
     if (new Date(localList[idx].expires_at).getTime() <= Date.now()) {
       return { ok: false, error: "Le délai d'1 heure est dépassé." };
     }
@@ -1179,14 +1214,14 @@
       const chosenSetId = $("examSetSelect")?.value ?? "";
       const btn = $("genCodeBtn");
       if (btn) btn.disabled = true;
-      const { record, remote } = await createExamCode(title, chosenSetId || null);
+      const { record, remote, error } = await createExamCode(title, chosenSetId || null);
       if (btn) btn.disabled = false;
 
       const linkedSet = chosenSetId && examSets[chosenSetId] ? getExamSetById(chosenSetId).title : "Au choix du rookie";
       const box = $("generatedCodeBox");
       if (box) {
         box.classList.remove("hidden");
-        box.innerHTML = `Code généré (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Questionnaire : <strong>${escapeHTML(linkedSet)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "" : "· <em>Stockage local</em>"}`;
+        box.innerHTML = `Code généré (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Questionnaire : <strong>${escapeHTML(linkedSet)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "· <em>Synchronisé Supabase</em>" : `· <em>Stockage local${error ? ` (${escapeHTML(error)})` : ""}</em>`}`;
       }
       await refreshTable();
     });
