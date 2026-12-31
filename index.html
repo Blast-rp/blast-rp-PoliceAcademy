@@ -439,7 +439,7 @@ h1.page-title{margin-top:6px;font-size:29px;font-weight:800;letter-spacing:-.5px
             Effectif P.A.
           </button>
           <button class="nav-item" data-page="permissions" id="permissionsNav">
-            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
             Permissions
           </button>
         </div>
@@ -481,17 +481,17 @@ h1.page-title{margin-top:6px;font-size:29px;font-weight:800;letter-spacing:-.5px
   </main>
 </div>
 
-<script src="effectif.js?v=2"></script>
-<script src="formation.js?v=2"></script>
-<script src="suivi-eleves.js?v=2"></script>
-<script src="examens.js?v=2"></script>
-<script src="ppapdc.js?v=2"></script>
-<script src="recrutement.js?v=2"></script>
-<script src="permissions.js?v=2"></script>
+<script src="effectif.js?v=3"></script>
+<script src="formations.js?v=3"></script>
+<script src="suivi-eleves.js?v=3"></script>
+<script src="examens.js?v=3"></script>
+<script src="ppapdc.js?v=3"></script>
+<script src="recrutement.js?v=3"></script>
+<script src="permissions.js?v=3"></script>
 <script>
 const SUPABASE_URL="https://wdbjrmfwhpgnfogfppek.supabase.co";
 const SUPABASE_KEY="sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
-const DEV_BYPASS_AUTH = false;
+const DEV_BYPASS_AUTH = true;
 
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}
@@ -687,7 +687,12 @@ async function initializeAuth(){
       can_edit_exam_answer:true,
       can_generate_exam_code:true,
       can_delete_exam_session:true,
-      can_delete_exam_submission:true
+      can_delete_exam_submission:true,
+      can_add_recrutement_candidat:true,
+      can_delete_recrutement_candidat:true,
+      can_edit_recrutement_points:true,
+      can_edit_recrutement_infos:true,
+      can_edit_recrutement_questions:true
     };
     openTerminal(getSavedPage());
     return;
@@ -698,7 +703,7 @@ async function initializeAuth(){
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   if(session){await checkMember(session);return;}
-  showAuthScreen("Aucune session active. Connectez-vous avec Discord ou saisissez un code d'examen rookie.");
+  showAuthScreen("Aucune session active. Connectez-vous avec Discord ou saisissez un code d'examens.");
   showAuthAction("Se connecter avec Discord",loginDiscord);
 }
 
@@ -925,7 +930,7 @@ async function renderPage(page){
             </button>
             ${p.can_edit_permissions?`
             <button class="module-card" onclick="setPage('permissions')">
-              <span class="module-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+              <span class="module-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
               <span><strong>Permissions</strong><small>Droits d'accès par groupe</small></span>
               <span class="module-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
             </button>`:""}
@@ -956,7 +961,7 @@ async function renderPage(page){
       </div>
       <div class="panel-body">
         <div class="notice">
-          Session initialisée sur le terminal Police Academy. Modules actifs : <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code>, <code>ppapdc.js</code>, <code>recrutement.js</code> et <code>permissions.js</code>.
+          Session initialisée sur le terminal Police Academy. Modules actifs : <code>effectif.js</code>, <code>formations.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code>, <code>ppapdc.js</code>, <code>recrutement.js</code> et <code>permissions.js</code>.
         </div>
       </div>
     </section>`;
@@ -1028,7 +1033,7 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{
   if(session){
     checkMember(session,true);
   }else if(!oauthStarted&&!currentMember){
-    showAuthScreen("Aucune session active. Connectez-vous avec Discord ou saisissez un code d'examen rookie.");
+    showAuthScreen("Aucune session active. Connectez-vous avec Discord ou saisissez un code d'examens.");
     showAuthAction("Se connecter avec Discord",loginDiscord);
   }
 });
