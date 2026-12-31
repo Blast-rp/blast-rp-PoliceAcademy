@@ -36,6 +36,21 @@
         { key: "can_delete_eleve_comment", label: "Supprimer un commentaire" },
         { key: "can_delete_eleve_fiche", label: "Supprimer la fiche" }
       ]
+    },
+    {
+      title: "Examens",
+      subtitle: "Gestion des cartes d'examen, choix, bonnes réponses, codes et résultats",
+      items: [
+        { key: "can_add_exam_question", label: "Ajouter une question" },
+        { key: "can_delete_exam_question", label: "Supprimer une question" },
+        { key: "can_add_exam_choice", label: "Ajouter un choix de réponses" },
+        { key: "can_delete_exam_choice", label: "Supprimer un choix de réponses" },
+        { key: "can_edit_exam_question", label: "Modifier les questions" },
+        { key: "can_edit_exam_answer", label: "Modifier les bonnes réponses" },
+        { key: "can_generate_exam_code", label: "Générer un code" },
+        { key: "can_delete_exam_session", label: "Supprimer une session" },
+        { key: "can_delete_exam_submission", label: "Supprimer la réponse d'un candidat" }
+      ]
     }
   ];
 
