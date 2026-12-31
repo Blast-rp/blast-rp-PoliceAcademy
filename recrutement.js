@@ -124,6 +124,33 @@ window.RecrutementModule = (() => {
     return window.MDTApp?.supabaseClient || null;
   }
 
+  function getCurrentAuthorName() {
+    const app = window.MDTApp || {};
+    const member = app.currentMember || {};
+    const user = app.currentUser || {};
+    const meta = user.user_metadata || {};
+
+    const candidates = [
+      member.display_name,
+      member.displayName,
+      member.username,
+      member.name,
+      member.discord_tag,
+      meta.full_name,
+      meta.name,
+      meta.username,
+      user.email,
+      member.discord_id
+    ];
+
+    for (const val of candidates) {
+      if (typeof val === "string" && val.trim()) {
+        return val.trim();
+      }
+    }
+    return "Membre P.A.";
+  }
+
   function getPerms() {
     const p = window.MDTApp?.currentPermissions;
     if (!p) {
@@ -193,10 +220,28 @@ window.RecrutementModule = (() => {
     } catch (_) {}
   }
 
+  function normalizeCandidateRow(row) {
+    const addedBy = String(row.ajoute_par ?? row.added_by ?? row.created_by_name ?? row.modifie_par ?? "").trim();
+    const modifiedBy = String(row.modifie_par ?? row.updated_by_name ?? addedBy).trim();
+    return {
+      id: String(row.id),
+      nom: row.nom || "",
+      experience: row.experience || "",
+      vehicules: row.vehicules ?? "",
+      decision_formateur: row.decision_formateur || "",
+      decision_lead: row.decision_lead || "",
+      commentaires: row.commentaires || "",
+      ajoute_par: addedBy,
+      modifie_par: modifiedBy,
+      scores: row.scores && typeof row.scores === "object" ? row.scores : {},
+      updated_at: row.updated_at || new Date().toISOString()
+    };
+  }
+
   async function syncDataFromDb() {
     const sb = getSupabase();
     const localQs = loadLocalQuestions();
-    const localCs = loadLocalCandidates();
+    const localCs = loadLocalCandidates().map(normalizeCandidateRow);
 
     if (!sb) {
       questionsCache = localQs;
@@ -241,17 +286,7 @@ window.RecrutementModule = (() => {
       }
 
       if (!cRes.error && Array.isArray(cRes.data)) {
-        candidatesCache = cRes.data.map(row => ({
-          id: String(row.id),
-          nom: row.nom || "",
-          experience: row.experience || "",
-          vehicules: row.vehicules ?? "",
-          decision_formateur: row.decision_formateur || "",
-          decision_lead: row.decision_lead || "",
-          commentaires: row.commentaires || "",
-          scores: row.scores && typeof row.scores === "object" ? row.scores : {},
-          updated_at: row.updated_at || new Date().toISOString()
-        }));
+        candidatesCache = cRes.data.map(normalizeCandidateRow);
         saveLocalCandidates(candidatesCache);
       } else {
         candidatesCache = localCs;
@@ -317,7 +352,7 @@ window.RecrutementModule = (() => {
       return { ok: false, error: "Permission refusée : modifier le candidat." };
     }
 
-    const current = candidatesCache || loadLocalCandidates();
+    const current = candidatesCache || loadLocalCandidates().map(normalizeCandidateRow);
     const exists = current.some(c => c.id === record.id);
     const nextList = exists
       ? current.map(c => (c.id === record.id ? record : c))
@@ -329,18 +364,29 @@ window.RecrutementModule = (() => {
     const sb = getSupabase();
     if (!sb) return { ok: true };
 
+    const fullPayload = {
+      id: record.id,
+      nom: record.nom,
+      experience: record.experience,
+      vehicules: record.vehicules === "" ? 0 : parseFloat(record.vehicules) || 0,
+      decision_formateur: record.decision_formateur,
+      decision_lead: record.decision_lead,
+      commentaires: record.commentaires,
+      ajoute_par: record.ajoute_par || "",
+      modifie_par: record.modifie_par || record.ajoute_par || "",
+      scores: record.scores || {},
+      updated_at: record.updated_at || new Date().toISOString()
+    };
+
     try {
-      const { error } = await sb.from(CANDIDATES_TABLE).upsert({
-        id: record.id,
-        nom: record.nom,
-        experience: record.experience,
-        vehicules: record.vehicules === "" ? 0 : parseFloat(record.vehicules) || 0,
-        decision_formateur: record.decision_formateur,
-        decision_lead: record.decision_lead,
-        commentaires: record.commentaires,
-        scores: record.scores || {},
-        updated_at: record.updated_at || new Date().toISOString()
-      }, { onConflict: "id" });
+      let { error } = await sb.from(CANDIDATES_TABLE).upsert(fullPayload, { onConflict: "id" });
+      if (error && /column|schema cache|ajoute_par|modifie_par/i.test(error.message || "")) {
+        const fallbackPayload = { ...fullPayload };
+        delete fallbackPayload.ajoute_par;
+        delete fallbackPayload.modifie_par;
+        const retry = await sb.from(CANDIDATES_TABLE).upsert(fallbackPayload, { onConflict: "id" });
+        error = retry.error;
+      }
       if (error) return { ok: false, error: error.message };
       return { ok: true };
     } catch (e) {
@@ -377,7 +423,7 @@ window.RecrutementModule = (() => {
   }
 
   function getCandidates() {
-    if (!candidatesCache) candidatesCache = loadLocalCandidates();
+    if (!candidatesCache) candidatesCache = loadLocalCandidates().map(normalizeCandidateRow);
     return candidatesCache;
   }
 
@@ -520,7 +566,10 @@ window.RecrutementModule = (() => {
     const { escapeHTML } = window.MDTApp;
     const canOpenFiche = perms.canEditInfos || perms.canEditPoints;
     const filtered = candidates.filter(c => {
-      const matchSearch = !searchFilter || String(c.nom || "").toLowerCase().includes(searchFilter.toLowerCase());
+      const qLower = searchFilter.toLowerCase();
+      const matchSearch = !searchFilter
+        || String(c.nom || "").toLowerCase().includes(qLower)
+        || String(c.ajoute_par || "").toLowerCase().includes(qLower);
       const matchDecision = !decisionFilter || (c.decision_formateur === decisionFilter || c.decision_lead === decisionFilter);
       return matchSearch && matchDecision;
     });
@@ -528,7 +577,7 @@ window.RecrutementModule = (() => {
     container.innerHTML = `
       <section class="panel">
         <div class="toolbar">
-          <input type="text" id="recSearch" placeholder="Rechercher un candidat (Nom et Prénom)…" value="${escapeHTML(searchFilter)}">
+          <input type="text" id="recSearch" placeholder="Rechercher un candidat ou recruteur…" value="${escapeHTML(searchFilter)}">
           <select id="recFilterDecision">
             <option value="">Toutes les décisions</option>
             <option value="Oui" ${decisionFilter === "Oui" ? "selected" : ""}>Oui</option>
@@ -542,6 +591,7 @@ window.RecrutementModule = (() => {
             <thead>
               <tr>
                 <th>Nom &amp; Prénom</th>
+                <th>Ajouté par</th>
                 <th>Entretien / 20</th>
                 <th>Véhicules / 10</th>
                 <th>Total / 30</th>
@@ -554,6 +604,7 @@ window.RecrutementModule = (() => {
             <tbody>
               ${filtered.map(c => {
                 const t = calcTotals(c.scores, c.vehicules, questions);
+                const addedBy = c.ajoute_par || "—";
                 return `
                   <tr>
                     <td>
@@ -564,6 +615,10 @@ window.RecrutementModule = (() => {
                           ${c.experience ? `<small style="color:var(--muted);font-weight:400">Exp. : ${escapeHTML(c.experience)}</small>` : ""}
                         </div>
                       </div>
+                    </td>
+                    <td>
+                      <div style="font-weight:600;color:#fff;font-size:13px">${escapeHTML(addedBy)}</div>
+                      ${c.modifie_par && c.modifie_par !== c.ajoute_par ? `<small style="color:var(--muted)">MàJ : ${escapeHTML(c.modifie_par)}</small>` : ""}
                     </td>
                     <td><strong>${t.entretien}</strong> / 20</td>
                     <td><strong>${t.voiture}</strong> / 10</td>
@@ -619,6 +674,7 @@ window.RecrutementModule = (() => {
     const scores = existing?.scores || {};
     const vehiculesVal = existing?.vehicules ?? "";
     const submitLabel = existing ? "Mettre à jour la fiche" : "Enregistrer le candidat";
+    const authorDisplay = existing?.ajoute_par || getCurrentAuthorName();
 
     const categories = [...new Set(questions.map(q => q.cat))];
 
@@ -629,6 +685,7 @@ window.RecrutementModule = (() => {
             <div>
               <h2>Identité &amp; Évaluation globale</h2>
               <span id="recLiveScore" style="color:var(--accent-bright);font-weight:600;display:inline-block;margin-top:4px">Total : 0 / 30 (0 / 20)</span>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">${existing ? "Ajouté par" : "Sera ajouté par"} : <strong style="color:#fff">${escapeHTML(authorDisplay)}</strong></div>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button type="button" class="btn-ghost" data-rec-cancel>Annuler</button>
@@ -758,6 +815,9 @@ window.RecrutementModule = (() => {
           )
         : (existing?.scores || {});
 
+      const currentActor = getCurrentAuthorName();
+      const addedBy = existing?.ajoute_par || currentActor;
+
       const record = {
         id: existing ? existing.id : String(Date.now()),
         nom: canEditInfos ? document.getElementById("recNom").value.trim() : (existing?.nom || ""),
@@ -766,6 +826,8 @@ window.RecrutementModule = (() => {
         decision_formateur: canEditInfos ? document.getElementById("recDecisionFormateur").value : (existing?.decision_formateur || ""),
         decision_lead: canEditInfos ? document.getElementById("recDecisionLead").value : (existing?.decision_lead || ""),
         commentaires: canEditInfos ? document.getElementById("recCommentaires").value.trim() : (existing?.commentaires || ""),
+        ajoute_par: addedBy,
+        modifie_par: currentActor,
         scores: newScores,
         updated_at: new Date().toISOString()
       };
