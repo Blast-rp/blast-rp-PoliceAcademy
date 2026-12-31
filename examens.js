@@ -238,6 +238,40 @@
     return window.MDTApp || {};
   }
 
+  function getExamPerms() {
+    const p = getCtx().currentPermissions || {};
+    const canAddQuestion = Boolean(p.can_add_exam_question);
+    const canDeleteQuestion = Boolean(p.can_delete_exam_question);
+    const canAddChoice = Boolean(p.can_add_exam_choice);
+    const canDeleteChoice = Boolean(p.can_delete_exam_choice);
+    const canEditQuestion = Boolean(p.can_edit_exam_question);
+    const canEditAnswer = Boolean(p.can_edit_exam_answer);
+    const canGenerateCode = Boolean(p.can_generate_exam_code);
+    const canDeleteSession = Boolean(p.can_delete_exam_session);
+    const canDeleteSubmission = Boolean(p.can_delete_exam_submission);
+
+    const canOpenCard =
+      canAddQuestion ||
+      canDeleteQuestion ||
+      canAddChoice ||
+      canDeleteChoice ||
+      canEditQuestion ||
+      canEditAnswer;
+
+    return {
+      canAddQuestion,
+      canDeleteQuestion,
+      canAddChoice,
+      canDeleteChoice,
+      canEditQuestion,
+      canEditAnswer,
+      canGenerateCode,
+      canDeleteSession,
+      canDeleteSubmission,
+      canOpenCard
+    };
+  }
+
   async function syncExamSetsFromRemote() {
     const { supabaseClient } = getCtx();
     if (!supabaseClient) return examSets;
@@ -314,6 +348,10 @@
   }
 
   async function persistExamSet(setId, setObj) {
+    if (!getExamPerms().canOpenCard) {
+      return { ok: false, remote: false, error: "Permission refusée pour modifier les cartes." };
+    }
+
     const { supabaseClient } = getCtx();
     examSets[setId] = sanitizeSingleSet(setId, setObj, DEFAULT_EXAM_SETS[setId] || setObj);
     saveExamSets(examSets);
@@ -342,6 +380,10 @@
   }
 
   async function resetExamSetToDefault(setId) {
+    if (!getExamPerms().canOpenCard) {
+      return { ok: false, remote: false, error: "Permission refusée pour réinitialiser la carte." };
+    }
+
     const { supabaseClient } = getCtx();
     examSets[setId] = cloneSet(DEFAULT_EXAM_SETS[setId]);
     saveExamSets(examSets);
@@ -472,6 +514,10 @@
   }
 
   async function createExamCode(examTitle, selectedSetId = null) {
+    if (!getExamPerms().canGenerateCode) {
+      return { record: null, remote: false, error: "Permission refusée pour générer un code." };
+    }
+
     const { supabaseClient, currentMember } = getCtx();
     const code = generateRandomCode();
     const now = new Date();
@@ -580,6 +626,11 @@
   }
 
   async function deleteExamCodeSession(record) {
+    if (!getExamPerms().canDeleteSession) {
+      alert("Vous n'avez pas la permission de supprimer une session d'examen.");
+      return;
+    }
+
     const { supabaseClient } = getCtx();
     if (!record) return;
     const targetCode = String(record.code || "").toUpperCase();
@@ -602,6 +653,11 @@
   }
 
   async function deleteSubmissionFromSession(record, subIndex) {
+    if (!getExamPerms().canDeleteSubmission) {
+      alert("Vous n'avez pas la permission de supprimer la réponse d'un candidat.");
+      return;
+    }
+
     const { supabaseClient } = getCtx();
     if (!record) return;
     const idx = Number(subIndex);
@@ -835,6 +891,12 @@
   }
 
   async function openCardEditor(setId, draftQuestions = null) {
+    const perms = getExamPerms();
+    if (!perms.canOpenCard) {
+      alert("Vous n'avez pas la permission d'ouvrir ou modifier cette carte.");
+      return;
+    }
+
     await syncExamSetsFromRemote();
     const { escapeHTML, pageContent, crumb } = getCtx();
     const targetId = DEFAULT_EXAM_SETS[setId] ? setId : "istc";
@@ -850,7 +912,7 @@
           <button class="btn-ghost" type="button" id="backFromCardEditorBtn" style="margin-bottom:10px">← Retour aux cartes d'examen</button>
           <div class="eyebrow">ÉDITION DE CARTE · ${escapeHTML(baseSet.id.toUpperCase())}</div>
           <h1 class="page-title">Ouvrir Carte : ${escapeHTML(baseSet.title)}</h1>
-          <p class="page-desc">Modifiez les informations de la carte, les questions, les choix et la bonne réponse pour chaque question.</p>
+          <p class="page-desc">Gérez les questions, choix et bonnes réponses selon vos permissions.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn-ghost" type="button" id="resetCardDefaultBtn">Réinitialiser par défaut</button>
@@ -867,16 +929,16 @@
             <div class="form-grid">
               <div class="field">
                 <label for="cardTitleInput">Titre de la carte *</label>
-                <input id="cardTitleInput" type="text" required value="${escapeHTML(baseSet.title)}">
+                <input id="cardTitleInput" type="text" required value="${escapeHTML(baseSet.title)}" ${perms.canEditQuestion ? "" : "disabled"}>
               </div>
               <div class="field">
                 <label for="cardCategoryInput">Catégorie *</label>
-                <input id="cardCategoryInput" type="text" required value="${escapeHTML(baseSet.category)}">
+                <input id="cardCategoryInput" type="text" required value="${escapeHTML(baseSet.category)}" ${perms.canEditQuestion ? "" : "disabled"}>
               </div>
             </div>
             <div class="field">
               <label for="cardSummaryInput">Description</label>
-              <textarea id="cardSummaryInput">${escapeHTML(baseSet.summary)}</textarea>
+              <textarea id="cardSummaryInput" ${perms.canEditQuestion ? "" : "disabled"}>${escapeHTML(baseSet.summary)}</textarea>
             </div>
           </div>
         </section>
@@ -884,10 +946,10 @@
         <section class="panel" style="margin-bottom:18px">
           <div class="panel-head">
             <h2>Questions &amp; Bonnes réponses</h2>
-            <button class="btn-primary" type="button" id="addQuestionBtn">+ Ajouter une question</button>
+            ${perms.canAddQuestion ? `<button class="btn-primary" type="button" id="addQuestionBtn">+ Ajouter une question</button>` : `<span></span>`}
           </div>
           <div class="panel-body" id="questionsEditorContainer" style="display:grid;gap:16px">
-            ${questions.map((q, qIdx) => renderQuestionEditorCard(q, qIdx, escapeHTML)).join("")}
+            ${questions.map((q, qIdx) => renderQuestionEditorCard(q, qIdx, escapeHTML, perms)).join("")}
           </div>
         </section>
 
@@ -923,13 +985,17 @@
     function rerenderQuestionsList(nextQs) {
       const container = pageContent.querySelector("#questionsEditorContainer");
       if (!container) return;
-      container.innerHTML = nextQs.map((q, idx) => renderQuestionEditorCard(q, idx, escapeHTML)).join("");
+      container.innerHTML = nextQs.map((q, idx) => renderQuestionEditorCard(q, idx, escapeHTML, perms)).join("");
       bindQuestionEvents();
     }
 
     function bindQuestionEvents() {
       pageContent.querySelectorAll("[data-del-q]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          if (!perms.canDeleteQuestion) {
+            alert("Permission refusée : supprimer une question.");
+            return;
+          }
           const idxToDel = Number(btn.getAttribute("data-del-q"));
           const draft = collectCurrentDraft();
           if (draft.length <= 1) {
@@ -943,6 +1009,10 @@
 
       pageContent.querySelectorAll("[data-add-opt]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          if (!perms.canAddChoice) {
+            alert("Permission refusée : ajouter un choix de réponses.");
+            return;
+          }
           const qIdx = Number(btn.getAttribute("data-add-opt"));
           const draft = collectCurrentDraft();
           if (!draft[qIdx]) return;
@@ -953,6 +1023,10 @@
 
       pageContent.querySelectorAll("[data-del-opt]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          if (!perms.canDeleteChoice) {
+            alert("Permission refusée : supprimer un choix de réponses.");
+            return;
+          }
           const qIdx = Number(btn.getAttribute("data-del-opt-q"));
           const oIdx = Number(btn.getAttribute("data-del-opt"));
           const draft = collectCurrentDraft();
@@ -988,6 +1062,10 @@
     bindQuestionEvents();
 
     pageContent.querySelector("#addQuestionBtn")?.addEventListener("click", () => {
+      if (!perms.canAddQuestion) {
+        alert("Permission refusée : ajouter une question.");
+        return;
+      }
       const draft = collectCurrentDraft();
       draft.push({
         id: `${targetId}_q_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
@@ -1012,15 +1090,35 @@
       const saveBtn = pageContent.querySelector("#saveCardChangesBtn");
       if (saveBtn) saveBtn.disabled = true;
 
-      const newTitle = (pageContent.querySelector("#cardTitleInput")?.value || "").trim() || baseSet.title;
-      const newCategory = (pageContent.querySelector("#cardCategoryInput")?.value || "").trim() || baseSet.category;
-      const newSummary = (pageContent.querySelector("#cardSummaryInput")?.value || "").trim();
+      const newTitle = perms.canEditQuestion
+        ? ((pageContent.querySelector("#cardTitleInput")?.value || "").trim() || baseSet.title)
+        : baseSet.title;
+      const newCategory = perms.canEditQuestion
+        ? ((pageContent.querySelector("#cardCategoryInput")?.value || "").trim() || baseSet.category)
+        : baseSet.category;
+      const newSummary = perms.canEditQuestion
+        ? ((pageContent.querySelector("#cardSummaryInput")?.value || "").trim())
+        : baseSet.summary;
+
       const draftQuestions = collectCurrentDraft().map((q, idx) => {
-        const cleanOptions = q.options.map((opt, oIdx) => String(opt || "").trim() || `Choix ${oIdx + 1}`);
-        const validCorrect = q.correctIndex >= 0 && q.correctIndex < cleanOptions.length ? q.correctIndex : 0;
+        const origQ = baseSet.questions[idx] || {};
+        const cleanOptions = q.options.map((opt, oIdx) => {
+          if (perms.canEditQuestion) {
+            return String(opt || "").trim() || `Choix ${oIdx + 1}`;
+          }
+          return origQ.options?.[oIdx] ?? String(opt || "").trim() ?? `Choix ${oIdx + 1}`;
+        });
+        const validCorrect = perms.canEditAnswer
+          ? (q.correctIndex >= 0 && q.correctIndex < cleanOptions.length ? q.correctIndex : 0)
+          : (Number.isInteger(Number(origQ.correctIndex)) && Number(origQ.correctIndex) >= 0 && Number(origQ.correctIndex) < cleanOptions.length
+              ? Number(origQ.correctIndex)
+              : 0);
+
         return {
           id: q.id || `${targetId}_q${idx + 1}`,
-          question: String(q.question || "").trim() || `Question ${idx + 1}`,
+          question: perms.canEditQuestion
+            ? (String(q.question || "").trim() || `Question ${idx + 1}`)
+            : (origQ.question ?? String(q.question || "")),
           options: cleanOptions,
           correctIndex: validCorrect
         };
@@ -1039,14 +1137,18 @@
       const fb = pageContent.querySelector("#cardEditorFeedback");
       if (fb) {
         fb.classList.remove("hidden");
-        fb.textContent = saved.remote
-          ? `Modifications enregistrées dans la base de données pour "${newTitle}" (${draftQuestions.length} question(s)).`
-          : `Modifications enregistrées en local pour "${newTitle}" (${saved.error ? `Supabase : ${saved.error}` : "hors ligne"}).`;
+        if (!saved.ok) {
+          fb.textContent = saved.error || "Enregistrement refusé.";
+        } else {
+          fb.textContent = saved.remote
+            ? `Modifications enregistrées dans la base de données pour "${newTitle}" (${draftQuestions.length} question(s)).`
+            : `Modifications enregistrées en local pour "${newTitle}" (${saved.error ? `Supabase : ${saved.error}` : "hors ligne"}).`;
+        }
       }
     });
   }
 
-  function renderQuestionEditorCard(q, qIdx, escapeHTML) {
+  function renderQuestionEditorCard(q, qIdx, escapeHTML, perms) {
     const options = Array.isArray(q.options) && q.options.length >= 2 ? q.options : ["Choix 1", "Choix 2"];
     const correctIndex = Number.isInteger(Number(q.correctIndex)) && Number(q.correctIndex) >= 0 && Number(q.correctIndex) < options.length
       ? Number(q.correctIndex)
@@ -1056,12 +1158,12 @@
       <div data-q-block data-q-id="${escapeHTML(q.id || `q_${qIdx + 1}`)}" style="padding:14px;border:1px solid var(--line);border-radius:9px;background:#0b1420">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
           <strong style="font-size:12px;color:#edf3fa">Question ${qIdx + 1}</strong>
-          <button class="btn-danger" type="button" data-del-q="${qIdx}">Supprimer la question</button>
+          ${perms.canDeleteQuestion ? `<button class="btn-danger" type="button" data-del-q="${qIdx}">Supprimer la question</button>` : ""}
         </div>
 
         <div class="field" style="margin-bottom:12px">
           <label>Énoncé de la question *</label>
-          <input type="text" data-q-text required value="${escapeHTML(q.question || "")}" placeholder="Saisissez la question…">
+          <input type="text" data-q-text required value="${escapeHTML(q.question || "")}" placeholder="Saisissez la question…" ${perms.canEditQuestion ? "" : "disabled"}>
         </div>
 
         <div style="display:grid;gap:8px;margin-bottom:12px">
@@ -1069,18 +1171,20 @@
           ${options.map((opt, oIdx) => `
             <div style="display:flex;gap:8px;align-items:center">
               <span class="grade-tag">${oIdx + 1}</span>
-              <input type="text" data-q-option required value="${escapeHTML(opt)}" placeholder="Option ${oIdx + 1}" style="flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#101a29;color:#edf3fa;font-size:12px">
-              ${options.length > 2 ? `<button class="btn-ghost" type="button" data-del-opt="${oIdx}" data-del-opt-q="${qIdx}">✕</button>` : ""}
+              <input type="text" data-q-option required value="${escapeHTML(opt)}" placeholder="Option ${oIdx + 1}" ${perms.canEditQuestion ? "" : "disabled"} style="flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#101a29;color:#edf3fa;font-size:12px">
+              ${(perms.canDeleteChoice && options.length > 2) ? `<button class="btn-ghost" type="button" data-del-opt="${oIdx}" data-del-opt-q="${qIdx}">✕</button>` : ""}
             </div>
           `).join("")}
-          <div>
-            <button class="btn-ghost" type="button" data-add-opt="${qIdx}">+ Ajouter un choix</button>
-          </div>
+          ${perms.canAddChoice ? `
+            <div>
+              <button class="btn-ghost" type="button" data-add-opt="${qIdx}">+ Ajouter un choix</button>
+            </div>
+          ` : ""}
         </div>
 
         <div class="field" style="margin-bottom:0">
           <label>Bonne réponse *</label>
-          <select data-q-correct>
+          <select data-q-correct ${perms.canEditAnswer ? "" : "disabled"}>
             ${options.map((opt, oIdx) => `
               <option value="${oIdx}" ${oIdx === correctIndex ? "selected" : ""}>Choix ${oIdx + 1} — ${escapeHTML((opt || "").trim() || `Choix ${oIdx + 1}`)}</option>
             `).join("")}
@@ -1304,6 +1408,7 @@
   async function render() {
     await syncExamSetsFromRemote();
     const { $, escapeHTML, pageContent, crumb } = getCtx();
+    const perms = getExamPerms();
     if (crumb) crumb.textContent = "Examens";
     const initialSet = getExamSetById(selectedCardSetId);
     const setList = getExamSetList();
@@ -1313,7 +1418,7 @@
         <div>
           <div class="eyebrow">Formation &amp; évaluations · Police Academy</div>
           <h1 class="page-title">Examens &amp; Questionnaires</h1>
-          <p class="page-desc">Sélectionnez la carte du questionnaire concerné pour générer un code rookie (1h) verrouillé sur cette carte, ou cliquez sur "Ouvrir Carte" pour modifier questions et bonnes réponses.</p>
+          <p class="page-desc">Sélectionnez la carte du questionnaire concerné pour générer un code rookie (1h) verrouillé sur cette carte${perms.canOpenCard ? ', ou cliquez sur "Ouvrir Carte" pour gérer les questions et réponses' : ""}.</p>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span class="date-chip" id="selectedCardBanner">Questionnaire sélectionné : <strong>${escapeHTML(initialSet.title)}</strong> (${initialSet.questions.length} questions)</span>
@@ -1339,7 +1444,7 @@
                 </div>
               </div>
               <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                <button class="btn-ghost" type="button" data-open-card="${escapeHTML(set.id)}">Ouvrir Carte</button>
+                ${perms.canOpenCard ? `<button class="btn-ghost" type="button" data-open-card="${escapeHTML(set.id)}">Ouvrir Carte</button>` : `<span></span>`}
                 <button class="btn-primary" type="button" data-choose-card="${escapeHTML(set.id)}">${isSel ? "✓ Carte sélectionnée" : "Sélectionner"}</button>
               </div>
             </article>
@@ -1347,29 +1452,31 @@
         }).join("")}
       </div>
 
-      <section class="panel" id="generateCodeSection" style="margin-bottom:18px">
-        <div class="panel-head">
-          <h2>Générer un code d'examen rookie</h2>
-          <span>EXPIRATION AUTOMATIQUE +1H</span>
-        </div>
-        <div class="panel-body">
-          <form id="generateExamCodeForm" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
-            <div class="field" style="flex:1;min-width:200px;margin-bottom:0">
-              <label for="examSetSelect">Questionnaire concerné</label>
-              <select id="examSetSelect">
-                ${setList.map((s) => `<option value="${escapeHTML(s.id)}" ${s.id === selectedCardSetId ? "selected" : ""}>${escapeHTML(s.title)}</option>`).join("")}
-                <option value="">Au choix du rookie (4 cartes)</option>
-              </select>
-            </div>
-            <div class="field" style="flex:1;min-width:220px;margin-bottom:0">
-              <label for="examTitleInput">Intitulé de la session</label>
-              <input id="examTitleInput" type="text" value="${escapeHTML(`Examen ${initialSet.title}`)}" required>
-            </div>
-            <button class="btn-primary" type="submit" id="genCodeBtn">+ Générer un code (1h)</button>
-          </form>
-          <div id="generatedCodeBox" class="hidden" style="margin-top:14px;padding:12px 14px;border:1px solid #28644f;border-radius:8px;background:#102b25;color:#7ce0b5;font-size:12px"></div>
-        </div>
-      </section>
+      ${perms.canGenerateCode ? `
+        <section class="panel" id="generateCodeSection" style="margin-bottom:18px">
+          <div class="panel-head">
+            <h2>Générer un code d'examen rookie</h2>
+            <span>EXPIRATION AUTOMATIQUE +1H</span>
+          </div>
+          <div class="panel-body">
+            <form id="generateExamCodeForm" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+              <div class="field" style="flex:1;min-width:200px;margin-bottom:0">
+                <label for="examSetSelect">Questionnaire concerné</label>
+                <select id="examSetSelect">
+                  ${setList.map((s) => `<option value="${escapeHTML(s.id)}" ${s.id === selectedCardSetId ? "selected" : ""}>${escapeHTML(s.title)}</option>`).join("")}
+                  <option value="">Au choix du rookie (4 cartes)</option>
+                </select>
+              </div>
+              <div class="field" style="flex:1;min-width:220px;margin-bottom:0">
+                <label for="examTitleInput">Intitulé de la session</label>
+                <input id="examTitleInput" type="text" value="${escapeHTML(`Examen ${initialSet.title}`)}" required>
+              </div>
+              <button class="btn-primary" type="submit" id="genCodeBtn">+ Générer un code (1h)</button>
+            </form>
+            <div id="generatedCodeBox" class="hidden" style="margin-top:14px;padding:12px 14px;border:1px solid #28644f;border-radius:8px;background:#102b25;color:#7ce0b5;font-size:12px"></div>
+          </div>
+        </section>
+      ` : ""}
 
       <section class="panel">
         <div class="panel-head">
@@ -1379,10 +1486,6 @@
         <div id="examCodesList"><div class="empty">Chargement des examens…</div></div>
       </section>
     `;
-
-    $("focusGenerateCodeBtn")?.addEventListener("click", () => {
-      $("generateCodeSection")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
 
     pageContent.querySelectorAll("[data-exam-card]").forEach((card) => {
       card.addEventListener("click", (e) => {
@@ -1401,9 +1504,7 @@
     pageContent.querySelectorAll("[data-choose-card]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const id = btn.getAttribute("data-choose-card");
-        selectCard(id, true);
-        $("generateCodeSection")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        selectCard(btn.getAttribute("data-choose-card"), true);
       });
     });
 
@@ -1425,9 +1526,17 @@
       const { record, remote, error } = await createExamCode(title, chosenSetId || null);
       if (btn) btn.disabled = false;
 
+      const box = $("generatedCodeBox");
+      if (!record) {
+        if (box) {
+          box.classList.remove("hidden");
+          box.textContent = error || "Impossible de générer le code.";
+        }
+        return;
+      }
+
       const resolvedLinkedId = resolveSetIdFromRecord(record) || (chosenSetId && DEFAULT_EXAM_SETS[chosenSetId] ? chosenSetId : null);
       const linkedSet = resolvedLinkedId ? getExamSetById(resolvedLinkedId).title : "Au choix du rookie";
-      const box = $("generatedCodeBox");
       if (box) {
         box.classList.remove("hidden");
         box.innerHTML = `Code généré (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Questionnaire verrouillé : <strong>${escapeHTML(linkedSet)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "· <em>Synchronisé Supabase</em>" : `· <em>Stockage local${error ? ` (${escapeHTML(error)})` : ""}</em>`}`;
@@ -1440,6 +1549,7 @@
 
   async function refreshTable() {
     const { $, escapeHTML } = getCtx();
+    const perms = getExamPerms();
     const rows = await fetchExamCodes();
     lastFetchedRows = rows;
     if ($("examCodesCount")) {
@@ -1501,7 +1611,7 @@
                           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                             <strong style="color:var(--green)">${escapeHTML(computedNote)}</strong>
                             <button class="btn-ghost" type="button" data-view-answers="${escapeHTML(r.code)}" data-sub-index="${idx}">Voir les réponses</button>
-                            <button class="btn-danger" type="button" data-del-sub-code="${escapeHTML(r.code)}" data-sub-index="${idx}">Supprimer</button>
+                            ${perms.canDeleteSubmission ? `<button class="btn-danger" type="button" data-del-sub-code="${escapeHTML(r.code)}" data-sub-index="${idx}">Supprimer</button>` : ""}
                           </div>
                         </div>
                       `;
@@ -1523,7 +1633,7 @@
                   <td style="vertical-align:top">${statusHtml}</td>
                   <td>${resultsHtml}</td>
                   <td style="vertical-align:top;white-space:nowrap">
-                    <button class="btn-danger" type="button" data-del-session="${escapeHTML(r.code)}">Supprimer la session</button>
+                    ${perms.canDeleteSession ? `<button class="btn-danger" type="button" data-del-session="${escapeHTML(r.code)}">Supprimer la session</button>` : `<span style="color:var(--muted);font-size:10px">—</span>`}
                   </td>
                 </tr>
               `;
