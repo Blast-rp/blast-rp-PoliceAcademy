@@ -452,28 +452,42 @@
       return { ok: false, error: "Veuillez saisir un code d'examen." };
     }
 
+    const localList = loadLocalCodes();
+    let rec = localList.find((item) => String(item.code || "").trim().toUpperCase() === cleanCode);
+
+    if (!rec && supabaseClient) {
+      const { data, error } = await supabaseClient
+        .from("pa_exam_codes")
+        .select("*")
+        .ilike("code", cleanCode)
+        .maybeSingle();
+      if (!error && data) {
+        rec = data;
+        saveLocalCodes([data, ...localList.filter((item) => String(item.code).toUpperCase() !== cleanCode)]);
+      }
+    }
+
+    if (rec) {
+      if (new Date(rec.expires_at).getTime() <= Date.now()) {
+        return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
+      }
+      return {
+        ok: true,
+        code: rec.code,
+        exam_title: rec.exam_title,
+        exam_set_id: rec.exam_set_id || null,
+        expires_at: rec.expires_at
+      };
+    }
+
     if (supabaseClient) {
       const { data, error } = await supabaseClient.rpc("verify_exam_code", { p_code: cleanCode });
-      if (!error && data && typeof data === "object") {
+      if (!error && data && typeof data === "object" && data.ok === true) {
         return data;
       }
     }
 
-    const localList = loadLocalCodes();
-    const rec = localList.find((item) => String(item.code).toUpperCase() === cleanCode);
-    if (!rec) {
-      return { ok: false, error: "Code d'examen introuvable." };
-    }
-    if (new Date(rec.expires_at).getTime() <= Date.now()) {
-      return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
-    }
-    return {
-      ok: true,
-      code: rec.code,
-      exam_title: rec.exam_title,
-      exam_set_id: rec.exam_set_id || null,
-      expires_at: rec.expires_at
-    };
+    return { ok: false, error: "Code d'examen introuvable." };
   }
 
   async function submitExamForRookie(code, candidateName, examSet, answersObj, options = {}) {
@@ -525,22 +539,20 @@
         p_answers: enrichedAnswers,
         p_score: score
       });
-      if (!error && data && typeof data === "object") {
-        if (data.ok) {
-          const localList = loadLocalCodes().map((item) => {
-            if (String(item.code).toUpperCase() !== cleanCode) return item;
-            const prevSubs = normalizeSubmissions(item);
-            return {
-              ...item,
-              submissions: [...prevSubs, entry],
-              candidate_name: candidateName,
-              answers: enrichedAnswers,
-              score,
-              submitted_at: submittedAt
-            };
-          });
-          saveLocalCodes(localList);
-        }
+      if (!error && data && typeof data === "object" && data.ok === true) {
+        const localList = loadLocalCodes().map((item) => {
+          if (String(item.code).toUpperCase() !== cleanCode) return item;
+          const prevSubs = normalizeSubmissions(item);
+          return {
+            ...item,
+            submissions: [...prevSubs, entry],
+            candidate_name: candidateName,
+            answers: enrichedAnswers,
+            score,
+            submitted_at: submittedAt
+          };
+        });
+        saveLocalCodes(localList);
         return { ...data, score };
       }
     }
