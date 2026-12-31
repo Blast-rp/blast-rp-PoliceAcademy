@@ -142,14 +142,6 @@
     return `<span class="status-pill">En formation</span>`;
   }
 
-  function renderPartPill(letter, partObj) {
-    const { escapeHTML } = getCtx();
-    const dateTxt = partObj.etat === "a_faire" ? "" : ` · ${formatDateFR(partObj.date)}`;
-    return `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:4px;border:1px solid;font-size:9px;${stateStyle(partObj.etat)}">
-      <strong>${letter}</strong><span>${stateLabel(partObj.etat)}${escapeHTML(dateTxt)}</span>
-    </span>`;
-  }
-
   function renderFormationsCompact(formations) {
     const { escapeHTML } = getCtx();
     const f = normalizeFormations(formations);
