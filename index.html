@@ -152,7 +152,7 @@ h1.page-title{margin-top:7px;font-size:28px;letter-spacing:-.4px}
     <div class="rookie-box">
       <label for="rookieCodeInput">Accès Rookie par code d'examen (valide 1h)</label>
       <form class="rookie-row" id="rookieCodeForm">
-        <input id="rookieCodeInput" type="text" placeholder="Ex. PA-A1B2C3" autocomplete="off">
+        <input id="rookieCodeInput" type="text" placeholder="Ex. PA-A1B2C3 ou PP-A1B2C3" autocomplete="off">
         <button class="btn-primary" type="submit">Entrer</button>
       </form>
       <div id="rookieCodeError" style="color:var(--red);font-size:12px;margin-top:6px"></div>
@@ -566,16 +566,18 @@ $("rookieCodeForm")?.addEventListener("submit",async(e)=>{
   const codeVal=$("rookieCodeInput")?.value||"";
   const errEl=$("rookieCodeError");
   if(errEl)errEl.textContent="";
-  if(!window.ExamensModule?.verifyCodeForRookie||!window.ExamensModule?.renderRookieExamScreen){
+  const isPpaPdc=/^PP-/i.test(codeVal.trim());
+  const mod=isPpaPdc?window.PPAPDCModule:window.ExamensModule;
+  if(!mod?.verifyCodeForRookie||!mod?.renderRookieExamScreen){
     if(errEl)errEl.textContent="Le module d'examen n'est pas encore chargé.";
     return;
   }
-  const res=await window.ExamensModule.verifyCodeForRookie(codeVal);
+  const res=await mod.verifyCodeForRookie(codeVal);
   if(!res?.ok){
     if(errEl)errEl.textContent=res?.error||"Code invalide ou expiré.";
     return;
   }
-  await window.ExamensModule.renderRookieExamScreen(res,$("authScreen"));
+  await mod.renderRookieExamScreen(res,$("authScreen"));
 });
 
 supabaseClient.auth.onAuthStateChange((_event,session)=>{
