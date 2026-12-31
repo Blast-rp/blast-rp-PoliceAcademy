@@ -27,11 +27,12 @@
     },
     {
       title: "Suivi des élèves",
-      subtitle: "Fiches stagiaires, épreuves théoriques/pratiques, dates et commentaires",
+      subtitle: "Fiches stagiaires, épreuves théoriques/pratiques, dates, archivage et commentaires",
       items: [
         { key: "can_add_eleve", label: "Ajouter un élève" },
         { key: "can_edit_eleve_tp", label: "Modifier Théorique & Pratique" },
         { key: "can_edit_eleve_dates", label: "Modifier dates de réussite / échec" },
+        { key: "can_archive_eleve", label: "Archiver / ressortir un élève" },
         { key: "can_add_eleve_comment", label: "Ajouter un commentaire" },
         { key: "can_delete_eleve_comment", label: "Supprimer un commentaire" },
         { key: "can_delete_eleve_fiche", label: "Supprimer la fiche" }
