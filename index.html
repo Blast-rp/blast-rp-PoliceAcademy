@@ -237,6 +237,23 @@ const pageFolderMap={
   permissions:"admin"
 };
 
+const STORAGE_PAGE_KEY="mdt_pa_current_page";
+
+function getSavedPage(){
+  try{
+    const saved=sessionStorage.getItem(STORAGE_PAGE_KEY);
+    return saved||"dashboard";
+  }catch(_){
+    return "dashboard";
+  }
+}
+
+function savePage(page){
+  try{
+    sessionStorage.setItem(STORAGE_PAGE_KEY,page);
+  }catch(_){}
+}
+
 let currentMember=null;
 let currentPermissions=null;
 let effectifMembers=[];
@@ -244,7 +261,7 @@ let elevesList=[];
 let editingEleveId=null;
 let authBusy=false;
 let oauthStarted=false;
-let currentPage="dashboard";
+let currentPage=getSavedPage();
 
 const $=id=>document.getElementById(id);
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
@@ -282,6 +299,8 @@ async function logoutDiscord(){
   oauthStarted=false;
   const {error}=await supabaseClient.auth.signOut();
   currentMember=null;currentPermissions=null;effectifMembers=[];elevesList=[];
+  currentPage="dashboard";
+  savePage("dashboard");
   if(error){
     showAuthScreen("La déconnexion a rencontré une erreur : "+error.message,true);
   }else{
@@ -301,12 +320,15 @@ async function getDiscordId(session){
   return id?String(id):null;
 }
 
-async function checkMember(session){
+async function checkMember(session,silent=false){
   if(authBusy)return;
   authBusy=true;
   try{
-    if(!session){showAuthScreen("Aucune session active. Connexion Discord en cours…");return false;}
-    setAuthMessage("Vérification de vos autorisations…");
+    if(!session){
+      if(!silent)showAuthScreen("Aucune session active. Connexion Discord en cours…");
+      return false;
+    }
+    if(!silent)setAuthMessage("Vérification de vos autorisations…");
     const discordId=await getDiscordId(session);
     if(!discordId)throw new Error("Impossible de récupérer votre identifiant Discord. Vérifiez les informations du fournisseur Discord dans Supabase.");
     const {data:member,error:memberError}=await supabaseClient.from("pa_members")
@@ -320,8 +342,21 @@ async function checkMember(session){
     if(permissionError)throw new Error("Erreur de lecture des permissions : "+permissionError.message);
     if(!permissions)throw new Error("Permissions introuvables pour le groupe "+group+".");
     if(!permissions.can_view_academy){showDenied();return false;}
-    currentMember=member;currentPermissions=permissions;
-    openTerminal();
+
+    const isAlreadyActive = !!currentMember && currentMember.discord_id===member.discord_id && !$("app").classList.contains("hidden");
+    currentMember=member;
+    currentPermissions=permissions;
+
+    if(!isAlreadyActive){
+      openTerminal(getSavedPage());
+    }else{
+      $("profileName").textContent=currentMember.display_name;
+      $("profileGrade").textContent=currentMember.grade;
+      $("profileInitial").textContent=(currentMember.display_name||"PA").trim().slice(0,2).toUpperCase();
+      const canEditPerms=!!currentPermissions.can_edit_permissions;
+      $("adminFolder").classList.toggle("hidden",!canEditPerms);
+      $("permissionsNav").classList.toggle("hidden",!canEditPerms);
+    }
     return true;
   }catch(error){
     console.error("MDT AUTH ERROR",error);
@@ -340,7 +375,7 @@ async function initializeAuth(){
   showAuthAction("Se connecter avec Discord",loginDiscord);
 }
 
-function openTerminal(){
+function openTerminal(targetPage){
   $("authScreen").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("profileName").textContent=currentMember.display_name;
@@ -349,7 +384,9 @@ function openTerminal(){
   const canEditPerms=!!currentPermissions.can_edit_permissions;
   $("adminFolder").classList.toggle("hidden",!canEditPerms);
   $("permissionsNav").classList.toggle("hidden",!canEditPerms);
-  renderPage("dashboard");
+  let pageToOpen=targetPage||currentPage||"dashboard";
+  if(pageToOpen==="permissions"&&!canEditPerms)pageToOpen="dashboard";
+  setPage(pageToOpen);
 }
 
 function openFolderForPage(page){
@@ -369,6 +406,7 @@ function setPage(page){
   }
   document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
   currentPage=page;
+  savePage(page);
   $("sidebar").classList.remove("open");
 }
 
@@ -430,7 +468,7 @@ function renderPage(page){
         ${permissionRow("Gérer les formations",p.can_manage_courses)}
       </div></div></section>
     </div>
-    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Le suivi des élèves est chargé depuis le dossier <code>Suivi/</code>.</div></div></section>`;
+    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Le suivi des élèves est chargé depuis <code>suivi-eleves.js</code>.</div></div></section>`;
   loadDashboardCounts();
 }
 
@@ -507,15 +545,18 @@ $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open
 supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT"){
     currentMember=null;currentPermissions=null;
+    currentPage="dashboard";
+    savePage("dashboard");
     oauthStarted=false;
     showAuthScreen("Session terminée. Connectez-vous avec Discord pour ouvrir le terminal.");
     showAuthAction("Se connecter avec Discord",loginDiscord);
   }
   if(event==="SIGNED_IN"&&session){
-    setTimeout(()=>checkMember(session),0);
+    if(currentMember&&!$("app").classList.contains("hidden"))return;
+    setTimeout(()=>checkMember(session,true),0);
   }
   if(event==="TOKEN_REFRESHED"&&session){
-    // Supabase renouvelle automatiquement le jeton : la session reste active.
+    // Session renouvelée en arrière-plan : on garde la page active.
   }
 });
 
