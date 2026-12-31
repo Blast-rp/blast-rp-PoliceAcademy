@@ -161,6 +161,17 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  function makeUuid() {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      const v = c === "x" ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  }
+
   function loadExamSets() {
     const base = {};
     Object.keys(DEFAULT_EXAM_SETS).forEach((key) => {
@@ -323,7 +334,7 @@
     const setObj = selectedSetId && examSets[selectedSetId] ? getExamSetById(selectedSetId) : null;
 
     const record = {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
+      id: makeUuid(),
       code,
       exam_title: (examTitle || (setObj ? `Examen ${setObj.title}` : "Session Examens Rookie")).trim(),
       exam_set_id: setObj ? setObj.id : null,
@@ -350,18 +361,20 @@
         .maybeSingle();
 
       if (error) {
-        console.error("[Examens] Échec INSERT pa_exam_codes :", error.message, error);
+        console.error("[Examens] Échec INSERT pa_exam_codes :", error.message, error.details, error.hint, error);
         return { record, remote: false, error: error.message };
       }
 
       if (data) {
-        console.info("[Examens] Code inséré dans pa_exam_codes :", data.code);
-        const merged = [data, ...localList.filter((r) => r.code !== data.code)];
+        const mergedRow = {
+          ...record,
+          ...data,
+          exam_set_id: data.exam_set_id || record.exam_set_id || null
+        };
+        const merged = [mergedRow, ...localList.filter((r) => r.code !== mergedRow.code)];
         saveLocalCodes(merged);
-        return { record: data, remote: true };
+        return { record: mergedRow, remote: true };
       }
-    } else {
-      console.warn("[Examens] supabaseClient absent : code enregistré en local uniquement.");
     }
 
     return { record, remote: false };
@@ -387,8 +400,19 @@
       return localList;
     }
 
+    const localByCode = new Map();
+    localList.forEach((row) => localByCode.set(String(row.code).toUpperCase(), row));
+
     const byCode = new Map();
-    data.forEach((row) => byCode.set(String(row.code).toUpperCase(), row));
+    data.forEach((row) => {
+      const key = String(row.code).toUpperCase();
+      const localMatch = localByCode.get(key);
+      byCode.set(key, {
+        ...localMatch,
+        ...row,
+        exam_set_id: row.exam_set_id || localMatch?.exam_set_id || null
+      });
+    });
     localList.forEach((row) => {
       const key = String(row.code).toUpperCase();
       if (!byCode.has(key)) byCode.set(key, row);
@@ -479,7 +503,7 @@
     const localList = loadLocalCodes();
     let rec = localList.find((item) => String(item.code || "").trim().toUpperCase() === cleanCode);
 
-    if (!rec && supabaseClient) {
+    if (supabaseClient) {
       const { data, error } = await supabaseClient
         .from("pa_exam_codes")
         .select("*")
@@ -489,8 +513,12 @@
       if (error) {
         console.warn("[Examens] Erreur SELECT vérification pa_exam_codes :", error.message, error);
       } else if (data) {
-        rec = data;
-        saveLocalCodes([data, ...localList.filter((item) => String(item.code).toUpperCase() !== cleanCode)]);
+        rec = {
+          ...rec,
+          ...data,
+          exam_set_id: data.exam_set_id || rec?.exam_set_id || null
+        };
+        saveLocalCodes([rec, ...localList.filter((item) => String(item.code).toUpperCase() !== cleanCode)]);
       }
     }
 
@@ -498,11 +526,12 @@
       if (new Date(rec.expires_at).getTime() <= Date.now()) {
         return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
       }
+      const resolvedSetId = rec.exam_set_id && examSets[rec.exam_set_id] ? rec.exam_set_id : null;
       return {
         ok: true,
         code: rec.code,
         exam_title: rec.exam_title,
-        exam_set_id: rec.exam_set_id || null,
+        exam_set_id: resolvedSetId,
         expires_at: rec.expires_at
       };
     }
@@ -512,11 +541,14 @@
       if (error) {
         console.warn("[Examens] Erreur RPC verify_exam_code :", error.message, error);
       } else if (data && typeof data === "object" && data.ok === true) {
-        return data;
+        const rpcSetId = data.exam_set_id && examSets[data.exam_set_id] ? data.exam_set_id : null;
+        return {
+          ...data,
+          exam_set_id: rpcSetId
+        };
       }
     }
 
-    console.warn("[Examens] Code introuvable :", cleanCode);
     return { ok: false, error: "Code d'examen introuvable." };
   }
 
@@ -541,7 +573,7 @@
     if (options.directMemberSession) {
       const localList = loadLocalCodes();
       const directRecord = {
-        id: "direct_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        id: makeUuid(),
         code: "DIRECT-PA",
         exam_title: `Examen ${examSet.title}`,
         exam_set_id: examSet.id,
@@ -592,7 +624,6 @@
     const localList = loadLocalCodes();
     const idx = localList.findIndex((item) => String(item.code).toUpperCase() === cleanCode);
     if (idx === -1) {
-      console.warn("[Examens] Soumission impossible : code absent en local :", cleanCode);
       return { ok: false, error: "Code introuvable." };
     }
     if (new Date(localList[idx].expires_at).getTime() <= Date.now()) {
@@ -948,7 +979,8 @@
 
   function renderRookieExamScreen(sessionInfo, containerEl, preselectedSetId = null) {
     const { escapeHTML } = getCtx();
-    const lockedSetId = preselectedSetId || sessionInfo.exam_set_id || null;
+    const rawLockedId = preselectedSetId || sessionInfo.exam_set_id || null;
+    const lockedSetId = rawLockedId && examSets[rawLockedId] ? rawLockedId : null;
     const setList = getExamSetList();
 
     if (!lockedSetId) {
@@ -1038,15 +1070,15 @@
 
           <div id="rookieExamError" style="color:var(--red);font-size:12px;margin-bottom:12px"></div>
           <div class="form-actions" style="justify-content:space-between">
-            ${sessionInfo.exam_set_id ? `<span></span>` : `<button class="btn-ghost" type="button" id="rookieBackToCardsBtn">← Changer de carte</button>`}
+            <button class="btn-ghost" type="button" id="rookieQuitExamBtn">← Quitter</button>
             <button class="btn-primary" type="submit" id="rookieSubmitBtn">Soumettre l'examen</button>
           </div>
         </form>
       </div>
     `;
 
-    containerEl.querySelector("#rookieBackToCardsBtn")?.addEventListener("click", () => {
-      renderRookieExamScreen({ ...sessionInfo, exam_set_id: null }, containerEl, null);
+    containerEl.querySelector("#rookieQuitExamBtn")?.addEventListener("click", () => {
+      window.location.reload();
     });
 
     containerEl.querySelector("#rookieExamForm")?.addEventListener("submit", async (e) => {
@@ -1104,7 +1136,7 @@
         <div>
           <div class="eyebrow">Formation &amp; évaluations · Police Academy</div>
           <h1 class="page-title">Examens &amp; Questionnaires</h1>
-          <p class="page-desc">Sélectionnez la carte du questionnaire concerné pour générer un code rookie (1h), ou cliquez sur "Ouvrir Carte" pour modifier questions et bonnes réponses.</p>
+          <p class="page-desc">Sélectionnez la carte du questionnaire concerné pour générer un code rookie (1h) verrouillé sur cette carte, ou cliquez sur "Ouvrir Carte" pour modifier questions et bonnes réponses.</p>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span class="date-chip" id="selectedCardBanner">Questionnaire sélectionné : <strong>${escapeHTML(initialSet.title)}</strong> (${initialSet.questions.length} questions)</span>
