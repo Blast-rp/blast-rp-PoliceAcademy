@@ -1543,7 +1543,7 @@ window.ExamensModule = (function () {
     await refreshTable();
   }
 
-  async function renderRookieExamScreen(codeInfo, container) {
+async function renderRookieExamScreen(codeInfo, container) {
     const { escapeHTML } = window.MDTApp || {};
     const esc = escapeHTML || ((v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
     const targetContainer = container || document.getElementById("authScreen");
