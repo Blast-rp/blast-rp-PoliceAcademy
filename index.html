@@ -481,6 +481,13 @@ h1.page-title{margin-top:6px;font-size:29px;font-weight:800;letter-spacing:-.5px
   </main>
 </div>
 
+<script src="effectif.js?v=2"></script>
+<script src="formations.js?v=2"></script>
+<script src="suivi-eleves.js?v=2"></script>
+<script src="examens.js?v=2"></script>
+<script src="ppapdc.js?v=2"></script>
+<script src="recrutement.js?v=2"></script>
+<script src="permissions.js?v=2"></script>
 <script>
 const SUPABASE_URL="https://wdbjrmfwhpgnfogfppek.supabase.co";
 const SUPABASE_KEY="sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
@@ -752,7 +759,38 @@ window.MDTApp = {
   canManageEleves
 };
 
-function renderPage(page){
+function getModuleByPage(page){
+  const map={
+    effectif:window.EffectifModule,
+    formations:window.FormationModule||window.FormationsModule,
+    eleves:window.SuiviElevesModule,
+    examens:window.ExamensModule,
+    ppapdc:window.PPAPDCModule,
+    recrutement:window.RecrutementModule,
+    permissions:window.PermissionsModule||window.PermissionModule
+  };
+  return map[page];
+}
+
+function waitForPageModule(page,timeoutMs=1500){
+  const current=getModuleByPage(page);
+  if(current?.render)return Promise.resolve(current);
+  return new Promise(resolve=>{
+    const start=Date.now();
+    const timer=setInterval(()=>{
+      const mod=getModuleByPage(page);
+      if(mod?.render){
+        clearInterval(timer);
+        resolve(mod);
+      }else if(Date.now()-start>=timeoutMs){
+        clearInterval(timer);
+        resolve(null);
+      }
+    },30);
+  });
+}
+
+async function renderPage(page){
   const titles={
     dashboard:"Tableau de bord",
     effectif:"Effectif P.A.",
@@ -766,17 +804,19 @@ function renderPage(page){
   $("crumb").textContent=titles[page]||"Tableau de bord";
 
   const modules={
-    effectif:{mod:window.EffectifModule,file:"effectif.js",label:"Effectif"},
-    formations:{mod:window.FormationModule,file:"formation.js",label:"Formations"},
-    eleves:{mod:window.SuiviElevesModule,file:"suivi-eleves.js",label:"Suivi des élèves"},
-    examens:{mod:window.ExamensModule,file:"examens.js",label:"Examens"},
-    ppapdc:{mod:window.PPAPDCModule,file:"ppapdc.js",label:"PPA / PDC"},
-    recrutement:{mod:window.RecrutementModule,file:"recrutement.js",label:"Recrutement"},
-    permissions:{mod:window.PermissionsModule,file:"permission.js",label:"Permissions"}
+    effectif:{file:"effectif.js",label:"Effectif"},
+    formations:{file:"formations.js",label:"Formations"},
+    eleves:{file:"suivi-eleves.js",label:"Suivi des élèves"},
+    examens:{file:"examens.js",label:"Examens"},
+    ppapdc:{file:"ppapdc.js",label:"PPA / PDC"},
+    recrutement:{file:"recrutement.js",label:"Recrutement"},
+    permissions:{file:"permissions.js",label:"Permissions"}
   };
 
   if(modules[page]){
-    const {mod,file,label}=modules[page];
+    const {file,label}=modules[page];
+    const mod=await waitForPageModule(page);
+    if(currentPage!==page&&page!==getSavedPage())return;
     if(mod?.render){
       mod.render();
     }else{
@@ -916,7 +956,7 @@ function renderPage(page){
       </div>
       <div class="panel-body">
         <div class="notice">
-          Session initialisée sur le terminal Police Academy. Modules actifs : <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code>, <code>ppapdc.js</code>, <code>recrutement.js</code> et <code>permission.js</code>.
+          Session initialisée sur le terminal Police Academy. Modules actifs : <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code>, <code>ppapdc.js</code>, <code>recrutement.js</code> et <code>permissions.js</code>.
         </div>
       </div>
     </section>`;
@@ -998,12 +1038,5 @@ initializeAuth().catch(err=>{
   showFatal(err.message||"Erreur d'initialisation.");
 });
 </script>
-<script src="effectif.js?v=2"></script>
-<script src="formation.js?v=2"></script>
-<script src="suivi-eleves.js?v=2"></script>
-<script src="examens.js?v=2"></script>
-<script src="ppapdc.js?v=2"></script>
-<script src="recrutement.js?v=2"></script>
-<script src="permissions.js?v=2"></script>
 </body>
 </html>
