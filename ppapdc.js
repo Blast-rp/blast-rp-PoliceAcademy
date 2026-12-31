@@ -883,7 +883,7 @@ window.PPAPDCModule = (function () {
                 <input id="cardCategoryInput" type="text" required value="${escapeHTML(baseSet.category)}" ${perms.canEditQuestion ? "" : "disabled"}>
               </div>
               <div class="field" style="grid-column:1 / -1">
-                <label for="cardDocUrlInput">Lien Google Doc (GOC)</label>
+                <label for="cardDocUrlInput">Lien Google Doc (GDOC)</label>
                 <input id="cardDocUrlInput" type="url" value="${escapeHTML(baseSet.docUrl || "")}" placeholder="https://docs.google.com/document/d/..." ${perms.canEditQuestion ? "" : "disabled"}>
               </div>
             </div>
@@ -1272,7 +1272,7 @@ window.PPAPDCModule = (function () {
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
                     <span class="grade-tag">${escapeHTML(s.category)}</span>
                     <div style="display:flex;gap:6px;align-items:center">
-                      <span class="status-pill ${hasDoc ? "ok" : ""}">${hasDoc ? "GOC lié" : "Sans GOC"}</span>
+                      <span class="status-pill ${hasDoc ? "ok" : ""}">${hasDoc ? "GDOC lié" : "Sans GDOC"}</span>
                       <span class="status-pill ok ${isSel ? "" : "hidden"}" data-card-selected-badge>Sélectionnée</span>
                     </div>
                   </div>
@@ -1286,7 +1286,7 @@ window.PPAPDCModule = (function () {
                   <div style="font-size:12px;color:var(--accent-bright);margin-bottom:16px">${s.questions.length} question(s) à choix multiples</div>
                   <div style="display:flex;gap:10px;flex-wrap:wrap">
                     <button type="button" class="btn-primary" data-choose-ppapdc-card="${escapeHTML(s.id)}">${isSel ? "✓ Carte sélectionnée" : "Sélectionner"}</button>
-                    ${hasDoc ? `<a class="btn-ghost" href="${escapeHTML(s.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le GOC ↗</a>` : ""}
+                    ${hasDoc ? `<a class="btn-ghost" href="${escapeHTML(s.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le GDOC ↗</a>` : ""}
                     ${perms.canOpenCard ? `<button type="button" class="btn-ghost" data-open-ppapdc-card="${escapeHTML(s.id)}">Ouvrir / Modifier</button>` : ""}
                   </div>
                 </div>
