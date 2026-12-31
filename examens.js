@@ -231,16 +231,18 @@
     return `${good} / ${questions.length}`;
   }
 
-  async function createExamCode(examTitle) {
+  async function createExamCode(examTitle, selectedSetId = null) {
     const { supabaseClient, currentMember } = getCtx();
     const code = generateRandomCode();
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
+    const setObj = selectedSetId ? getExamSetById(selectedSetId) : null;
 
     const record = {
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
       code,
-      exam_title: (examTitle || "Session Examens Rookie").trim(),
+      exam_title: (examTitle || (setObj ? `Examen ${setObj.title}` : "Session Examens Rookie")).trim(),
+      exam_set_id: setObj ? setObj.id : null,
       created_by_discord_id: String(currentMember?.discord_id || ""),
       created_by_name: String(currentMember?.display_name || "Membre P.A."),
       created_at: now.toISOString(),
@@ -328,13 +330,13 @@
       ok: true,
       code: rec.code,
       exam_title: rec.exam_title,
+      exam_set_id: rec.exam_set_id || null,
       expires_at: rec.expires_at
     };
   }
 
-  async function submitExamForRookie(code, candidateName, examSet, answersObj) {
+  async function submitExamForRookie(code, candidateName, examSet, answersObj, options = {}) {
     const { supabaseClient } = getCtx();
-    const cleanCode = String(code || "").trim().toUpperCase();
     const score = computeScore(examSet, answersObj);
     const submittedAt = new Date().toISOString();
     const enrichedAnswers = {
@@ -350,6 +352,30 @@
       answers: enrichedAnswers,
       submitted_at: submittedAt
     };
+
+    if (options.directMemberSession) {
+      const localList = loadLocalCodes();
+      const directRecord = {
+        id: "direct_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        code: "DIRECT-PA",
+        exam_title: `Examen ${examSet.title}`,
+        exam_set_id: examSet.id,
+        created_by_discord_id: String(getCtx().currentMember?.discord_id || ""),
+        created_by_name: String(getCtx().currentMember?.display_name || "Membre P.A."),
+        created_at: submittedAt,
+        expires_at: submittedAt,
+        submissions: [entry],
+        submitted_at: submittedAt,
+        candidate_name: candidateName,
+        answers: enrichedAnswers,
+        score
+      };
+      localList.unshift(directRecord);
+      saveLocalCodes(localList);
+      return { ok: true, score };
+    }
+
+    const cleanCode = String(code || "").trim().toUpperCase();
 
     if (supabaseClient) {
       const { data, error } = await supabaseClient.rpc("submit_exam_attempt", {
@@ -374,7 +400,7 @@
           });
           saveLocalCodes(localList);
         }
-        return data;
+        return { ...data, score };
       }
     }
 
@@ -395,13 +421,93 @@
       submitted_at: submittedAt
     };
     saveLocalCodes(localList);
-    return { ok: true };
+    return { ok: true, score };
+  }
+
+  function launchMemberExam(setId) {
+    const { escapeHTML, pageContent, crumb, currentMember } = getCtx();
+    const examSet = getExamSetById(setId);
+    if (crumb) crumb.textContent = `Examens / ${examSet.title}`;
+
+    pageContent.innerHTML = `
+      <div class="page-heading">
+        <div>
+          <button class="btn-ghost" type="button" id="backToExamCardsBtn" style="margin-bottom:10px">← Retour aux cartes d'examen</button>
+          <div class="eyebrow">SESSION DIRECTE · ${escapeHTML(examSet.category)}</div>
+          <h1 class="page-title">Examen : ${escapeHTML(examSet.title)}</h1>
+          <p class="page-desc">${escapeHTML(examSet.summary)}</p>
+        </div>
+        <div class="date-chip">${examSet.questions.length} QUESTIONS</div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Questionnaire ${escapeHTML(examSet.title)}</h2>
+          <span>PASSATION EN DIRECT</span>
+        </div>
+        <div class="panel-body">
+          <form id="directMemberExamForm">
+            <div class="field" style="margin-bottom:16px">
+              <label for="directCandidateName">Nom du candidat / stagiaire évalué *</label>
+              <input id="directCandidateName" type="text" required value="${escapeHTML(currentMember?.display_name || "")}" placeholder="Ex. J. Miller">
+            </div>
+
+            <div style="display:grid;gap:14px;margin-bottom:18px">
+              ${examSet.questions.map((q, qIdx) => `
+                <div style="padding:14px;border:1px solid var(--line);border-radius:9px;background:#0b1420">
+                  <div style="font-size:12px;font-weight:700;color:#edf3fa;margin-bottom:10px">${qIdx + 1}. ${escapeHTML(q.question)}</div>
+                  <div style="display:grid;gap:8px">
+                    ${q.options.map((opt, oIdx) => `
+                      <label style="display:flex;align-items:center;gap:9px;font-size:12px;color:#dbe5f1;cursor:pointer">
+                        <input type="radio" name="${escapeHTML(q.id)}" value="${oIdx}" ${oIdx === 0 ? "required" : ""}>
+                        <span>${escapeHTML(opt)}</span>
+                      </label>
+                    `).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            <div id="directExamResultBox" class="hidden" style="margin-bottom:14px;padding:12px 14px;border:1px solid #28644f;border-radius:8px;background:#102b25;color:#7ce0b5;font-size:12px"></div>
+            <div class="form-actions">
+              <button class="btn-ghost" type="button" id="cancelDirectExamBtn">Annuler</button>
+              <button class="btn-primary" type="submit" id="submitDirectExamBtn">Valider et enregistrer le score</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    `;
+
+    pageContent.querySelector("#backToExamCardsBtn")?.addEventListener("click", render);
+    pageContent.querySelector("#cancelDirectExamBtn")?.addEventListener("click", render);
+
+    pageContent.querySelector("#directMemberExamForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const candidateName = (pageContent.querySelector("#directCandidateName")?.value || "").trim();
+      if (!candidateName) return;
+
+      const answersObj = {};
+      examSet.questions.forEach((q) => {
+        const checked = pageContent.querySelector(`input[name="${q.id}"]:checked`);
+        answersObj[q.id] = checked ? Number(checked.value) : null;
+      });
+
+      const res = await submitExamForRookie(null, candidateName, examSet, answersObj, { directMemberSession: true });
+      if (res?.ok) {
+        const box = pageContent.querySelector("#directExamResultBox");
+        if (box) {
+          box.classList.remove("hidden");
+          box.innerHTML = `Examen <strong>${escapeHTML(examSet.title)}</strong> validé pour <strong>${escapeHTML(candidateName)}</strong> — Score : <strong>${escapeHTML(res.score)}</strong>.`;
+        }
+      }
+    });
   }
 
   function renderRookieExamScreen(sessionInfo, containerEl, preselectedSetId = null) {
     const { escapeHTML } = getCtx();
+    const lockedSetId = preselectedSetId || sessionInfo.exam_set_id || null;
 
-    if (!preselectedSetId) {
+    if (!lockedSetId) {
       containerEl.innerHTML = `
         <div class="auth-card" style="width:min(760px,100%);text-align:left">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px">
@@ -427,7 +533,7 @@
                   </div>
                 </div>
                 <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end">
-                  <button class="btn-primary" type="button" data-select-set="${escapeHTML(set.id)}">Commencer ${escapeHTML(set.title)} →</button>
+                  <button class="btn-primary" type="button" data-select-set="${escapeHTML(set.id)}">Lancer ${escapeHTML(set.title)} →</button>
                 </div>
               </div>
             `).join("")}
@@ -452,7 +558,7 @@
       return;
     }
 
-    const examSet = getExamSetById(preselectedSetId);
+    const examSet = getExamSetById(lockedSetId);
 
     containerEl.innerHTML = `
       <div class="auth-card" style="width:min(680px,100%);text-align:left">
@@ -496,7 +602,7 @@
     `;
 
     containerEl.querySelector("#rookieBackToCardsBtn")?.addEventListener("click", () => {
-      renderRookieExamScreen(sessionInfo, containerEl, null);
+      renderRookieExamScreen({ ...sessionInfo, exam_set_id: null }, containerEl, null);
     });
 
     containerEl.querySelector("#rookieExamForm")?.addEventListener("submit", async (e) => {
@@ -550,25 +656,31 @@
     pageContent.innerHTML = `
       <div class="page-heading">
         <div>
-          <div class="eyebrow">Formation &amp; évaluations · Rookie</div>
-          <h1 class="page-title">Examens &amp; Codes d'accès (1h)</h1>
-          <p class="page-desc">Cartes de questionnaires disponibles : I.S.T.C, Procédure, Intervention et Radio &amp; Communication.</p>
+          <div class="eyebrow">Formation &amp; évaluations · Police Academy</div>
+          <h1 class="page-title">Examens &amp; Questionnaires</h1>
+          <p class="page-desc">Lancez directement l'examen de votre choix ou générez un code rookie valide 1 heure.</p>
         </div>
-        <div class="date-chip">VALIDITÉ CODE : 1 HEURE</div>
+        <div class="date-chip">4 CARTES DISPONIBLES · CODE 1H</div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:18px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px">
         ${EXAM_SET_LIST.map((set) => `
-          <div class="panel">
-            <div class="panel-head">
-              <span class="grade-tag">${escapeHTML(set.category)}</span>
-              <span>${set.questions.length} Q.</span>
+          <article class="panel" style="display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+              <div class="panel-head">
+                <span class="grade-tag">${escapeHTML(set.category)}</span>
+                <span>${set.questions.length} QUESTIONS</span>
+              </div>
+              <div class="panel-body">
+                <h2 style="font-size:15px;text-transform:none;letter-spacing:0;color:#edf3fa;margin-bottom:6px">${escapeHTML(set.title)}</h2>
+                <p style="font-size:12px;color:var(--muted);line-height:1.5">${escapeHTML(set.summary)}</p>
+              </div>
             </div>
-            <div class="panel-body">
-              <div style="font-size:14px;font-weight:750;color:#edf3fa;margin-bottom:6px">${escapeHTML(set.title)}</div>
-              <div style="font-size:11px;color:var(--muted);line-height:1.5">${escapeHTML(set.summary)}</div>
+            <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <button class="btn-ghost" type="button" data-gen-for-set="${escapeHTML(set.id)}">Code 1h</button>
+              <button class="btn-primary" type="button" data-launch-set="${escapeHTML(set.id)}">Lancer l'examen →</button>
             </div>
-          </div>
+          </article>
         `).join("")}
       </div>
 
@@ -579,7 +691,14 @@
         </div>
         <div class="panel-body">
           <form id="generateExamCodeForm" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
-            <div class="field" style="flex:1;min-width:240px;margin-bottom:0">
+            <div class="field" style="flex:1;min-width:200px;margin-bottom:0">
+              <label for="examSetSelect">Questionnaire associé (optionnel)</label>
+              <select id="examSetSelect">
+                <option value="">Au choix du rookie (4 cartes)</option>
+                ${EXAM_SET_LIST.map((s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.title)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field" style="flex:1;min-width:220px;margin-bottom:0">
               <label for="examTitleInput">Intitulé de la session</label>
               <input id="examTitleInput" type="text" value="Examen Rookie P.A." required>
             </div>
@@ -598,12 +717,33 @@
       </section>
     `;
 
+    pageContent.querySelectorAll("[data-launch-set]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        launchMemberExam(btn.getAttribute("data-launch-set"));
+      });
+    });
+
+    pageContent.querySelectorAll("[data-gen-for-set]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const setId = btn.getAttribute("data-gen-for-set");
+        const setObj = getExamSetById(setId);
+        const { record, remote } = await createExamCode(`Examen ${setObj.title}`, setId);
+        const box = $("generatedCodeBox");
+        if (box) {
+          box.classList.remove("hidden");
+          box.innerHTML = `Code <strong>${escapeHTML(setObj.title)}</strong> (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "" : "· <em>Stockage local</em>"}`;
+        }
+        await refreshTable();
+      });
+    });
+
     $("generateExamCodeForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = $("examTitleInput")?.value || "Examen Rookie P.A.";
+      const chosenSetId = $("examSetSelect")?.value || null;
       const btn = $("genCodeBtn");
       if (btn) btn.disabled = true;
-      const { record, remote } = await createExamCode(title);
+      const { record, remote } = await createExamCode(title, chosenSetId);
       if (btn) btn.disabled = false;
 
       const box = $("generatedCodeBox");
@@ -694,6 +834,7 @@
 
   window.ExamensModule = {
     render,
+    launchMemberExam,
     verifyCodeForRookie,
     renderRookieExamScreen
   };
