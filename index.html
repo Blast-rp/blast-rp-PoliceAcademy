@@ -270,6 +270,14 @@ function showAuthScreen(message,isError=false){$("app").classList.add("hidden");
 function showDenied(){currentMember=null;currentPermissions=null;showAuthScreen("ACCÈS REFUSÉ — Ce compte Discord n'est pas enregistré parmi les membres autorisés de la Police Academy.",true);showAuthAction("Se déconnecter / changer de compte",logoutDiscord);}
 function showFatal(message){showAuthScreen(message,true);showAuthAction("Réessayer",initializeAuth);}
 
+function syncAdminNavVisibility(){
+  const canViewEffectif = !!currentPermissions?.can_view_effectif;
+  $("effectifNav")?.classList.toggle("hidden", !canViewEffectif);
+  const canEditPerms = !!currentPermissions?.can_edit_permissions;
+  $("permissionsNav")?.classList.toggle("hidden", !canEditPerms);
+  $("adminFolder")?.classList.toggle("hidden", !canViewEffectif && !canEditPerms);
+}
+
 async function loginDiscord(){
   if(oauthStarted)return;
   oauthStarted=true;
@@ -352,9 +360,7 @@ async function checkMember(session,silent=false){
       $("profileName").textContent=currentMember.display_name;
       $("profileGrade").textContent=currentMember.grade;
       $("profileInitial").textContent=(currentMember.display_name||"PA").trim().slice(0,2).toUpperCase();
-      const canEditPerms=!!currentPermissions.can_edit_permissions;
-      $("adminFolder").classList.toggle("hidden",!canEditPerms);
-      $("permissionsNav").classList.toggle("hidden",!canEditPerms);
+      syncAdminNavVisibility();
     }
     return true;
   }catch(error){
@@ -380,11 +386,10 @@ function openTerminal(targetPage){
   $("profileName").textContent=currentMember.display_name;
   $("profileGrade").textContent=currentMember.grade;
   $("profileInitial").textContent=(currentMember.display_name||"PA").trim().slice(0,2).toUpperCase();
-  const canEditPerms=!!currentPermissions.can_edit_permissions;
-  $("adminFolder").classList.toggle("hidden",!canEditPerms);
-  $("permissionsNav").classList.toggle("hidden",!canEditPerms);
+  syncAdminNavVisibility();
   let pageToOpen=targetPage||currentPage||"dashboard";
-  if(pageToOpen==="permissions"&&!canEditPerms)pageToOpen="dashboard";
+  if(pageToOpen==="permissions"&&!currentPermissions?.can_edit_permissions)pageToOpen="dashboard";
+  if(pageToOpen==="effectif"&&!currentPermissions?.can_view_effectif)pageToOpen="dashboard";
   setPage(pageToOpen);
 }
 
@@ -397,6 +402,7 @@ function openFolderForPage(page){
 
 function setPage(page){
   if(page==="permissions"&&!currentPermissions?.can_edit_permissions)return;
+  if(page==="effectif"&&!currentPermissions?.can_view_effectif)return;
   openFolderForPage(page);
   if(page==="formations"){
     renderComingSoon(page);
@@ -424,9 +430,7 @@ window.MDTApp = {
   get currentPermissions(){ return currentPermissions; },
   setCurrentPermissions(val){
     currentPermissions = val;
-    const canEditPerms = !!currentPermissions?.can_edit_permissions;
-    $("adminFolder")?.classList.toggle("hidden", !canEditPerms);
-    $("permissionsNav")?.classList.toggle("hidden", !canEditPerms);
+    syncAdminNavVisibility();
   },
   get pageContent(){ return $("pageContent"); },
   get crumb(){ return $("crumb"); },
@@ -478,14 +482,14 @@ function renderPage(page){
     </div>
     <div class="dashboard-grid">
       <section class="panel"><div class="panel-head"><h2>Accès rapides</h2><span>MODULES DISPONIBLES</span></div><div class="panel-body"><div class="quick-grid">
-        <button class="quick-link" onclick="setPage('effectif')"><span class="quick-icon">♙</span><span><strong>Effectif P.A.</strong><small>Consulter les membres</small></span><span class="arrow">›</span></button>
+        ${p.can_view_effectif?'<button class="quick-link" onclick="setPage(\'effectif\')"><span class="quick-icon">♙</span><span><strong>Effectif P.A.</strong><small>Consulter les membres</small></span><span class="arrow">›</span></button>':""}
         <button class="quick-link" onclick="setPage('eleves')"><span class="quick-icon">◎</span><span><strong>Suivi des élèves</strong><small>Progression &amp; évaluations</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Module en préparation</small></span><span class="arrow">›</span></button>
         ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\'permissions\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
       </div></div></section>
       <section class="panel"><div class="panel-head"><h2>Votre habilitation</h2><span>ACCÈS</span></div><div class="panel-body"><div class="info-list">
         ${permissionRow("Consulter l'académie",p.can_view_academy)}
-        ${permissionRow("Gérer les membres",p.can_manage_members)}
+        ${permissionRow("Voir l'effectif",p.can_view_effectif)}
         ${permissionRow("Modifier les permissions",p.can_edit_permissions)}
         ${permissionRow("Gérer les formations",p.can_manage_courses)}
       </div></div></section>
