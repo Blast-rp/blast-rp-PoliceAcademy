@@ -11,7 +11,7 @@
   }
 
   async function render() {
-    const { $, escapeHTML, canManageEleves, pageContent, crumb } = getCtx();
+    const { $, canManageEleves, pageContent, crumb } = getCtx();
     if (crumb) crumb.textContent = "Suivi des élèves";
     const allowManage = typeof canManageEleves === "function" ? canManageEleves() : false;
 
@@ -71,8 +71,8 @@
   }
 
   function openForm(eleve) {
-    const { $, currentMember } = getCtx();
-    getCtx().setEditingEleveId?.(eleve?.id || null);
+    const { $, currentMember, setEditingEleveId } = getCtx();
+    setEditingEleveId?.(eleve?.id || null);
     $("eleveFormPanel").classList.remove("hidden");
     $("eleveFormTitle").textContent = eleve?.id ? "Modifier la fiche élève" : "Nouvel élève";
     $("eleveNom").value = eleve?.nom || "";
@@ -86,8 +86,8 @@
   }
 
   function closeForm() {
-    const { $ } = getCtx();
-    getCtx().setEditingEleveId?.(null);
+    const { $, setEditingEleveId } = getCtx();
+    setEditingEleveId?.(null);
     $("eleveFormPanel")?.classList.add("hidden");
     $("eleveForm")?.reset();
   }
