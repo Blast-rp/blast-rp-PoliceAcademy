@@ -5,6 +5,7 @@ window.PPAPDCModule = (function () {
       title: "PPA",
       category: "Évaluation",
       summary: "Évaluation dédiée au module PPA : règles, mise en situation et conformité.",
+      docUrl: "",
       questions: [
         {
           id: "ppa_q1",
@@ -46,6 +47,7 @@ window.PPAPDCModule = (function () {
       title: "PDC",
       category: "Évaluation",
       summary: "Évaluation dédiée au module PDC : vigilance, maîtrise et exécution sur le terrain.",
+      docUrl: "",
       questions: [
         {
           id: "pdc_q1",
@@ -89,6 +91,20 @@ window.PPAPDCModule = (function () {
 
   function cloneSet(obj) {
     return JSON.parse(JSON.stringify(obj));
+  }
+
+  function sanitizeUrl(raw) {
+    const val = String(raw || "").trim();
+    if (!val) return "";
+    try {
+      const parsed = new URL(val);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.toString();
+      }
+      return "";
+    } catch (_) {
+      return "";
+    }
   }
 
   function makeUuid() {
@@ -142,6 +158,7 @@ window.PPAPDCModule = (function () {
       title: String(customSet?.title || fallbackSet.title).trim() || fallbackSet.title,
       category: String(customSet?.category || fallbackSet.category).trim() || fallbackSet.category,
       summary: String(customSet?.summary ?? fallbackSet.summary),
+      docUrl: sanitizeUrl(customSet?.docUrl ?? customSet?.doc_url ?? customSet?.goc_url ?? fallbackSet?.docUrl ?? ""),
       questions: Array.isArray(customSet?.questions) && customSet.questions.length
         ? customSet.questions.map((q, qIdx) => {
             const opts = Array.isArray(q?.options) && q.options.length >= 2
@@ -841,9 +858,10 @@ window.PPAPDCModule = (function () {
           <button class="btn-ghost" type="button" id="backFromPpaPdcEditorBtn" style="margin-bottom:10px">← Retour aux cartes PPA / PDC</button>
           <div class="eyebrow">ÉDITION DE CARTE · ${escapeHTML(baseSet.id.toUpperCase())}</div>
           <h1 class="page-title">Ouvrir Carte : ${escapeHTML(baseSet.title)}</h1>
-          <p class="page-desc">Les modifications sont enregistrées dans la base de données pour tout le monde.</p>
+          <p class="page-desc">Les modifications (et le lien Google Doc) sont enregistrées dans la base de données pour tout le monde.</p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          ${baseSet.docUrl ? `<a class="btn-primary" href="${escapeHTML(baseSet.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le Google Doc ↗</a>` : ""}
           <button class="btn-ghost" type="button" id="resetPpaPdcDefaultBtn">Réinitialiser par défaut</button>
         </div>
       </div>
@@ -851,7 +869,7 @@ window.PPAPDCModule = (function () {
       <form id="ppapdcEditorForm">
         <section class="panel" style="margin-bottom:18px">
           <div class="panel-head">
-            <h2>Paramètres de la carte</h2>
+            <h2>Paramètres &amp; Google Doc de la carte</h2>
             <span>${questions.length} QUESTION(S)</span>
           </div>
           <div class="panel-body">
@@ -863,6 +881,10 @@ window.PPAPDCModule = (function () {
               <div class="field">
                 <label for="cardCategoryInput">Catégorie *</label>
                 <input id="cardCategoryInput" type="text" required value="${escapeHTML(baseSet.category)}" ${perms.canEditQuestion ? "" : "disabled"}>
+              </div>
+              <div class="field" style="grid-column:1 / -1">
+                <label for="cardDocUrlInput">Lien Google Doc (GOC)</label>
+                <input id="cardDocUrlInput" type="url" value="${escapeHTML(baseSet.docUrl || "")}" placeholder="https://docs.google.com/document/d/..." ${perms.canEditQuestion ? "" : "disabled"}>
               </div>
             </div>
             <div class="field">
@@ -1015,6 +1037,9 @@ window.PPAPDCModule = (function () {
       const newCategory = perms.canEditQuestion
         ? ((pageContent.querySelector("#cardCategoryInput")?.value || "").trim() || baseSet.category)
         : baseSet.category;
+      const newDocUrl = perms.canEditQuestion
+        ? sanitizeUrl(pageContent.querySelector("#cardDocUrlInput")?.value || "")
+        : (baseSet.docUrl || "");
       const newSummary = perms.canEditQuestion
         ? ((pageContent.querySelector("#cardSummaryInput")?.value || "").trim())
         : baseSet.summary;
@@ -1042,6 +1067,7 @@ window.PPAPDCModule = (function () {
         title: newTitle,
         category: newCategory,
         summary: newSummary,
+        docUrl: newDocUrl,
         questions: draftQuestions
       });
 
@@ -1226,7 +1252,7 @@ window.PPAPDCModule = (function () {
         <div>
           <div class="eyebrow">Police Academy · Habilitations</div>
           <h1 class="page-title">PPA / PDC</h1>
-          <p class="page-desc">Gestion des questionnaires PPA et PDC, génération de codes temporaires (1h) et suivi des copies.</p>
+          <p class="page-desc">Gestion des questionnaires PPA et PDC, liens Google Doc, génération de codes temporaires (1h) et suivi des copies.</p>
         </div>
         <button type="button" class="btn-ghost" id="refreshPpaPdcBtn">Actualiser</button>
       </div>
@@ -1240,17 +1266,27 @@ window.PPAPDCModule = (function () {
           <div class="module-grid">
             ${sets.map((s) => {
               const isSel = s.id === selectedCardSetId;
+              const hasDoc = Boolean(s.docUrl);
               return `
                 <div data-ppapdc-card="${escapeHTML(s.id)}" style="padding:20px;border:1px solid ${isSel ? "var(--blue)" : "var(--line)"};border-radius:var(--radius-md);background:var(--bg);${isSel ? "box-shadow:0 0 0 1px var(--blue)" : ""}">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
                     <span class="grade-tag">${escapeHTML(s.category)}</span>
-                    <span class="status-pill ok ${isSel ? "" : "hidden"}" data-card-selected-badge>Sélectionnée</span>
+                    <div style="display:flex;gap:6px;align-items:center">
+                      <span class="status-pill ${hasDoc ? "ok" : ""}">${hasDoc ? "GOC lié" : "Sans GOC"}</span>
+                      <span class="status-pill ok ${isSel ? "" : "hidden"}" data-card-selected-badge>Sélectionnée</span>
+                    </div>
                   </div>
                   <h3 style="font-size:18px;font-weight:800;color:#fff;margin-bottom:6px">${escapeHTML(s.title)}</h3>
-                  <p style="font-size:13px;color:var(--muted);margin-bottom:14px">${escapeHTML(s.summary)}</p>
+                  <p style="font-size:13px;color:var(--muted);margin-bottom:10px">${escapeHTML(s.summary)}</p>
+                  ${hasDoc ? `
+                    <div style="padding:8px 10px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:12px">
+                      Google Doc : ${escapeHTML(s.docUrl)}
+                    </div>
+                  ` : ""}
                   <div style="font-size:12px;color:var(--accent-bright);margin-bottom:16px">${s.questions.length} question(s) à choix multiples</div>
                   <div style="display:flex;gap:10px;flex-wrap:wrap">
                     <button type="button" class="btn-primary" data-choose-ppapdc-card="${escapeHTML(s.id)}">${isSel ? "✓ Carte sélectionnée" : "Sélectionner"}</button>
+                    ${hasDoc ? `<a class="btn-ghost" href="${escapeHTML(s.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le GOC ↗</a>` : ""}
                     ${perms.canOpenCard ? `<button type="button" class="btn-ghost" data-open-ppapdc-card="${escapeHTML(s.id)}">Ouvrir / Modifier</button>` : ""}
                   </div>
                 </div>
