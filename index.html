@@ -6,661 +6,176 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b1422">
 <title>Police Academy | LSPD</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root {
-    --navy:#0b1422;
-    --navy2:#101e31;
-    --blue:#193653;
-    --gold:#c9a96e;
-    --gold-light:#e4ce9f;
-    --white:#f5f7fa;
-    --muted:#aab6c5;
-    --line:rgba(255,255,255,.12);
-}
-
-* {box-sizing:border-box;margin:0;padding:0}
-html {scroll-behavior:smooth}
-
-body {
-    font-family:"Segoe UI",Arial,sans-serif;
-    background:var(--navy);
-    color:var(--white);
-    line-height:1.6;
-}
-
-a {color:inherit;text-decoration:none}
-button {font-family:inherit;cursor:pointer}
-
-.topline {
-    height:4px;
-    background:linear-gradient(90deg,var(--gold),#f0dfb8,var(--gold));
-}
-
-header {
-    position:sticky;
-    top:0;
-    z-index:20;
-    background:rgba(11,20,34,.96);
-    backdrop-filter:blur(14px);
-    border-bottom:1px solid var(--line);
-}
-
-.nav {
-    max-width:1180px;
-    margin:auto;
-    padding:17px 26px;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:20px;
-}
-
-.brand {
-    display:flex;
-    align-items:center;
-    gap:13px;
-}
-
-.brand-mark {
-    width:43px;
-    height:43px;
-    display:grid;
-    place-items:center;
-    border:1px solid var(--gold);
-    color:var(--gold);
-    font-size:17px;
-    font-weight:800;
-    clip-path:polygon(50% 0,91% 13%,86% 76%,50% 100%,14% 76%,9% 13%);
-}
-
-.brand strong {
-    display:block;
-    font-size:13px;
-    letter-spacing:2px;
-}
-
-.brand span {
-    display:block;
-    color:var(--muted);
-    font-size:9px;
-    letter-spacing:1.5px;
-}
-
-nav {
-    display:flex;
-    align-items:center;
-    gap:25px;
-}
-
-nav a {
-    color:#d7dee8;
-    font-size:11px;
-    font-weight:650;
-    letter-spacing:1px;
-    text-transform:uppercase;
-}
-
-nav a:hover {color:var(--gold-light)}
-
-.nav-cta {
-    border:1px solid var(--gold);
-    padding:10px 15px;
-    color:var(--gold-light);
-    font-size:11px;
-    font-weight:700;
-    letter-spacing:1px;
-}
-
-.menu-btn {
-    display:none;
-    background:none;
-    color:white;
-    border:1px solid var(--line);
-    padding:8px 11px;
-    font-size:20px;
-}
-
-/* HERO */
-
-.hero {
-    min-height:610px;
-    position:relative;
-    display:flex;
-    align-items:center;
-    overflow:hidden;
-    background:
-    linear-gradient(90deg,rgba(7,14,25,.97),rgba(7,14,25,.72)),
-    linear-gradient(0deg,rgba(7,14,25,.8),transparent),
-    url("https://images.unsplash.com/photo-1453873531674-2151bcd01707?auto=format&fit=crop&w=2000&q=85") center/cover;
-}
-
-.hero-inner {
-    width:100%;
-    max-width:1180px;
-    margin:auto;
-    padding:90px 26px 110px;
-}
-
-.eyebrow {
-    color:var(--gold-light);
-    font-size:11px;
-    font-weight:750;
-    letter-spacing:3px;
-    text-transform:uppercase;
-}
-
-.eyebrow:before {
-    content:"";
-    display:inline-block;
-    width:34px;
-    height:1px;
-    background:var(--gold);
-    vertical-align:middle;
-    margin-right:13px;
-}
-
-h1 {
-    max-width:720px;
-    margin:23px 0 20px;
-    font-size:clamp(42px,6vw,76px);
-    line-height:1.04;
-    letter-spacing:-2px;
-    text-transform:uppercase;
-}
-
-h1 em {
-    color:var(--gold-light);
-    font-style:normal;
-}
-
-.hero p {
-    max-width:570px;
-    color:#c1cad6;
-    font-size:16px;
-}
-
-.actions {
-    display:flex;
-    flex-wrap:wrap;
-    gap:13px;
-    margin-top:34px;
-}
-
-.btn {
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    min-height:48px;
-    padding:0 22px;
-    font-size:11px;
-    font-weight:750;
-    letter-spacing:1px;
-    text-transform:uppercase;
-    transition:.2s;
-}
-
-.btn-primary {
-    color:#101827;
-    background:var(--gold);
-    border:1px solid var(--gold);
-}
-
-.btn-primary:hover {
-    background:var(--gold-light);
-    transform:translateY(-2px);
-}
-
-.btn-outline {
-    color:white;
-    border:1px solid rgba(255,255,255,.35);
-}
-
-.btn-outline:hover {
-    border-color:var(--gold);
-    color:var(--gold-light);
-}
-
-.hero-foot {
-    position:absolute;
-    bottom:0;
-    left:0;
-    right:0;
-    border-top:1px solid rgba(255,255,255,.13);
-    background:rgba(8,16,28,.48);
-}
-
-.hero-foot-inner {
-    max-width:1180px;
-    margin:auto;
-    padding:17px 26px;
-    display:flex;
-    justify-content:space-between;
-    gap:20px;
-    color:#c2cbd6;
-    font-size:10px;
-    letter-spacing:1.5px;
-    text-transform:uppercase;
-}
-
-.hero-foot b {color:var(--gold-light)}
-
-/* SECTIONS */
-
-.section {
-    max-width:1180px;
-    margin:auto;
-    padding:90px 26px;
-}
-
-.section-head {
-    max-width:650px;
-    margin-bottom:42px;
-}
-
-.section-head h2 {
-    margin-top:13px;
-    font-size:clamp(29px,4vw,43px);
-    line-height:1.15;
-    text-transform:uppercase;
-}
-
-.section-head p {
-    margin-top:14px;
-    color:var(--muted);
-    font-size:14px;
-}
-
-.about-grid {
-    display:grid;
-    grid-template-columns:1.05fr .95fr;
-    gap:65px;
-    align-items:center;
-}
-
-.about-copy p {
-    color:#b7c1ce;
-    font-size:15px;
-    margin-bottom:17px;
-}
-
-.signature {
-    margin-top:28px;
-    padding-left:17px;
-    border-left:2px solid var(--gold);
-    color:var(--gold-light);
-    font-size:11px;
-    letter-spacing:1.5px;
-    text-transform:uppercase;
-}
-
-.feature-panel {
-    padding:30px;
-    border:1px solid var(--line);
-    background:linear-gradient(145deg,#14243a,#0d192a);
-}
-
-.feature {
-    display:flex;
-    gap:17px;
-    padding:19px 0;
-    border-bottom:1px solid var(--line);
-}
-
-.feature:last-child {
-    border-bottom:0;
-    padding-bottom:0;
-}
-
-.feature:first-child {padding-top:0}
-
-.feature-icon {
-    flex:0 0 39px;
-    height:39px;
-    display:grid;
-    place-items:center;
-    border:1px solid rgba(201,169,110,.45);
-    color:var(--gold-light);
-    font-size:15px;
-}
-
-.feature h3 {
-    font-size:13px;
-    letter-spacing:.8px;
-    text-transform:uppercase;
-}
-
-.feature p {
-    color:var(--muted);
-    font-size:12px;
-    margin-top:4px;
-}
-
-/* FORMATIONS */
-
-.program {
-    background:#0e1a2a;
-    border-top:1px solid var(--line);
-    border-bottom:1px solid var(--line);
-}
-
-.cards {
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
-    gap:17px;
-}
-
-.card {
-    min-height:205px;
-    padding:27px 25px;
-    background:#111f32;
-    border:1px solid var(--line);
-}
-
-.card .number {
-    color:var(--gold);
-    font-size:11px;
-    letter-spacing:2px;
-}
-
-.card h3 {
-    margin:18px 0 9px;
-    font-size:16px;
-    text-transform:uppercase;
-}
-
-.card p {
-    color:var(--muted);
-    font-size:12px;
-}
-
-/* RECRUTEMENT */
-
-.recruit {
-    text-align:center;
-    padding:85px 26px;
-    background:linear-gradient(110deg,#142a42,#0b1727);
-}
-
-.recruit .eyebrow:before {display:none}
-
-.recruit h2 {
-    max-width:700px;
-    margin:14px auto;
-    font-size:clamp(30px,4vw,45px);
-    line-height:1.12;
-    text-transform:uppercase;
-}
-
-.recruit p {
-    max-width:570px;
-    margin:auto;
-    color:var(--muted);
-    font-size:14px;
-}
-
-.recruit .btn {margin-top:27px}
-
-/* CONNEXION */
-
-.login-section {
-    padding:75px 26px;
-    background:#101e31;
-    border-top:1px solid var(--line);
-}
-
-.login-container {
-    max-width:700px;
-    margin:auto;
-    text-align:center;
-}
-
-.login-container h2 {
-    font-size:30px;
-    text-transform:uppercase;
-    margin:12px 0;
-}
-
-.login-container > p {
-    color:var(--muted);
-    font-size:14px;
-}
-
-.auth-box {
-    margin-top:28px;
-    padding:30px;
-    border:1px solid var(--line);
-    background:#0b1422;
-}
-
-.discord-button {
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    gap:12px;
-    padding:14px 24px;
-    border:0;
-    border-radius:4px;
-    background:#5865F2;
-    color:white;
-    font-size:13px;
-    font-weight:750;
-    transition:.2s;
-}
-
-.discord-button:hover {
-    background:#4752c4;
-    transform:translateY(-2px);
-}
-
-.discord-button svg {
-    width:21px;
-    height:21px;
-    fill:white;
-}
-
-.auth-status {
-    color:var(--muted);
-    font-size:13px;
-    margin-top:15px;
-}
-
-.user-info {
-    display:flex;
-    flex-direction:column;
-    gap:7px;
-}
-
-.user-name {
-    font-size:22px;
-    font-weight:700;
-}
-
-.user-grade {
-    color:var(--gold-light);
-    font-size:12px;
-    letter-spacing:1px;
-    text-transform:uppercase;
-}
-
-.status-badge {
-    display:inline-block;
-    margin:12px auto;
-    padding:5px 12px;
-    border:1px solid #26976a;
-    color:#69d5a5;
-    font-size:10px;
-    letter-spacing:1px;
-}
-
-.logout-button {
-    background:transparent;
-    border:1px solid #a34e4e;
-    color:#e7a3a3;
-    padding:10px 18px;
-    margin-top:16px;
-    font-size:11px;
-    text-transform:uppercase;
-}
-
-.private-area {
-    margin-top:25px;
-    padding-top:24px;
-    border-top:1px solid var(--line);
-    text-align:left;
-}
-
-.private-area h3 {
-    font-size:17px;
-    text-transform:uppercase;
-}
-
-.private-area p {
-    color:var(--muted);
-    font-size:13px;
-    margin-top:7px;
-}
-
-.permission-list {
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:10px;
-    margin-top:18px;
-}
-
-.permission-item {
-    padding:13px;
-    border:1px solid var(--line);
-    background:#101e31;
-    font-size:12px;
-    color:#dce4ed;
-}
-
-.permission-item span {
-    display:block;
-    color:var(--gold-light);
-    font-size:10px;
-    margin-top:4px;
-}
-
-/* FOOTER */
-
-footer {background:#080f1a}
-
-.footer-inner {
-    max-width:1180px;
-    margin:auto;
-    padding:28px 26px;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:20px;
-}
-
-.footer-brand {
-    font-size:11px;
-    font-weight:700;
-    letter-spacing:1.4px;
-    text-transform:uppercase;
-}
-
-.footer-brand span {
-    display:block;
-    color:#7f8b9b;
-    font-size:9px;
-    margin-top:4px;
-}
-
-.copyright {
-    color:#748194;
-    font-size:10px;
-    text-align:right;
-}
-
-@media(max-width:780px) {
-    nav {
-        display:none;
-        position:absolute;
-        top:77px;
-        left:0;
-        right:0;
-        padding:20px 26px;
-        background:#0b1422;
-        border-bottom:1px solid var(--line);
-        flex-direction:column;
-        align-items:flex-start;
-    }
-
-    nav.open {display:flex}
-    .menu-btn {display:block}
-    .nav-cta {display:none}
-    .hero {min-height:590px}
-    .hero-foot-inner {flex-direction:column;gap:7px}
-    .about-grid {grid-template-columns:1fr;gap:35px}
-    .cards {grid-template-columns:1fr}
-    .section {padding-top:70px;padding-bottom:70px}
-    .footer-inner {align-items:flex-start;flex-direction:column}
-    .copyright {text-align:left}
-    .permission-list {grid-template-columns:1fr}
+ --navy:#0b1422;
+ --navy2:#101e31;
+ --gold:#c9a96e;
+ --gold-light:#e4ce9f;
+ --white:#f5f7fa;
+ --muted:#aab6c5;
+ --line:rgba(255,255,255,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",Arial,sans-serif;background:var(--navy);color:var(--white);line-height:1.6}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.topline{height:4px;background:linear-gradient(90deg,var(--gold),#f0dfb8,var(--gold))}
+header{position:sticky;top:0;z-index:20;background:rgba(11,20,34,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav{max-width:1180px;margin:auto;padding:17px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-mark{width:43px;height:43px;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold);font-size:17px;font-weight:800;clip-path:polygon(50% 0,91% 13%,86% 76%,50% 100%,14% 76%,9% 13%)}
+.brand strong{display:block;font-size:13px;letter-spacing:2px}
+.brand span{display:block;color:var(--muted);font-size:9px;letter-spacing:1.5px}
+nav{display:flex;align-items:center;gap:25px}
+nav a{color:#d7dee8;font-size:11px;font-weight:650;letter-spacing:1px;text-transform:uppercase}
+nav a:hover{color:var(--gold-light)}
+.nav-cta{border:1px solid var(--gold);padding:10px 15px;color:var(--gold-light);font-size:11px;font-weight:700;letter-spacing:1px}
+.menu-btn{display:none;background:none;color:white;border:1px solid var(--line);padding:8px 11px;font-size:20px}
+
+.hero{min-height:610px;position:relative;display:flex;align-items:center;overflow:hidden;background:linear-gradient(90deg,rgba(7,14,25,.97),rgba(7,14,25,.72)),url("https://images.unsplash.com/photo-1453873531674-2151bcd01707?auto=format&fit=crop&w=2000&q=85") center/cover}
+.hero-inner{width:100%;max-width:1180px;margin:auto;padding:90px 26px 110px}
+.eyebrow{color:var(--gold-light);font-size:11px;font-weight:750;letter-spacing:3px;text-transform:uppercase}
+.eyebrow:before{content:"";display:inline-block;width:34px;height:1px;background:var(--gold);vertical-align:middle;margin-right:13px}
+h1{max-width:720px;margin:23px 0 20px;font-size:clamp(42px,6vw,76px);line-height:1.04;letter-spacing:-2px;text-transform:uppercase}
+h1 em{color:var(--gold-light);font-style:normal}
+.hero p{max-width:570px;color:#c1cad6;font-size:16px}
+.actions{display:flex;flex-wrap:wrap;gap:13px;margin-top:34px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:45px;padding:0 20px;font-size:11px;font-weight:750;letter-spacing:1px;text-transform:uppercase;transition:.2s}
+.btn-primary{color:#101827;background:var(--gold);border:1px solid var(--gold)}
+.btn-primary:hover{background:var(--gold-light);transform:translateY(-2px)}
+.btn-outline{color:white;border:1px solid rgba(255,255,255,.35)}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold-light)}
+.hero-foot{position:absolute;bottom:0;left:0;right:0;border-top:1px solid rgba(255,255,255,.13);background:rgba(8,16,28,.48)}
+.hero-foot-inner{max-width:1180px;margin:auto;padding:17px 26px;display:flex;justify-content:space-between;gap:20px;color:#c2cbd6;font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+.hero-foot b{color:var(--gold-light)}
+
+.section{max-width:1180px;margin:auto;padding:90px 26px}
+.section-head{max-width:650px;margin-bottom:42px}
+.section-head h2{margin-top:13px;font-size:clamp(29px,4vw,43px);line-height:1.15;text-transform:uppercase}
+.section-head p{margin-top:14px;color:var(--muted);font-size:14px}
+.about-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:65px;align-items:center}
+.about-copy p{color:#b7c1ce;font-size:15px;margin-bottom:17px}
+.signature{margin-top:28px;padding-left:17px;border-left:2px solid var(--gold);color:var(--gold-light);font-size:11px;letter-spacing:1.5px;text-transform:uppercase}
+.feature-panel{padding:30px;border:1px solid var(--line);background:linear-gradient(145deg,#14243a,#0d192a)}
+.feature{display:flex;gap:17px;padding:19px 0;border-bottom:1px solid var(--line)}
+.feature:last-child{border-bottom:0;padding-bottom:0}
+.feature:first-child{padding-top:0}
+.feature-icon{flex:0 0 39px;height:39px;display:grid;place-items:center;border:1px solid rgba(201,169,110,.45);color:var(--gold-light);font-size:15px}
+.feature h3{font-size:13px;letter-spacing:.8px;text-transform:uppercase}
+.feature p{color:var(--muted);font-size:12px;margin-top:4px}
+
+.program{background:#0e1a2a;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.card{min-height:205px;padding:27px 25px;background:#111f32;border:1px solid var(--line)}
+.card .number{color:var(--gold);font-size:11px;letter-spacing:2px}
+.card h3{margin:18px 0 9px;font-size:16px;text-transform:uppercase}
+.card p{color:var(--muted);font-size:12px}
+
+.recruit{text-align:center;padding:85px 26px;background:linear-gradient(110deg,#142a42,#0b1727)}
+.recruit .eyebrow:before{display:none}
+.recruit h2{max-width:700px;margin:14px auto;font-size:clamp(30px,4vw,45px);line-height:1.12;text-transform:uppercase}
+.recruit p{max-width:570px;margin:auto;color:var(--muted);font-size:14px}
+.recruit .btn{margin-top:27px}
+
+.login-section{padding:75px 26px;background:#101e31;border-top:1px solid var(--line)}
+.login-container{max-width:850px;margin:auto;text-align:center}
+.login-container h2{font-size:30px;text-transform:uppercase;margin:12px 0}
+.login-container>p{color:var(--muted);font-size:14px}
+.auth-box{margin-top:28px;padding:30px;border:1px solid var(--line);background:#0b1422}
+.discord-button{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:14px 24px;border:0;border-radius:4px;background:#5865F2;color:white;font-size:13px;font-weight:750;transition:.2s}
+.discord-button:hover{background:#4752c4;transform:translateY(-2px)}
+.auth-status{color:var(--muted);font-size:13px;margin-top:15px}
+.user-info{display:flex;flex-direction:column;gap:7px}
+.user-name{font-size:22px;font-weight:700}
+.user-grade{color:var(--gold-light);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.status-badge{display:inline-block;margin:12px auto;padding:5px 12px;border:1px solid #26976a;color:#69d5a5;font-size:10px;letter-spacing:1px}
+.logout-button{background:transparent;border:1px solid #a34e4e;color:#e7a3a3;padding:10px 18px;margin-top:16px;font-size:11px;text-transform:uppercase}
+.private-area{margin-top:25px;padding-top:24px;border-top:1px solid var(--line);text-align:left}
+.private-area h3{font-size:17px;text-transform:uppercase}
+.private-area p{color:var(--muted);font-size:13px;margin-top:7px}
+.permission-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.permission-item{padding:13px;border:1px solid var(--line);background:#101e31;font-size:12px;color:#dce4ed}
+.permission-item span{display:block;color:var(--gold-light);font-size:10px;margin-top:4px}
+
+/* EFFECTIF */
+
+.effectif-panel{margin-top:25px;padding:23px;background:#101e31;border:1px solid rgba(201,169,110,.35)}
+.effectif-header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.effectif-header h3{color:var(--gold-light);font-size:16px;letter-spacing:1px}
+.effectif-count{color:var(--gold-light);font-size:12px}
+.effectif-controls{display:flex;gap:10px;margin:20px 0;flex-wrap:wrap}
+.effectif-controls input,.effectif-controls select{flex:1;min-width:160px;padding:12px;background:#0b1422;border:1px solid var(--line);color:white;outline:none}
+.effectif-controls input:focus,.effectif-controls select:focus{border-color:var(--gold)}
+.effectif-list{display:grid;gap:9px}
+.effectif-member{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px;background:#14243a;border:1px solid var(--line)}
+.effectif-member strong{font-size:13px}
+.effectif-grade{color:var(--gold-light);font-size:11px;text-align:right}
+.effectif-empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+.effectif-close{background:transparent;border:1px solid var(--line);color:#cbd5e1;padding:7px 12px;font-size:10px}
+.effectif-close:hover{border-color:var(--gold);color:var(--gold-light)}
+
+footer{background:#080f1a}
+.footer-inner{max-width:1180px;margin:auto;padding:28px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.footer-brand{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
+.footer-brand span{display:block;color:#7f8b9b;font-size:9px;margin-top:4px}
+.copyright{color:#748194;font-size:10px;text-align:right}
+
+@media(max-width:780px){
+nav{display:none;position:absolute;top:77px;left:0;right:0;padding:20px 26px;background:#0b1422;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start}
+nav.open{display:flex}
+.menu-btn{display:block}
+.nav-cta{display:none}
+.hero{min-height:590px}
+.hero-foot-inner{flex-direction:column;gap:7px}
+.about-grid{grid-template-columns:1fr;gap:35px}
+.cards{grid-template-columns:1fr}
+.section{padding-top:70px;padding-bottom:70px}
+.footer-inner{align-items:flex-start;flex-direction:column}
+.copyright{text-align:left}
+.permission-list{grid-template-columns:1fr}
 }
 </style>
 </head>
 
 <body>
-
 <div class="topline"></div>
 
 <header>
 <div class="nav">
-
 <a class="brand" href="#accueil">
-    <div class="brand-mark">PD</div>
-    <div>
-        <strong>POLICE ACADEMY</strong>
-        <span>LOS SANTOS POLICE DEPARTMENT</span>
-    </div>
+<div class="brand-mark">PD</div>
+<div>
+<strong>POLICE ACADEMY</strong>
+<span>LOS SANTOS POLICE DEPARTMENT</span>
+</div>
 </a>
-
 <nav id="navigation">
-    <a href="#accueil">Accueil</a>
-    <a href="#academie">L'académie</a>
-    <a href="#formation">Formations</a>
-    <a href="#recrutement">Recrutement</a>
-    <a href="#connexion">Espace membre</a>
+<a href="#accueil">Accueil</a>
+<a href="#academie">L'académie</a>
+<a href="#formation">Formations</a>
+<a href="#recrutement">Recrutement</a>
+<a href="#connexion">Espace membre</a>
 </nav>
-
 <a class="nav-cta" href="#connexion">Espace membre</a>
-
 <button class="menu-btn" id="menuBtn">☰</button>
-
 </div>
 </header>
 
 <main>
-
 <section class="hero" id="accueil">
 <div class="hero-inner">
-
 <div class="eyebrow">Los Santos Police Department</div>
-
 <h1>Former les agents.<br><em>Servir la ville.</em></h1>
-
-<p>
-La Police Academy est chargée de former, d'accompagner
-et d'évaluer les futurs officiers du Los Santos Police Department.
-L'exigence, la discipline et le professionnalisme sont
-au cœur de notre engagement.
-</p>
-
+<p>La Police Academy est chargée de former, d'accompagner et d'évaluer les futurs officiers du Los Santos Police Department. L'exigence, la discipline et le professionnalisme sont au cœur de notre engagement.</p>
 <div class="actions">
 <a class="btn btn-primary" href="#recrutement">Intégrer l'académie →</a>
 <a class="btn btn-outline" href="#academie">Découvrir la P.A.</a>
 </div>
-
 </div>
-
 <div class="hero-foot">
 <div class="hero-foot-inner">
 <span><b>Discipline</b> · Engagement · Intégrité</span>
@@ -670,657 +185,353 @@ au cœur de notre engagement.
 </section>
 
 <section class="section" id="academie">
-
 <div class="about-grid">
-
 <div class="about-copy">
-
 <div class="eyebrow">Notre mission</div>
-
-<div class="section-head">
-<h2>L'excellence au service de Los Santos.</h2>
-</div>
-
-<p>
-La Police Academy accompagne chaque candidat tout au long
-de son parcours, de son intégration au sein du département
-jusqu'à sa prise de fonction sur le terrain.
-</p>
-
-<p>
-Nos formateurs transmettent les connaissances, les procédures
-et les réflexes indispensables à l'exercice du métier de policier.
-Chaque étape est évaluée afin de garantir un niveau de compétence
-et de sérieux adapté aux responsabilités de la fonction.
-</p>
-
+<div class="section-head"><h2>L'excellence au service de Los Santos.</h2></div>
+<p>La Police Academy accompagne chaque candidat tout au long de son parcours, de son intégration au sein du département jusqu'à sa prise de fonction sur le terrain.</p>
+<p>Nos formateurs transmettent les connaissances, les procédures et les réflexes indispensables à l'exercice du métier de policier. Chaque étape est évaluée afin de garantir un niveau de compétence et de sérieux adapté aux responsabilités de la fonction.</p>
 <div class="signature">Respect · Honneur · Devoir</div>
-
 </div>
-
 <div class="feature-panel">
-
-<div class="feature">
-<div class="feature-icon">01</div>
-<div>
-<h3>Un encadrement rigoureux</h3>
-<p>Un accompagnement structuré par des formateurs expérimentés.</p>
-</div>
-</div>
-
-<div class="feature">
-<div class="feature-icon">02</div>
-<div>
-<h3>Une formation complète</h3>
-<p>Théorie, procédures, communication et mises en situation.</p>
-</div>
-</div>
-
-<div class="feature">
-<div class="feature-icon">03</div>
-<div>
-<h3>Une évaluation continue</h3>
-<p>Un suivi de progression à chaque étape du parcours académique.</p>
-</div>
-</div>
-
+<div class="feature"><div class="feature-icon">01</div><div><h3>Un encadrement rigoureux</h3><p>Un accompagnement structuré par des formateurs expérimentés.</p></div></div>
+<div class="feature"><div class="feature-icon">02</div><div><h3>Une formation complète</h3><p>Théorie, procédures, communication et mises en situation.</p></div></div>
+<div class="feature"><div class="feature-icon">03</div><div><h3>Une évaluation continue</h3><p>Un suivi de progression à chaque étape du parcours académique.</p></div></div>
 </div>
 </div>
 </section>
 
 <section class="program" id="formation">
 <div class="section">
-
 <div class="section-head">
 <div class="eyebrow">Parcours académique</div>
 <h2>Construire les compétences de demain.</h2>
-<p>
-Un programme progressif permettant aux élèves d'acquérir
-les bases indispensables avant d'exercer leurs fonctions sur le terrain.
-</p>
+<p>Un programme progressif permettant aux élèves d'acquérir les bases indispensables avant d'exercer leurs fonctions sur le terrain.</p>
 </div>
-
 <div class="cards">
-
-<article class="card">
-<div class="number">FORMATION / 01</div>
-<h3>Fondamentaux & théorie</h3>
-<p>Connaissance du département, cadre légal, règlement et principes déontologiques.</p>
-</article>
-
-<article class="card">
-<div class="number">FORMATION / 02</div>
-<h3>Procédures & pratique</h3>
-<p>Maîtrise des procédures opérationnelles, des contrôles et des interventions.</p>
-</article>
-
-<article class="card">
-<div class="number">FORMATION / 03</div>
-<h3>Mise en situation</h3>
-<p>Évaluation des acquis, communication radio et prise de décision en situation réelle.</p>
-</article>
-
+<article class="card"><div class="number">FORMATION / 01</div><h3>Fondamentaux & théorie</h3><p>Connaissance du département, cadre légal, règlement et principes déontologiques.</p></article>
+<article class="card"><div class="number">FORMATION / 02</div><h3>Procédures & pratique</h3><p>Maîtrise des procédures opérationnelles, des contrôles et des interventions.</p></article>
+<article class="card"><div class="number">FORMATION / 03</div><h3>Mise en situation</h3><p>Évaluation des acquis, communication radio et prise de décision en situation réelle.</p></article>
 </div>
 </div>
 </section>
 
 <section class="recruit" id="recrutement">
-
 <div class="eyebrow">Votre carrière commence ici</div>
-
 <h2>Prêt à servir et protéger Los Santos ?</h2>
-
-<p>
-Vous souhaitez rejoindre le Los Santos Police Department
-et suivre une formation encadrée ? Préparez votre candidature
-et rapprochez-vous du service de recrutement.
-</p>
-
+<p>Vous souhaitez rejoindre le Los Santos Police Department et suivre une formation encadrée ? Préparez votre candidature et rapprochez-vous du service de recrutement.</p>
 <a class="btn btn-primary" href="#connexion">Accéder à l'espace membre →</a>
-
 </section>
 
 <section class="login-section" id="connexion">
-
 <div class="login-container">
-
 <div class="eyebrow">Accès sécurisé</div>
-
 <h2>Espace membre P.A.</h2>
-
-<p>
-Connectez-vous avec votre compte Discord pour accéder
-aux services internes de la Police Academy.
-</p>
-
+<p>Connectez-vous avec votre compte Discord pour accéder aux services internes de la Police Academy.</p>
 <div class="auth-box" id="authArea">
-
-<button class="discord-button" onclick="loginDiscord()">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M19.73 4.36A19.9 19.9 0 0 0 14.8 2.85l-.61 1.24a18.4 18.4 0 0 0-5.38 0L8.2 2.85a19.8 19.8 0 0 0-4.93 1.51C.15 8.98-.7 13.49-.28 17.94a19.9 19.9 0 0 0 6.05 3.04l1.3-2.1a12.8 12.8 0 0 1-2.04-.98l.5-.39a14.2 14.2 0 0 0 12.94 0l.5.39c-.65.38-1.34.71-2.05.98l1.3 2.1a19.8 19.8 0 0 0 6.05-3.04c.5-5.16-.85-9.63-4.54-13.58ZM8.1 14.98c-1.18 0-2.15-1.08-2.15-2.4s.95-2.4 2.15-2.4 2.17 1.08 2.15 2.4c0 1.32-.95 2.4-2.15 2.4Zm7.8 0c-1.18 0-2.15-1.08-2.15-2.4s.95-2.4 2.15-2.4 2.17 1.08 2.15 2.4c0 1.32-.95 2.4-2.15 2.4Z"/>
-</svg>
-Se connecter avec Discord
-</button>
-
-<div class="auth-status" id="authStatus">
-Authentification réservée aux membres autorisés de la P.A.
-</div>
-
+<button class="discord-button" onclick="loginDiscord()">Se connecter avec Discord</button>
+<div class="auth-status" id="authStatus">Authentification réservée aux membres autorisés de la P.A.</div>
 </div>
 </div>
 </section>
-
 </main>
 
 <footer>
 <div class="footer-inner">
-<div class="footer-brand">
-Police Academy — LSPD
-<span>Los Santos Police Department</span>
-</div>
-<div class="copyright">
-© 2026 Police Academy · Adversity Life RP<br>
-Site non officiel — Environnement roleplay
-</div>
+<div class="footer-brand">Police Academy — LSPD<span>Los Santos Police Department</span></div>
+<div class="copyright">© 2026 Police Academy · Adversity Life RP<br>Site non officiel — Environnement roleplay</div>
 </div>
 </footer>
 
 <script>
+const SUPABASE_URL = "https://wdbjrmfwhpgnfogfppek.supabase.co";
+const SUPABASE_KEY = "sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
 
-/* ===================================
-   CONFIGURATION SUPABASE
-=================================== */
-
-const SUPABASE_URL =
-"https://wdbjrmfwhpgnfogfppek.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
-
-/* ===================================
-   CORRESPONDANCE DES GRADES
-=================================== */
+const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const gradePermissions = {
-    "Chef Suprême P.A": "Admin",
-    "Superviseurs P.A": "Chef",
-    "Etat Major": "Chef",
-    "Lead P.A": "Chef",
-    "Membre P.A": "Membre",
-    "Stagiaire P.A": "Stagiaire"
+ "Chef Suprême P.A":"Admin",
+ "Superviseurs P.A":"Chef",
+ "Etat Major":"Chef",
+ "Lead P.A":"Chef",
+ "Membre P.A":"Membre",
+ "Stagiaire P.A":"Stagiaire"
 };
 
+let currentMember = null;
+let currentPermissions = null;
+let effectifMembers = [];
 
-/* ===================================
-   CONNEXION DISCORD
-=================================== */
-
-async function loginDiscord() {
-
-    setStatus("Redirection vers Discord...");
-
-    const { error } = await supabaseClient.auth.signInWithOAuth({
-        provider: "discord",
-        options: {
-            redirectTo: window.location.origin + window.location.pathname
-        }
-    });
-
-    if (error) {
-        setStatus("Erreur Discord : " + error.message);
-    }
+async function loginDiscord(){
+ setStatus("Redirection vers Discord...");
+ const {error} = await supabaseClient.auth.signInWithOAuth({
+  provider:"discord",
+  options:{redirectTo:window.location.origin+window.location.pathname}
+ });
+ if(error)setStatus("Erreur Discord : "+error.message);
 }
 
-
-/* ===================================
-   DECONNEXION
-=================================== */
-
-async function logoutDiscord() {
-
-    const { error } = await supabaseClient.auth.signOut();
-
-    if (error) {
-        setStatus("Erreur de déconnexion : " + error.message);
-        return;
-    }
-
-    window.location.reload();
+async function logoutDiscord(){
+ const {error}=await supabaseClient.auth.signOut();
+ if(error){setStatus("Erreur : "+error.message);return;}
+ currentMember=null;
+ currentPermissions=null;
+ window.location.reload();
 }
 
+async function checkMember(){
+ const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+ if(sessionError){showError(sessionError.message);return;}
+ if(!session){showDisconnected();return;}
 
-/* ===================================
-   VERIFICATION DU MEMBRE
-=================================== */
+ const identity=session.user.identities?.find(i=>i.provider==="discord");
+ let discordId=identity?.identity_data?.sub||identity?.provider_id||session.user.user_metadata?.provider_id;
 
-let checkingMember = false;
+ if(!discordId){
+  const {data,error}=await supabaseClient.rpc("current_discord_id");
+  if(error){showError("Impossible de récupérer votre identifiant Discord : "+error.message);return;}
+  discordId=data;
+ }
+ if(!discordId){showError("Identifiant Discord introuvable.");return;}
 
-async function checkMember() {
+ discordId=String(discordId);
+ console.log("Discord ID :",discordId);
 
-    if (checkingMember) return;
+ const {data:member,error:memberError}=await supabaseClient
+  .from("pa_members")
+  .select("discord_id,display_name,grade")
+  .eq("discord_id",discordId)
+  .maybeSingle();
 
-    checkingMember = true;
+ if(memberError){showError("Erreur membres : "+memberError.message);return;}
+ if(!member){showUnauthorized();return;}
 
-    try {
+ const group=gradePermissions[member.grade];
+ if(!group){showError("Groupe de permissions inconnu.");return;}
 
-        setStatus("Vérification de votre compte...");
+ const {data:permissions,error:permissionError}=await supabaseClient
+  .from("pa_permissions")
+  .select("*")
+  .eq("perm_group",group)
+  .maybeSingle();
 
-        const {
-            data: { session },
-            error: sessionError
-        } = await supabaseClient.auth.getSession();
+ if(permissionError){showError("Erreur permissions : "+permissionError.message);return;}
+ if(!permissions){showError("Permissions introuvables.");return;}
 
-        if (sessionError) {
-            console.error("Erreur session :", sessionError);
-            setStatus("Impossible de récupérer votre session.");
-            showDisconnected();
-            return;
-        }
-
-        if (!session) {
-            showDisconnected();
-            return;
-        }
-
-        /*
-          Récupération de l'identité Discord.
-
-          On utilise directement le provider_id / sub
-          de l'identité OAuth, plutôt que de supposer
-          que l'identifiant est dans user_metadata.
-        */
-
-        const discordIdentity = session.user.identities?.find(
-            identity => identity.provider === "discord"
-        );
-
-        let discordId =
-            discordIdentity?.identity_data?.sub ||
-            discordIdentity?.provider_id ||
-            session.user.user_metadata?.provider_id;
-
-        /*
-          Si l'identité n'est pas exposée dans la session,
-          on utilise notre fonction SQL de secours.
-        */
-
-        if (!discordId) {
-
-            const {
-                data: rpcId,
-                error: rpcError
-            } = await supabaseClient.rpc("current_discord_id");
-
-            if (!rpcError) {
-                discordId = rpcId;
-            } else {
-                console.error("Erreur récupération Discord ID :", rpcError);
-            }
-        }
-
-        if (!discordId) {
-            console.error("Identité Discord introuvable.");
-            showError(
-                "Impossible de récupérer votre identifiant Discord. Vérifiez la configuration OAuth."
-            );
-            return;
-        }
-
-        discordId = String(discordId);
-
-        console.log("Discord ID récupéré :", discordId);
-
-        /*
-          Recherche dans pa_members
-        */
-
-        const {
-            data: member,
-            error: memberError
-        } = await supabaseClient
-            .from("pa_members")
-            .select("discord_id, display_name, grade")
-            .eq("discord_id", discordId)
-            .maybeSingle();
-
-        console.log("Résultat membre :", member);
-        console.log("Erreur membre :", memberError);
-
-        if (memberError) {
-
-            console.error("Erreur lecture pa_members :", memberError);
-
-            showError(
-                "Erreur de lecture Supabase : " + memberError.message
-            );
-
-            return;
-        }
-
-        if (!member) {
-
-            showUnauthorized();
-            return;
-        }
-
-        /*
-          Identification du groupe de permissions
-        */
-
-        const permissionGroup = gradePermissions[member.grade];
-
-        if (!permissionGroup) {
-
-            showError(
-                "Le grade enregistré ne possède aucun groupe de permissions."
-            );
-
-            return;
-        }
-
-        /*
-          Récupération des permissions
-        */
-
-        const {
-            data: permissions,
-            error: permissionError
-        } = await supabaseClient
-            .from("pa_permissions")
-            .select("*")
-            .eq("perm_group", permissionGroup)
-            .maybeSingle();
-
-        console.log("Permissions :", permissions);
-        console.log("Erreur permissions :", permissionError);
-
-        if (permissionError) {
-
-            showError(
-                "Erreur de lecture des permissions : " +
-                permissionError.message
-            );
-
-            return;
-        }
-
-        if (!permissions) {
-
-            showError(
-                "Aucun groupe de permissions trouvé pour " +
-                permissionGroup
-            );
-
-            return;
-        }
-
-        showConnected(member, permissions);
-
-    } catch (error) {
-
-        console.error("Erreur générale :", error);
-
-        showError("Une erreur inattendue est survenue.");
-
-    } finally {
-
-        checkingMember = false;
-
-    }
+ currentMember=member;
+ currentPermissions=permissions;
+ showConnected(member,permissions);
 }
 
-
-/* ===================================
-   AFFICHAGE DECONNECTE
-=================================== */
-
-function showDisconnected() {
-
-    document.getElementById("authArea").innerHTML = `
-        <button class="discord-button" onclick="loginDiscord()">
-            Se connecter avec Discord
-        </button>
-
-        <div class="auth-status" id="authStatus">
-            Authentification réservée aux membres autorisés de la P.A.
-        </div>
-    `;
+function showDisconnected(){
+ currentMember=null;
+ currentPermissions=null;
+ document.getElementById("authArea").innerHTML=`
+ <button class="discord-button" onclick="loginDiscord()">Se connecter avec Discord</button>
+ <div class="auth-status">Authentification réservée aux membres autorisés de la P.A.</div>`;
 }
 
-
-/* ===================================
-   ACCES REFUSE
-=================================== */
-
-function showUnauthorized() {
-
-    document.getElementById("authArea").innerHTML = `
-        <div style="color:#e7a3a3;font-weight:bold">
-            ACCÈS REFUSÉ
-        </div>
-
-        <div class="auth-status">
-            Votre compte Discord ne figure pas dans la liste
-            des membres autorisés de la Police Academy.
-        </div>
-
-        <button class="discord-button"
-            style="margin-top:20px"
-            onclick="loginDiscord()">
-            Réessayer
-        </button>
-    `;
+function showUnauthorized(){
+ document.getElementById("authArea").innerHTML=`
+ <div style="color:#e7a3a3;font-weight:bold">ACCÈS REFUSÉ</div>
+ <div class="auth-status">Votre compte Discord ne figure pas dans la liste des membres autorisés.</div>
+ <button class="discord-button" style="margin-top:20px" onclick="logoutDiscord()">Changer de compte</button>`;
 }
 
-
-/* ===================================
-   ERREURS
-=================================== */
-
-function showError(message) {
-
-    console.error(message);
-
-    document.getElementById("authArea").innerHTML = `
-        <div style="color:#e7a3a3;font-weight:bold">
-            ERREUR DE CONNEXION
-        </div>
-
-        <div class="auth-status" style="margin-top:12px">
-            ${escapeHTML(message)}
-        </div>
-
-        <button class="discord-button"
-            style="margin-top:20px"
-            onclick="checkMember()">
-            Réessayer
-        </button>
-
-        <button class="logout-button"
-            onclick="logoutDiscord()">
-            Déconnexion
-        </button>
-    `;
+function showError(message){
+ console.error(message);
+ document.getElementById("authArea").innerHTML=`
+ <div style="color:#e7a3a3;font-weight:bold">ERREUR DE CONNEXION</div>
+ <div class="auth-status">${escapeHTML(message)}</div>
+ <button class="discord-button" style="margin-top:20px" onclick="checkMember()">Réessayer</button>
+ <button class="logout-button" onclick="logoutDiscord()">Déconnexion</button>`;
 }
 
+function showConnected(member,permissions){
+ const area=document.getElementById("authArea");
+ area.innerHTML=`
+ <div class="user-info">
+  <div class="status-badge">MEMBRE AUTORISÉ</div>
+  <div class="user-name">${escapeHTML(member.display_name)}</div>
+  <div class="user-grade">${escapeHTML(member.grade)}</div>
+  <div class="auth-status">Connexion Discord validée.</div>
 
-/* ===================================
-   AFFICHAGE CONNECTE
-=================================== */
+  <div class="private-area">
+   <h3>Espace interne P.A.</h3>
+   <p>Vos autorisations actuelles :</p>
+   <div id="permissionList" class="permission-list"></div>
 
-function showConnected(member, permissions) {
+   <div style="margin-top:25px">
+    <button class="btn btn-primary" id="effectifButton" onclick="showEffectif()">
+     👥 Voir l'effectif P.A.
+    </button>
+   </div>
+   <div id="effectifArea"></div>
+  </div>
+  <button class="logout-button" onclick="logoutDiscord()">Déconnexion</button>
+ </div>`;
 
-    const authArea = document.getElementById("authArea");
+ const labels={
+  can_view_academy:"Consulter l'académie",
+  can_manage_members:"Gérer les membres",
+  can_edit_permissions:"Modifier les permissions",
+  can_manage_courses:"Gérer les formations"
+ };
 
-    authArea.innerHTML = `
-        <div class="user-info">
+ const list=document.getElementById("permissionList");
+ Object.entries(labels).forEach(([key,label])=>{
+  const item=document.createElement("div");
+  item.className="permission-item";
+  const title=document.createElement("div");
+  title.textContent=label;
+  const status=document.createElement("span");
+  status.textContent=permissions[key]?"AUTORISÉ":"NON AUTORISÉ";
+  status.style.color=permissions[key]?"#69d5a5":"#e7a3a3";
+  item.append(title,status);
+  list.appendChild(item);
+ });
 
-            <div class="status-badge">
-                MEMBRE AUTORISÉ
-            </div>
-
-            <div class="user-name">
-                ${escapeHTML(member.display_name)}
-            </div>
-
-            <div class="user-grade">
-                ${escapeHTML(member.grade)}
-            </div>
-
-            <div class="auth-status">
-                Connexion Discord validée.
-            </div>
-
-            <div id="privateArea" class="private-area">
-
-                <h3>Espace interne P.A.</h3>
-
-                <p>Vos autorisations actuelles :</p>
-
-                <div id="permissionList" class="permission-list"></div>
-
-            </div>
-
-            <button class="logout-button" onclick="logoutDiscord()">
-                Déconnexion
-            </button>
-
-        </div>
-    `;
-
-    const permissionList =
-        document.getElementById("permissionList");
-
-    const permissionLabels = {
-        can_view_academy: "Consulter l'académie",
-        can_manage_members: "Gérer les membres",
-        can_edit_permissions: "Modifier les permissions",
-        can_manage_courses: "Gérer les formations"
-    };
-
-    Object.entries(permissionLabels).forEach(([key, label]) => {
-
-        const allowed = permissions[key] === true;
-
-        const item = document.createElement("div");
-        item.className = "permission-item";
-
-        const title = document.createElement("div");
-        title.textContent = label;
-
-        const status = document.createElement("span");
-        status.textContent = allowed ? "AUTORISÉ" : "NON AUTORISÉ";
-        status.style.color = allowed ? "#69d5a5" : "#e7a3a3";
-
-        item.appendChild(title);
-        item.appendChild(status);
-
-        permissionList.appendChild(item);
-
-    });
-
-    if (!permissions.can_view_academy) {
-
-        document.getElementById("privateArea").innerHTML =
-            "<p>Vous n'avez pas l'autorisation de consulter l'académie.</p>";
-
-    }
+ const button=document.getElementById("effectifButton");
+ button.disabled=!permissions.can_view_academy;
+ if(!permissions.can_view_academy){
+  button.textContent="Accès effectif non autorisé";
+  button.style.opacity=".5";
+ }
 }
 
+async function showEffectif(){
+ if(!currentMember||!currentPermissions||!currentPermissions.can_view_academy){
+  return;
+ }
 
-/* ===================================
-   PROTECTION DU TEXTE
-=================================== */
+ const area=document.getElementById("effectifArea");
+ area.innerHTML=`<p class="auth-status">Chargement de l'effectif...</p>`;
 
-function escapeHTML(value) {
+ const {data:members,error}=await supabaseClient
+  .from("pa_members")
+  .select("display_name,grade,created_at")
+  .order("display_name");
 
-    return String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
+ if(error){
+  console.error(error);
+  area.innerHTML=`<p style="color:#e7a3a3">Impossible de charger l'effectif : ${escapeHTML(error.message)}</p>`;
+  return;
+ }
 
+ effectifMembers=members||[];
+ renderEffectif();
 }
 
+function renderEffectif(){
+ const area=document.getElementById("effectifArea");
 
-/* ===================================
-   STATUT
-=================================== */
+ const grades=[
+  "Chef Suprême P.A",
+  "Superviseurs P.A",
+  "Etat Major",
+  "Lead P.A",
+  "Membre P.A",
+  "Stagiaire P.A"
+ ];
 
-function setStatus(message) {
+ area.innerHTML=`
+ <div class="effectif-panel">
+  <div class="effectif-header">
+   <h3>EFFECTIF DE LA POLICE ACADEMY</h3>
+   <span class="effectif-count">${effectifMembers.length} membre(s)</span>
+   <button class="effectif-close" onclick="closeEffectif()">FERMER</button>
+  </div>
 
-    const status = document.getElementById("authStatus");
+  <div class="effectif-controls">
+   <input id="effectifSearch" type="search" placeholder="Rechercher un membre...">
+   <select id="effectifGrade">
+    <option value="">Tous les grades</option>
+    ${grades.map(g=>`<option value="${escapeHTML(g)}">${escapeHTML(g)}</option>`).join("")}
+   </select>
+  </div>
 
-    if (status) {
-        status.textContent = message;
-    }
+  <div id="effectifResults" class="effectif-list"></div>
+ </div>`;
 
+ document.getElementById("effectifSearch").addEventListener("input",filterEffectif);
+ document.getElementById("effectifGrade").addEventListener("change",filterEffectif);
+ filterEffectif();
 }
 
+function filterEffectif(){
+ const search=document.getElementById("effectifSearch").value.toLowerCase();
+ const grade=document.getElementById("effectifGrade").value;
 
-/* ===================================
-   INITIALISATION
-=================================== */
+ const filtered=effectifMembers.filter(member=>
+  member.display_name.toLowerCase().includes(search)&&
+  (!grade||member.grade===grade)
+ );
 
-document.addEventListener("DOMContentLoaded", () => {
+ const results=document.getElementById("effectifResults");
 
-    checkMember();
+ if(!filtered.length){
+  results.innerHTML=`<div class="effectif-empty">Aucun membre trouvé.</div>`;
+  return;
+ }
 
-    /*
-      Surveillance de la session OAuth.
-    */
+ results.innerHTML="";
 
-    supabaseClient.auth.onAuthStateChange((event, session) => {
+ filtered.forEach(member=>{
+  const row=document.createElement("div");
+  row.className="effectif-member";
 
-        if (event === "SIGNED_OUT") {
-            showDisconnected();
-        }
+  const name=document.createElement("strong");
+  name.textContent=member.display_name;
 
-        if (event === "SIGNED_IN" && session) {
-            checkMember();
-        }
+  const gradeText=document.createElement("span");
+  gradeText.className="effectif-grade";
+  gradeText.textContent=member.grade;
 
-    });
+  row.append(name,gradeText);
+  results.appendChild(row);
+ });
+}
 
-    /*
-      Menu mobile.
-    */
+function closeEffectif(){
+ document.getElementById("effectifArea").innerHTML="";
+}
 
-    const menuBtn = document.getElementById("menuBtn");
-    const navigation = document.getElementById("navigation");
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,char=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[char]);
+}
 
-    menuBtn.addEventListener("click", () => {
+function setStatus(message){
+ const status=document.getElementById("authStatus");
+ if(status)status.textContent=message;
+}
 
-        const isOpen = navigation.classList.toggle("open");
+document.addEventListener("DOMContentLoaded",()=>{
+ checkMember();
 
-        menuBtn.setAttribute("aria-expanded", String(isOpen));
-        menuBtn.textContent = isOpen ? "✕" : "☰";
+ supabaseClient.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_OUT")showDisconnected();
+  if(event==="SIGNED_IN"&&session){
+   setTimeout(()=>checkMember(),0);
+  }
+ });
 
-    });
+ const menuBtn=document.getElementById("menuBtn");
+ const navigation=document.getElementById("navigation");
 
-    navigation.querySelectorAll("a").forEach(link => {
+ menuBtn.addEventListener("click",()=>{
+  const open=navigation.classList.toggle("open");
+  menuBtn.textContent=open?"✕":"☰";
+ });
 
-        link.addEventListener("click", () => {
-
-            navigation.classList.remove("open");
-            menuBtn.setAttribute("aria-expanded", "false");
-            menuBtn.textContent = "☰";
-
-        });
-
-    });
-
+ navigation.querySelectorAll("a").forEach(link=>{
+  link.addEventListener("click",()=>{
+   navigation.classList.remove("open");
+   menuBtn.textContent="☰";
+  });
+ });
 });
-
 </script>
-
 </body>
 </html>
