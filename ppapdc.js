@@ -1,4 +1,4 @@
-window.PPAPDCModule = (function () { 
+window.PPAPDCModule = (function () {
   const DEFAULT_EXAM_SETS = {
     ppa: {
       id: "ppa",
@@ -14,6 +14,7 @@ window.PPAPDCModule = (function () {
             "Aller le plus vite possible sans vérifier les consignes",
             "Ignorer les étapes de contrôle"
           ],
+          correctIndices: [0],
           correctIndex: 0
         },
         {
@@ -24,6 +25,7 @@ window.PPAPDCModule = (function () {
             "Demander clarification à l'encadrement et vérifier le protocole officiel",
             "Ne pas en tenir compte"
           ],
+          correctIndices: [1],
           correctIndex: 1
         },
         {
@@ -34,6 +36,7 @@ window.PPAPDCModule = (function () {
             "Vérifier la sécurité finale, rendre compte et rédiger un retour clair",
             "Attendre qu'un supérieur devine le résultat"
           ],
+          correctIndices: [1],
           correctIndex: 1
         }
       ]
@@ -52,6 +55,7 @@ window.PPAPDCModule = (function () {
             "Démarrer sans écouter les instructions",
             "Négliger les angles morts et la signalisation"
           ],
+          correctIndices: [0],
           correctIndex: 0
         },
         {
@@ -62,6 +66,7 @@ window.PPAPDCModule = (function () {
             "Paniquer et brusquer les manœuvres",
             "Quitter l'exercice sans prévenir"
           ],
+          correctIndices: [0],
           correctIndex: 0
         },
         {
@@ -72,6 +77,7 @@ window.PPAPDCModule = (function () {
             "Uniquement pour noter la durée totale",
             "Il n'apporte rien de particulier"
           ],
+          correctIndices: [0],
           correctIndex: 0
         }
       ]
@@ -96,6 +102,40 @@ window.PPAPDCModule = (function () {
     });
   }
 
+  function normalizeCorrectIndices(rawQuestion, optionsLength) {
+    const maxLen = Math.max(1, Number(optionsLength) || 1);
+    const collected = new Set();
+
+    if (Array.isArray(rawQuestion?.correctIndices)) {
+      rawQuestion.correctIndices.forEach((item) => {
+        const n = Number(item);
+        if (Number.isInteger(n) && n >= 0 && n < maxLen) {
+          collected.add(n);
+        }
+      });
+    } else if (Array.isArray(rawQuestion?.correct_answers)) {
+      rawQuestion.correct_answers.forEach((item) => {
+        const n = Number(item);
+        if (Number.isInteger(n) && n >= 0 && n < maxLen) {
+          collected.add(n);
+        }
+      });
+    }
+
+    if (collected.size === 0 && rawQuestion?.correctIndex !== undefined && rawQuestion?.correctIndex !== null) {
+      const single = Number(rawQuestion.correctIndex);
+      if (Number.isInteger(single) && single >= 0 && single < maxLen) {
+        collected.add(single);
+      }
+    }
+
+    if (collected.size === 0) {
+      collected.add(0);
+    }
+
+    return Array.from(collected).sort((a, b) => a - b);
+  }
+
   function sanitizeSingleSet(key, customSet, fallbackSet) {
     return {
       id: key,
@@ -107,15 +147,13 @@ window.PPAPDCModule = (function () {
             const opts = Array.isArray(q?.options) && q.options.length >= 2
               ? q.options.map((o) => String(o ?? ""))
               : ["Option 1", "Option 2"];
-            let corr = Number(q?.correctIndex);
-            if (!Number.isInteger(corr) || corr < 0 || corr >= opts.length) {
-              corr = 0;
-            }
+            const corrIndices = normalizeCorrectIndices(q, opts.length);
             return {
               id: String(q?.id || `${key}_q${qIdx + 1}`),
               question: String(q?.question ?? ""),
               options: opts,
-              correctIndex: corr
+              correctIndices: corrIndices,
+              correctIndex: corrIndices[0]
             };
           })
         : cloneSet(fallbackSet.questions)
@@ -402,15 +440,37 @@ window.PPAPDCModule = (function () {
     return `${totalMin}m ${String(sec).padStart(2, "0")}s`;
   }
 
-  function parseAnswerIndex(rawVal, optionsLength) {
-    if (rawVal === null || rawVal === undefined || rawVal === "" || typeof rawVal === "boolean") {
-      return null;
+  function parseChosenIndices(rawVal, optionsLength) {
+    const maxLen = Math.max(0, Number(optionsLength) || 0);
+    const set = new Set();
+
+    const addIfValid = (val) => {
+      if (val === null || val === undefined || val === "" || typeof val === "boolean") return;
+      const num = Number(val);
+      if (Number.isInteger(num) && num >= 0 && num < maxLen) {
+        set.add(num);
+      }
+    };
+
+    if (Array.isArray(rawVal)) {
+      rawVal.forEach(addIfValid);
+    } else {
+      addIfValid(rawVal);
     }
-    const num = Number(rawVal);
-    if (!Number.isInteger(num) || num < 0 || num >= optionsLength) {
-      return null;
+
+    return Array.from(set).sort((a, b) => a - b);
+  }
+
+  function isQuestionAnswerCorrect(question, rawAnswer) {
+    const options = Array.isArray(question?.options) ? question.options : [];
+    const expected = normalizeCorrectIndices(question, options.length);
+    const chosen = parseChosenIndices(rawAnswer, options.length);
+
+    if (!expected.length || chosen.length !== expected.length) {
+      return false;
     }
-    return num;
+
+    return expected.every((idx, i) => chosen[i] === idx);
   }
 
   function computeScore(examSet, answersObj) {
@@ -418,8 +478,7 @@ window.PPAPDCModule = (function () {
     let good = 0;
 
     questions.forEach((q) => {
-      const chosenIdx = parseAnswerIndex(answersObj?.[q.id], q.options.length);
-      if (chosenIdx !== null && chosenIdx === q.correctIndex) {
+      if (isQuestionAnswerCorrect(q, answersObj?.[q.id])) {
         good += 1;
       }
     });
@@ -708,11 +767,18 @@ window.PPAPDCModule = (function () {
     }
   }
 
+  function formatChoiceSummary(question, indices) {
+    const opts = Array.isArray(question?.options) ? question.options : [];
+    const list = Array.isArray(indices) ? indices : [];
+    if (!list.length) return "Aucune réponse";
+    return list
+      .map((idx) => `Choix ${idx + 1} (${opts[idx] ?? `Option ${idx + 1}`})`)
+      .join(", ");
+  }
+
   function renderQuestionEditorCard(q, qIdx, escapeHTML, perms) {
     const options = Array.isArray(q.options) && q.options.length >= 2 ? q.options : ["Choix 1", "Choix 2"];
-    const correctIdx = Number.isInteger(Number(q.correctIndex)) && q.correctIndex >= 0 && q.correctIndex < options.length
-      ? Number(q.correctIndex)
-      : 0;
+    const correctSet = new Set(normalizeCorrectIndices(q, options.length));
 
     return `
       <div data-q-block data-q-id="${escapeHTML(q.id || `q_${qIdx + 1}`)}" style="padding:18px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
@@ -727,23 +793,25 @@ window.PPAPDCModule = (function () {
         </div>
 
         <div style="display:grid;gap:10px;margin-bottom:14px">
-          ${options.map((opt, oIdx) => `
-            <div style="display:flex;gap:8px;align-items:center">
-              <span class="grade-tag">${oIdx + 1}</span>
-              <input type="text" data-q-option value="${escapeHTML(opt)}" placeholder="Choix ${oIdx + 1}" style="flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)" ${perms.canEditQuestion ? "" : "disabled"}>
-              ${perms.canDeleteChoice && options.length > 2 ? `<button class="btn-danger" type="button" data-del-opt="${oIdx}" data-del-opt-q="${qIdx}">✕</button>` : ""}
-            </div>
-          `).join("")}
+          ${options.map((opt, oIdx) => {
+            const isGood = correctSet.has(oIdx);
+            return `
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span class="grade-tag">${oIdx + 1}</span>
+                <input type="text" data-q-option value="${escapeHTML(opt)}" placeholder="Choix ${oIdx + 1}" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)" ${perms.canEditQuestion ? "" : "disabled"}>
+                <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid ${isGood ? "rgba(43,182,115,.45)" : "var(--line)"};border-radius:var(--radius-sm);background:${isGood ? "var(--green-soft)" : "var(--surface)"};color:${isGood ? "#58d499" : "var(--muted)"};font-size:11.5px;font-weight:600;cursor:${perms.canEditAnswer ? "pointer" : "not-allowed"}">
+                  <input type="checkbox" data-q-correct-cb value="${oIdx}" ${isGood ? "checked" : ""} ${perms.canEditAnswer ? "" : "disabled"}>
+                  <span>Bonne réponse</span>
+                </label>
+                ${perms.canDeleteChoice && options.length > 2 ? `<button class="btn-danger" type="button" data-del-opt="${oIdx}" data-del-opt-q="${qIdx}">✕</button>` : ""}
+              </div>
+            `;
+          }).join("")}
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
-          <div class="field" style="flex:1;min-width:220px;margin-bottom:0">
-            <label>Bonne réponse attendue</label>
-            <select data-q-correct ${perms.canEditAnswer ? "" : "disabled"}>
-              ${options.map((opt, idx) => `
-                <option value="${idx}" ${idx === correctIdx ? "selected" : ""}>Choix ${idx + 1} — ${escapeHTML((opt || "").trim() || `Choix ${idx + 1}`)}</option>
-              `).join("")}
-            </select>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="font-size:12px;color:var(--muted)">
+            Si plusieurs bonnes réponses sont cochées, toutes doivent être sélectionnées pour que la question soit comptée juste.
           </div>
           ${perms.canAddChoice ? `<button class="btn-ghost" type="button" data-add-opt="${qIdx}">+ Ajouter un choix</button>` : ""}
         </div>
@@ -829,11 +897,20 @@ window.PPAPDCModule = (function () {
         const qText = block.querySelector("[data-q-text]")?.value ?? "";
         const optInputs = Array.from(block.querySelectorAll("[data-q-option]"));
         const options = optInputs.map((inp) => inp.value ?? "");
-        const correctSelectVal = Number(block.querySelector("[data-q-correct]")?.value ?? 0);
-        const safeCorrect = Number.isInteger(correctSelectVal) && correctSelectVal >= 0 && correctSelectVal < options.length
-          ? correctSelectVal
-          : 0;
-        currentQuestions.push({ id: qId, question: qText, options, correctIndex: safeCorrect });
+        const checkedIndices = Array.from(block.querySelectorAll("[data-q-correct-cb]:checked"))
+          .map((cb) => Number(cb.value))
+          .filter((n) => Number.isInteger(n) && n >= 0 && n < options.length);
+        const safeCorrectIndices = checkedIndices.length
+          ? Array.from(new Set(checkedIndices)).sort((a, b) => a - b)
+          : [0];
+
+        currentQuestions.push({
+          id: qId,
+          question: qText,
+          options,
+          correctIndices: safeCorrectIndices,
+          correctIndex: safeCorrectIndices[0]
+        });
       });
       return currentQuestions;
     }
@@ -881,24 +958,24 @@ window.PPAPDCModule = (function () {
             return;
           }
           draft[qIdx].options.splice(oIdx, 1);
-          if (draft[qIdx].correctIndex >= draft[qIdx].options.length) draft[qIdx].correctIndex = 0;
+          const remaining = (draft[qIdx].correctIndices || [])
+            .filter((idx) => idx !== oIdx)
+            .map((idx) => (idx > oIdx ? idx - 1 : idx));
+          draft[qIdx].correctIndices = remaining.length ? remaining : [0];
+          draft[qIdx].correctIndex = draft[qIdx].correctIndices[0];
           rerenderQuestionsList(draft);
         });
       });
 
-      pageContent.querySelectorAll("[data-q-option]").forEach((inp) => {
-        inp.addEventListener("input", () => {
-          const block = inp.closest("[data-q-block]");
-          if (!block) return;
-          const selectEl = block.querySelector("[data-q-correct]");
-          if (!selectEl) return;
-          const currentSelected = Number(selectEl.value || 0);
-          const allOpts = Array.from(block.querySelectorAll("[data-q-option]")).map((el, i) =>
-            (el.value || "").trim() || `Choix ${i + 1}`
-          );
-          selectEl.innerHTML = allOpts.map((label, idx) =>
-            `<option value="${idx}" ${idx === currentSelected ? "selected" : ""}>Choix ${idx + 1} — ${escapeHTML(label)}</option>`
-          ).join("");
+      pageContent.querySelectorAll("[data-q-correct-cb]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const lbl = cb.closest("label");
+          const isGood = !!cb.checked;
+          if (lbl) {
+            lbl.style.borderColor = isGood ? "rgba(43,182,115,.45)" : "var(--line)";
+            lbl.style.background = isGood ? "var(--green-soft)" : "var(--surface)";
+            lbl.style.color = isGood ? "#58d499" : "var(--muted)";
+          }
         });
       });
     }
@@ -912,6 +989,7 @@ window.PPAPDCModule = (function () {
         id: `${targetId}_q_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         question: "",
         options: ["Réponse 1", "Réponse 2", "Réponse 3"],
+        correctIndices: [0],
         correctIndex: 0
       });
       rerenderQuestionsList(draft);
@@ -946,15 +1024,16 @@ window.PPAPDCModule = (function () {
         const cleanOptions = q.options.map((opt, oIdx) =>
           perms.canEditQuestion ? (String(opt || "").trim() || `Choix ${oIdx + 1}`) : (origQ.options?.[oIdx] ?? opt)
         );
-        const validCorrect = perms.canEditAnswer
-          ? (q.correctIndex >= 0 && q.correctIndex < cleanOptions.length ? q.correctIndex : 0)
-          : (Number.isInteger(Number(origQ.correctIndex)) ? Number(origQ.correctIndex) : 0);
+        const validCorrectIndices = perms.canEditAnswer
+          ? normalizeCorrectIndices({ correctIndices: q.correctIndices }, cleanOptions.length)
+          : normalizeCorrectIndices(origQ, cleanOptions.length);
 
         return {
           id: q.id || `${targetId}_q${idx + 1}`,
           question: perms.canEditQuestion ? (String(q.question || "").trim() || `Question ${idx + 1}`) : (origQ.question ?? q.question),
           options: cleanOptions,
-          correctIndex: validCorrect
+          correctIndices: validCorrectIndices,
+          correctIndex: validCorrectIndices[0]
         };
       });
 
@@ -1014,15 +1093,14 @@ window.PPAPDCModule = (function () {
         </div>
         <div class="panel-body" style="overflow-y:auto;display:grid;gap:14px">
           ${examSet.questions.map((q, qIdx) => {
-            const chosenIdx = parseAnswerIndex(answers[q.id], q.options.length);
-            const chosenLabel = chosenIdx !== null ? q.options[chosenIdx] : "Aucune réponse";
-            const expectedLabel = q.options[q.correctIndex] ?? "—";
-            const isCorrect = chosenIdx !== null && chosenIdx === q.correctIndex;
+            const chosenList = parseChosenIndices(answers[q.id], q.options.length);
+            const expectedList = normalizeCorrectIndices(q, q.options.length);
+            const isCorrect = isQuestionAnswerCorrect(q, answers[q.id]);
             return `
               <div style="padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
                 <div style="font-weight:700;color:#fff;margin-bottom:6px">${qIdx + 1}. ${escapeHTML(q.question)}</div>
-                <div style="font-size:13px;color:${isCorrect ? "#58d499" : "#f59e9e"}">Réponse candidat : ${escapeHTML(chosenLabel)}</div>
-                <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Réponse attendue : ${escapeHTML(expectedLabel)}</div>
+                <div style="font-size:13px;color:${isCorrect ? "#58d499" : "#f59e9e"}">Réponse candidat : ${escapeHTML(formatChoiceSummary(q, chosenList))}</div>
+                <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Réponse(s) attendue(s) : ${escapeHTML(formatChoiceSummary(q, expectedList))}</div>
               </div>
             `;
           }).join("")}
@@ -1308,7 +1386,7 @@ window.PPAPDCModule = (function () {
                 <div style="display:grid;gap:8px">
                   ${q.options.map((opt, oIdx) => `
                     <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:#d6dce6;cursor:pointer">
-                      <input type="radio" name="q_${esc(q.id)}" value="${oIdx}" ${oIdx === 0 ? "required" : ""}>
+                      <input type="checkbox" name="q_${esc(q.id)}" value="${oIdx}">
                       <span>${esc(opt)}</span>
                     </label>
                   `).join("")}
@@ -1333,8 +1411,10 @@ window.PPAPDCModule = (function () {
 
       const answersObj = {};
       examSet.questions.forEach((q) => {
-        const checked = targetContainer.querySelector(`input[name="q_${q.id}"]:checked`);
-        answersObj[q.id] = checked ? Number(checked.value) : null;
+        const checkedList = Array.from(targetContainer.querySelectorAll(`input[name="q_${q.id}"]:checked`))
+          .map((el) => Number(el.value))
+          .filter((n) => Number.isInteger(n) && n >= 0 && n < q.options.length);
+        answersObj[q.id] = Array.from(new Set(checkedList)).sort((a, b) => a - b);
       });
 
       const btn = targetContainer.querySelector("#rookieSubmitBtn");
