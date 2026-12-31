@@ -1,51 +1,174 @@
 (function () {
-  const EXAM_QUESTIONS = [
-    {
-      id: "q1",
-      question: "Quelle est la priorité absolue lors de l'arrivée sur une intervention ?",
-      options: [
-        "Sécuriser les personnes et les lieux avant d'engager",
-        "Engager immédiatement sans attendre de renfort",
-        "Ignorer le périmètre tant que personne n'est blessé"
-      ],
-      correctIndex: 0
+  const EXAM_SETS = {
+    istc: {
+      id: "istc",
+      title: "I.S.T.C",
+      category: "Fondamentaux",
+      summary: "Discipline, chaîne de commandement, tenue et standardisation de base.",
+      questions: [
+        {
+          id: "istc_q1",
+          question: "Quelle règle encadre la chaîne de commandement au sein de la Police Academy ?",
+          options: [
+            "Respecter la hiérarchie et rendre compte aux grades supérieurs",
+            "Contourner les responsables dès qu'une consigne semble longue",
+            "Décider seul de modifier les règles internes"
+          ],
+          correctIndex: 0
+        },
+        {
+          id: "istc_q2",
+          question: "Pourquoi la ponctualité et la tenue réglementaire sont-elles exigées ?",
+          options: [
+            "Uniquement pour l'esthétique des photos",
+            "Pour garantir le sérieux, l'organisation et l'image de l'institution",
+            "Pour éviter de patrouiller"
+          ],
+          correctIndex: 1
+        },
+        {
+          id: "istc_q3",
+          question: "Quelle attitude adopter lors d'un briefing ou d'un débriefing ?",
+          options: [
+            "Couper la parole pour montrer qu'on connaît déjà le sujet",
+            "Écouter attentivement, prendre note et poser ses questions au bon moment",
+            "Quitter la salle avant la fin"
+          ],
+          correctIndex: 1
+        }
+      ]
     },
-    {
-      id: "q2",
-      question: "Comment doit être effectuée une communication radio en situation active ?",
-      options: [
-        "Longue et détaillée avec des expressions familières",
-        "Courte, claire, calme, avec indicatif, position et motif",
-        "Uniquement par message écrit après l'intervention"
-      ],
-      correctIndex: 1
+    procedure: {
+      id: "procedure",
+      title: "Procédure",
+      category: "Cadre légal",
+      summary: "Contrôles, interpellations, droits, fouilles et rédaction des rapports.",
+      questions: [
+        {
+          id: "proc_q1",
+          question: "Quel est le premier réflexe lors d'un contrôle ou d'une interpellation ?",
+          options: [
+            "Sécuriser la zone et adopter une posture de vigilance",
+            "Fouiller immédiatement sans vérifier la sécurité",
+            "Ignorer le contexte autour de la personne"
+          ],
+          correctIndex: 0
+        },
+        {
+          id: "proc_q2",
+          question: "Pourquoi respecter scrupuleusement la procédure lors d'une interpellation ?",
+          options: [
+            "Pour gagner du temps sur le rapport",
+            "Pour protéger les personnes, sécuriser l'intervention et éviter les vices de procédure",
+            "Uniquement si un supérieur regarde"
+          ],
+          correctIndex: 1
+        },
+        {
+          id: "proc_q3",
+          question: "Que doit contenir un compte rendu d'intervention fiable ?",
+          options: [
+            "Des suppositions personnelles sans faits précis",
+            "Les faits observés, le déroulé chronologique, le lieu et les actions effectuées",
+            "Uniquement le résultat final en une ligne"
+          ],
+          correctIndex: 1
+        }
+      ]
     },
-    {
-      id: "q3",
-      question: "Que doit faire un stagiaire / rookie face à une situation dépassant son cadre ?",
-      options: [
-        "Improviser seul pour prouver son autonomie",
-        "Couper sa radio pour se concentrer",
-        "Rendre compte immédiatement au supérieur ou à l'instructeur et appliquer le protocole"
-      ],
-      correctIndex: 2
+    intervention: {
+      id: "intervention",
+      title: "Intervention",
+      category: "Terrain",
+      summary: "Gestion du terrain, périmètres, coordination d'équipe et maîtrise du risque.",
+      questions: [
+        {
+          id: "int_q1",
+          question: "Quelle est la priorité absolue à l'arrivée sur une intervention ?",
+          options: [
+            "Sécuriser les personnes et les lieux avant d'engager",
+            "Engager immédiatement sans attendre de renfort",
+            "Ignorer le périmètre tant que personne n'est blessé"
+          ],
+          correctIndex: 0
+        },
+        {
+          id: "int_q2",
+          question: "Comment coordonner efficacement plusieurs unités sur le terrain ?",
+          options: [
+            "Chacun agit dans son coin sans prévenir",
+            "Définir les rôles, annoncer ses déplacements et maintenir un périmètre clair",
+            "Bloquer l'accès sans informer les autres unités"
+          ],
+          correctIndex: 1
+        },
+        {
+          id: "int_q3",
+          question: "Que faire face à une situation dépassant le cadre d'un rookie ?",
+          options: [
+            "Improviser seul pour prouver son autonomie",
+            "Couper sa radio pour se concentrer",
+            "Rendre compte immédiatement à l'encadrement et appliquer le protocole"
+          ],
+          correctIndex: 2
+        }
+      ]
     },
-    {
-      id: "q4",
-      question: "Pourquoi rédiger un compte rendu précis après une intervention ou un contrôle ?",
-      options: [
-        "Uniquement pour allonger le dossier",
-        "Assurer la traçabilité, la transparence et la cohérence opérationnelle",
-        "Remplacer l'appel radio"
-      ],
-      correctIndex: 1
+    radio_communication: {
+      id: "radio_communication",
+      title: "Radio & Communication",
+      category: "Opérations",
+      summary: "Clarté des messages, codes radio, priorité des transmissions et comptes rendus.",
+      questions: [
+        {
+          id: "rad_q1",
+          question: "Comment doit être effectuée une communication radio en situation active ?",
+          options: [
+            "Longue et détaillée avec des expressions familières",
+            "Courte, claire, calme, avec indicatif, position et motif",
+            "Uniquement par message écrit après l'intervention"
+          ],
+          correctIndex: 1
+        },
+        {
+          id: "rad_q2",
+          question: "Quand faut-il laisser la priorité sur la fréquence radio ?",
+          options: [
+            "Lors d'une urgence, d'une poursuite ou d'une demande de renfort active",
+            "Jamais, tous les messages se valent",
+            "Uniquement pendant les pauses"
+          ],
+          correctIndex: 0
+        },
+        {
+          id: "rad_q3",
+          question: "Pourquoi éviter les phrases longues et ambiguës à la radio ?",
+          options: [
+            "Pour ne pas fatiguer l'émetteur",
+            "Pour éviter les incompréhensions et garder la fréquence disponible",
+            "Parce que les chiffres sont interdits"
+          ],
+          correctIndex: 1
+        }
+      ]
     }
+  };
+
+  const EXAM_SET_LIST = [
+    EXAM_SETS.istc,
+    EXAM_SETS.procedure,
+    EXAM_SETS.intervention,
+    EXAM_SETS.radio_communication
   ];
 
   const LOCAL_CODES_KEY = "mdt_pa_exam_codes_v1";
 
   function getCtx() {
     return window.MDTApp || {};
+  }
+
+  function getExamSetById(setId) {
+    return EXAM_SETS[setId] || EXAM_SETS.istc;
   }
 
   function loadLocalCodes() {
@@ -71,6 +194,7 @@
     if (record?.submitted_at || record?.candidate_name || record?.score) {
       return [{
         candidate_name: record.candidate_name || "Candidat",
+        exam_set_title: record.exam_set_title || record.exam_title || "Examen",
         score: record.score || "Reçu",
         answers: record.answers || null,
         submitted_at: record.submitted_at || null
@@ -96,14 +220,15 @@
     return `${totalMin}m ${String(sec).padStart(2, "0")}s`;
   }
 
-  function computeScore(answersObj) {
+  function computeScore(examSet, answersObj) {
+    const questions = examSet?.questions || [];
     let good = 0;
-    EXAM_QUESTIONS.forEach((q) => {
+    questions.forEach((q) => {
       if (Number(answersObj[q.id]) === q.correctIndex) {
         good += 1;
       }
     });
-    return `${good} / ${EXAM_QUESTIONS.length}`;
+    return `${good} / ${questions.length}`;
   }
 
   async function createExamCode(examTitle) {
@@ -115,7 +240,7 @@
     const record = {
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
       code,
-      exam_title: (examTitle || "Examen Théorique Rookie").trim(),
+      exam_title: (examTitle || "Session Examens Rookie").trim(),
       created_by_discord_id: String(currentMember?.discord_id || ""),
       created_by_name: String(currentMember?.display_name || "Membre P.A."),
       created_at: now.toISOString(),
@@ -207,23 +332,30 @@
     };
   }
 
-  async function submitExamForRookie(code, candidateName, answersObj) {
+  async function submitExamForRookie(code, candidateName, examSet, answersObj) {
     const { supabaseClient } = getCtx();
     const cleanCode = String(code || "").trim().toUpperCase();
-    const score = computeScore(answersObj);
+    const score = computeScore(examSet, answersObj);
     const submittedAt = new Date().toISOString();
+    const enrichedAnswers = {
+      ...(answersObj || {}),
+      _questionnaire_id: examSet.id,
+      _questionnaire_title: examSet.title
+    };
     const entry = {
       candidate_name: candidateName,
+      exam_set_id: examSet.id,
+      exam_set_title: examSet.title,
       score,
-      answers: answersObj,
+      answers: enrichedAnswers,
       submitted_at: submittedAt
     };
 
     if (supabaseClient) {
       const { data, error } = await supabaseClient.rpc("submit_exam_attempt", {
         p_code: cleanCode,
-        p_candidate_name: candidateName,
-        p_answers: answersObj,
+        p_candidate_name: `${candidateName} [${examSet.title}]`,
+        p_answers: enrichedAnswers,
         p_score: score
       });
       if (!error && data && typeof data === "object") {
@@ -235,7 +367,7 @@
               ...item,
               submissions: [...prevSubs, entry],
               candidate_name: candidateName,
-              answers: answersObj,
+              answers: enrichedAnswers,
               score,
               submitted_at: submittedAt
             };
@@ -258,7 +390,7 @@
       ...localList[idx],
       submissions: [...prevSubs, entry],
       candidate_name: candidateName,
-      answers: answersObj,
+      answers: enrichedAnswers,
       score,
       submitted_at: submittedAt
     };
@@ -266,14 +398,68 @@
     return { ok: true };
   }
 
-  function renderRookieExamScreen(sessionInfo, containerEl) {
+  function renderRookieExamScreen(sessionInfo, containerEl, preselectedSetId = null) {
     const { escapeHTML } = getCtx();
+
+    if (!preselectedSetId) {
+      containerEl.innerHTML = `
+        <div class="auth-card" style="width:min(760px,100%);text-align:left">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+            <div>
+              <div class="eyebrow">CODE ACTIF · ${escapeHTML(sessionInfo.code)}</div>
+              <h1 style="font-size:20px;margin-top:4px;text-transform:none;letter-spacing:0">Choisissez votre carte d'examen</h1>
+              <p class="page-desc" style="margin-top:4px">Sélectionnez le questionnaire à passer.</p>
+            </div>
+            <span class="status-pill warn">Valide jusqu'à ${new Date(sessionInfo.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:18px">
+            ${EXAM_SET_LIST.map((set) => `
+              <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;background:#0b1420">
+                <div>
+                  <div class="panel-head">
+                    <span class="grade-tag">${escapeHTML(set.category)}</span>
+                    <span>${set.questions.length} QUESTIONS</span>
+                  </div>
+                  <div class="panel-body">
+                    <h2 style="font-size:15px;text-transform:none;letter-spacing:0;color:#edf3fa;margin-bottom:6px">${escapeHTML(set.title)}</h2>
+                    <p style="font-size:12px;color:var(--muted);line-height:1.5">${escapeHTML(set.summary)}</p>
+                  </div>
+                </div>
+                <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end">
+                  <button class="btn-primary" type="button" data-select-set="${escapeHTML(set.id)}">Commencer ${escapeHTML(set.title)} →</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="form-actions" style="justify-content:flex-start">
+            <button class="btn-ghost" type="button" id="rookieQuitCardsBtn">← Quitter</button>
+          </div>
+        </div>
+      `;
+
+      containerEl.querySelector("#rookieQuitCardsBtn")?.addEventListener("click", () => {
+        window.location.reload();
+      });
+
+      containerEl.querySelectorAll("[data-select-set]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chosenId = btn.getAttribute("data-select-set");
+          renderRookieExamScreen(sessionInfo, containerEl, chosenId);
+        });
+      });
+      return;
+    }
+
+    const examSet = getExamSetById(preselectedSetId);
+
     containerEl.innerHTML = `
       <div class="auth-card" style="width:min(680px,100%);text-align:left">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
           <div>
-            <div class="eyebrow">EXAMEN ROOKIE · CODE ${escapeHTML(sessionInfo.code)}</div>
-            <h1 style="font-size:20px;margin-top:4px;text-transform:none;letter-spacing:0">${escapeHTML(sessionInfo.exam_title || "Examen Police Academy")}</h1>
+            <div class="eyebrow">EXAMEN ROOKIE · CODE ${escapeHTML(sessionInfo.code)} · ${escapeHTML(examSet.title)}</div>
+            <h1 style="font-size:20px;margin-top:4px;text-transform:none;letter-spacing:0">Questionnaire : ${escapeHTML(examSet.title)}</h1>
           </div>
           <span class="status-pill warn">Valide jusqu'à ${new Date(sessionInfo.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
         </div>
@@ -285,7 +471,7 @@
           </div>
 
           <div style="display:grid;gap:14px;margin-bottom:18px">
-            ${EXAM_QUESTIONS.map((q, qIdx) => `
+            ${examSet.questions.map((q, qIdx) => `
               <div style="padding:14px;border:1px solid var(--line);border-radius:9px;background:#0b1420">
                 <div style="font-size:12px;font-weight:700;color:#edf3fa;margin-bottom:10px">${qIdx + 1}. ${escapeHTML(q.question)}</div>
                 <div style="display:grid;gap:8px">
@@ -302,15 +488,15 @@
 
           <div id="rookieExamError" style="color:var(--red);font-size:12px;margin-bottom:12px"></div>
           <div class="form-actions" style="justify-content:space-between">
-            <button class="btn-ghost" type="button" id="rookieQuitBtn">Quitter</button>
+            <button class="btn-ghost" type="button" id="rookieBackToCardsBtn">← Changer de carte</button>
             <button class="btn-primary" type="submit" id="rookieSubmitBtn">Soumettre l'examen</button>
           </div>
         </form>
       </div>
     `;
 
-    containerEl.querySelector("#rookieQuitBtn")?.addEventListener("click", () => {
-      window.location.reload();
+    containerEl.querySelector("#rookieBackToCardsBtn")?.addEventListener("click", () => {
+      renderRookieExamScreen(sessionInfo, containerEl, null);
     });
 
     containerEl.querySelector("#rookieExamForm")?.addEventListener("submit", async (e) => {
@@ -326,7 +512,7 @@
       }
 
       const answersObj = {};
-      EXAM_QUESTIONS.forEach((q) => {
+      examSet.questions.forEach((q) => {
         const checked = containerEl.querySelector(`input[name="${q.id}"]:checked`);
         answersObj[q.id] = checked ? Number(checked.value) : null;
       });
@@ -334,7 +520,7 @@
       if (errEl) errEl.textContent = "";
       if (submitBtn) submitBtn.disabled = true;
 
-      const res = await submitExamForRookie(sessionInfo.code, candidateName, answersObj);
+      const res = await submitExamForRookie(sessionInfo.code, candidateName, examSet, answersObj);
 
       if (submitBtn) submitBtn.disabled = false;
 
@@ -347,9 +533,9 @@
         <div class="auth-card" style="width:min(480px,100%);text-align:center">
           <div class="crest">✓</div>
           <h1>Examen transmis</h1>
-          <div class="sub">RÉSULTATS ENVOYÉS À LA POLICE ACADEMY</div>
+          <div class="sub">${escapeHTML(examSet.title)} · RÉSULTATS ENVOYÉS</div>
           <div class="auth-message">
-            Merci <strong>${escapeHTML(candidateName)}</strong>. Votre examen (code <strong>${escapeHTML(sessionInfo.code)}</strong>) a bien été enregistré et transmis aux membres P.A.
+            Merci <strong>${escapeHTML(candidateName)}</strong>. Votre questionnaire <strong>${escapeHTML(examSet.title)}</strong> (code <strong>${escapeHTML(sessionInfo.code)}</strong>) a bien été enregistré et transmis aux membres P.A.
           </div>
           <button class="auth-action" type="button" onclick="window.location.reload()">Retour à l'accueil</button>
         </div>
@@ -366,9 +552,24 @@
         <div>
           <div class="eyebrow">Formation &amp; évaluations · Rookie</div>
           <h1 class="page-title">Examens &amp; Codes d'accès (1h)</h1>
-          <p class="page-desc">Un même code est valable 1 heure pour plusieurs rookies et regroupe tous les résultats reçus.</p>
+          <p class="page-desc">Cartes de questionnaires disponibles : I.S.T.C, Procédure, Intervention et Radio &amp; Communication.</p>
         </div>
-        <div class="date-chip">VALIDITÉ CODE : 1 HEURE (MULTI-ROOKIES)</div>
+        <div class="date-chip">VALIDITÉ CODE : 1 HEURE</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:18px">
+        ${EXAM_SET_LIST.map((set) => `
+          <div class="panel">
+            <div class="panel-head">
+              <span class="grade-tag">${escapeHTML(set.category)}</span>
+              <span>${set.questions.length} Q.</span>
+            </div>
+            <div class="panel-body">
+              <div style="font-size:14px;font-weight:750;color:#edf3fa;margin-bottom:6px">${escapeHTML(set.title)}</div>
+              <div style="font-size:11px;color:var(--muted);line-height:1.5">${escapeHTML(set.summary)}</div>
+            </div>
+          </div>
+        `).join("")}
       </div>
 
       <section class="panel" style="margin-bottom:18px">
@@ -379,8 +580,8 @@
         <div class="panel-body">
           <form id="generateExamCodeForm" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
             <div class="field" style="flex:1;min-width:240px;margin-bottom:0">
-              <label for="examTitleInput">Intitulé de l'examen</label>
-              <input id="examTitleInput" type="text" value="Examen Théorique Rookie" required>
+              <label for="examTitleInput">Intitulé de la session</label>
+              <input id="examTitleInput" type="text" value="Examen Rookie P.A." required>
             </div>
             <button class="btn-primary" type="submit" id="genCodeBtn">+ Générer un code (1h)</button>
           </form>
@@ -399,7 +600,7 @@
 
     $("generateExamCodeForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const title = $("examTitleInput")?.value || "Examen Théorique Rookie";
+      const title = $("examTitleInput")?.value || "Examen Rookie P.A.";
       const btn = $("genCodeBtn");
       if (btn) btn.disabled = true;
       const { record, remote } = await createExamCode(title);
@@ -408,7 +609,7 @@
       const box = $("generatedCodeBox");
       if (box) {
         box.classList.remove("hidden");
-        box.innerHTML = `Code généré (valable 1h pour plusieurs rookies) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "" : "· <em>Stockage local</em>"}`;
+        box.innerHTML = `Code généré (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "" : "· <em>Stockage local</em>"}`;
       }
       await refreshTable();
     });
@@ -436,9 +637,9 @@
           <thead>
             <tr>
               <th>Code</th>
-              <th>Examen</th>
+              <th>Session</th>
               <th>Validité (1h)</th>
-              <th>Candidats &amp; Résultats</th>
+              <th>Candidats, Carte &amp; Résultats</th>
             </tr>
           </thead>
           <tbody>
@@ -455,9 +656,14 @@
                       const timeStr = s.submitted_at
                         ? new Date(s.submitted_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
                         : "";
+                      const setLabel = s.exam_set_title || s.answers?._questionnaire_title || "";
                       return `
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#0b1420">
-                          <span><strong>${escapeHTML(s.candidate_name || "Candidat")}</strong> ${timeStr ? `<span style="color:var(--muted);font-size:10px">(${timeStr})</span>` : ""}</span>
+                          <div>
+                            <strong>${escapeHTML(s.candidate_name || "Candidat")}</strong>
+                            ${setLabel ? `<span class="grade-tag" style="margin-left:6px">${escapeHTML(setLabel)}</span>` : ""}
+                            ${timeStr ? `<span style="color:var(--muted);font-size:10px;margin-left:6px">(${timeStr})</span>` : ""}
+                          </div>
                           <strong style="color:var(--green)">${escapeHTML(s.score || "Reçu")}</strong>
                         </div>
                       `;
