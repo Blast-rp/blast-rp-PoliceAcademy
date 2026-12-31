@@ -175,8 +175,8 @@ h1.page-title{margin-top:7px;font-size:25px;letter-spacing:-.5px}
         <span class="folder-chevron">▾</span>
       </button>
       <div class="side-nav">
-        <button class="nav-item" data-page="formations"><span class="nav-ico">▤</span> Formations <span class="soon">À VENIR</span></button>
-        <button class="nav-item" data-page="eleves"><span class="nav-ico">◎</span> Suivi des élèves</button>
+        <button class="nav-item" data-page="formations" id="formationsNav"><span class="nav-ico">▤</span> Formations</button>
+        <button class="nav-item" data-page="eleves" id="elevesNav"><span class="nav-ico">◎</span> Suivi des élèves</button>
       </div>
     </div>
 
@@ -404,11 +404,7 @@ function setPage(page){
   if(page==="permissions"&&!currentPermissions?.can_edit_permissions)return;
   if(page==="effectif"&&!currentPermissions?.can_view_effectif)return;
   openFolderForPage(page);
-  if(page==="formations"){
-    renderComingSoon(page);
-  }else{
-    renderPage(page);
-  }
+  renderPage(page);
   document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
   currentPage=page;
   savePage(page);
@@ -442,13 +438,21 @@ window.MDTApp = {
 };
 
 function renderPage(page){
-  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",eleves:"Suivi des élèves",permissions:"Gestion des permissions"};
+  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",formations:"Formations",eleves:"Suivi des élèves",permissions:"Gestion des permissions"};
   $("crumb").textContent=titles[page]||"Tableau de bord";
   if(page==="effectif"){
     if(window.EffectifModule?.render){
       window.EffectifModule.render();
     }else{
       $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Effectif introuvable (effectif.js).</div></div></div>';
+    }
+    return;
+  }
+  if(page==="formations"){
+    if(window.FormationModule?.render){
+      window.FormationModule.render();
+    }else{
+      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Formations introuvable (formation.js).</div></div></div>';
     }
     return;
   }
@@ -484,7 +488,7 @@ function renderPage(page){
       <section class="panel"><div class="panel-head"><h2>Accès rapides</h2><span>MODULES DISPONIBLES</span></div><div class="panel-body"><div class="quick-grid">
         ${p.can_view_effectif?'<button class="quick-link" onclick="setPage(\'effectif\')"><span class="quick-icon">♙</span><span><strong>Effectif P.A.</strong><small>Consulter les membres</small></span><span class="arrow">›</span></button>':""}
         <button class="quick-link" onclick="setPage('eleves')"><span class="quick-icon">◎</span><span><strong>Suivi des élèves</strong><small>Progression &amp; évaluations</small></span><span class="arrow">›</span></button>
-        <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Module en préparation</small></span><span class="arrow">›</span></button>
+        <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Documents pédagogiques</small></span><span class="arrow">›</span></button>
         ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\'permissions\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
       </div></div></section>
       <section class="panel"><div class="panel-head"><h2>Votre habilitation</h2><span>ACCÈS</span></div><div class="panel-body"><div class="info-list">
@@ -494,7 +498,7 @@ function renderPage(page){
         ${permissionRow("Gérer les formations",p.can_manage_courses)}
       </div></div></section>
     </div>
-    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>suivi-eleves.js</code> et <code>permissions.js</code> sont reliés au terminal.</div></div></section>`;
+    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code> et <code>permissions.js</code> sont reliés au terminal.</div></div></section>`;
   loadDashboardCounts();
 }
 
@@ -511,12 +515,6 @@ async function loadDashboardCounts(){
     const {count,error}=await supabaseClient.from("pa_eleves").select("*",{count:"exact",head:true});
     if(!error&&$("statEleves"))$("statEleves").textContent=String(count??"0");
   }
-}
-
-function renderComingSoon(page){
-  const data={formations:["Formations","Gestion du parcours pédagogique et des validations."]}[page];
-  $("crumb").textContent=data[0];
-  $("pageContent").innerHTML=`<div class="page-heading"><div><div class="eyebrow">Formation &amp; élèves</div><h1 class="page-title">${data[0]}</h1><p class="page-desc">${data[1]}</p></div></div><section class="panel"><div class="panel-body"><div class="notice">Ce module est prévu dans le MDT, mais il n'est pas encore relié à une structure de données. Aucune information ne sera affichée ou modifiée tant que son fonctionnement n'aura pas été configuré.</div></div></section>`;
 }
 
 document.querySelectorAll("[data-folder-toggle]").forEach(btn=>{
@@ -555,6 +553,7 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
 })();
 </script>
 <script src="./effectif.js"></script>
+<script src="./formation.js"></script>
 <script src="./suivi-eleves.js"></script>
 <script src="./permissions.js"></script>
 </body>
