@@ -188,6 +188,7 @@ h1.page-title{margin-top:7px;font-size:28px;letter-spacing:-.4px}
         <button class="nav-item" data-page="formations" id="formationsNav"><span class="nav-ico">▤</span> Formations</button>
         <button class="nav-item" data-page="eleves" id="elevesNav"><span class="nav-ico">◎</span> Suivi des élèves</button>
         <button class="nav-item" data-page="examens" id="examensNav"><span class="nav-ico">✎</span> Examens</button>
+        <button class="nav-item" data-page="ppapdc" id="ppapdcNav"><span class="nav-ico">❖</span> PPA / PDC</button>
       </div>
     </div>
 
@@ -233,7 +234,7 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
 
 const gradePermissions={
   "Chef Suprême P.A":"Admin",
-  "Superviseurs P.A":"Chef +",
+  "Superviseurs P.A":"Chef",
   "Etat Major":"Chef +",
   "Lead P.A":"Chef",
   "Membre P.A":"Membre",
@@ -245,6 +246,7 @@ const pageFolderMap={
   formations:"academie",
   eleves:"academie",
   examens:"academie",
+  ppapdc:"academie",
   effectif:"admin",
   permissions:"admin"
 };
@@ -450,7 +452,7 @@ window.MDTApp = {
 };
 
 function renderPage(page){
-  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",formations:"Formations",eleves:"Suivi des élèves",examens:"Examens",permissions:"Gestion des permissions"};
+  const titles={dashboard:"Tableau de bord",effectif:"Effectif P.A.",formations:"Formations",eleves:"Suivi des élèves",examens:"Examens",ppapdc:"PPA / PDC",permissions:"Gestion des permissions"};
   $("crumb").textContent=titles[page]||"Tableau de bord";
   if(page==="effectif"){
     if(window.EffectifModule?.render){
@@ -484,11 +486,19 @@ function renderPage(page){
     }
     return;
   }
+  if(page==="ppapdc"){
+    if(window.PPAPDCModule?.render){
+      window.PPAPDCModule.render();
+    }else{
+      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module PPA / PDC introuvable (ppapdc.js).</div></div></div>';
+    }
+    return;
+  }
   if(page==="permissions"){
     if(window.PermissionsModule?.render){
       window.PermissionsModule.render();
     }else{
-      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Permissions introuvable (permissions.js).</div></div></div>';
+      $("pageContent").innerHTML='<div class="panel"><div class="panel-body"><div class="empty" style="color:var(--red)">Module Permissions introuvable (permission.js).</div></div></div>';
     }
     return;
   }
@@ -509,6 +519,7 @@ function renderPage(page){
         ${p.can_view_effectif?'<button class="quick-link" onclick="setPage(\'effectif\')"><span class="quick-icon">♙</span><span><strong>Effectif P.A.</strong><small>Consulter les membres</small></span><span class="arrow">›</span></button>':""}
         <button class="quick-link" onclick="setPage('eleves')"><span class="quick-icon">◎</span><span><strong>Suivi des élèves</strong><small>Progression &amp; évaluations</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('examens')"><span class="quick-icon">✎</span><span><strong>Examens</strong><small>Cartes, codes 1h &amp; réponses</small></span><span class="arrow">›</span></button>
+        <button class="quick-link" onclick="setPage('ppapdc')"><span class="quick-icon">❖</span><span><strong>PPA / PDC</strong><small>Questionnaires dédiés</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Documents pédagogiques</small></span><span class="arrow">›</span></button>
         ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\'permissions\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
       </div></div></section>
@@ -519,7 +530,7 @@ function renderPage(page){
         ${permissionRow("Gérer les formations",p.can_manage_courses)}
       </div></div></section>
     </div>
-    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code> et <code>permissions.js</code> sont reliés au terminal.</div></div></section>`;
+    <section class="panel page-panel"><div class="panel-head"><h2>État du système</h2><span>INFORMATIONS</span></div><div class="panel-body"><div class="notice">Votre identité Discord et votre appartenance à la Police Academy ont été vérifiées. Les modules <code>effectif.js</code>, <code>formation.js</code>, <code>suivi-eleves.js</code>, <code>examens.js</code>, <code>ppapdc.js</code> et <code>permission.js</code> sont reliés au terminal.</div></div></section>`;
   loadDashboardCounts();
 }
 
@@ -585,6 +596,7 @@ initializeAuth().catch(err=>{
 <script src="formation.js"></script>
 <script src="suivi-eleves.js"></script>
 <script src="examens.js"></script>
+<script src="ppapdc.js"></script>
 <script src="permissions.js"></script>
 </body>
 </html>
