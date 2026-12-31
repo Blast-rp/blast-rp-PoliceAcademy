@@ -327,7 +327,7 @@ function renderPage(page){
         <button class="quick-link" onclick="setPage('effectif')"><span class="quick-icon">♙</span><span><strong>Effectif P.A.</strong><small>Consulter les membres</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('formations')"><span class="quick-icon">▤</span><span><strong>Formations</strong><small>Module en préparation</small></span><span class="arrow">›</span></button>
         <button class="quick-link" onclick="setPage('eleves')"><span class="quick-icon">◎</span><span><strong>Suivi des élèves</strong><small>Module en préparation</small></span><span class="arrow">›</span></button>
-        ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\\'permissions\\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
+        ${p.can_edit_permissions?'<button class="quick-link" onclick="setPage(\'permissions\')"><span class="quick-icon">⚙</span><span><strong>Permissions</strong><small>Consulter les droits</small></span><span class="arrow">›</span></button>':""}
       </div></div></section>
       <section class="panel"><div class="panel-head"><h2>Votre habilitation</h2><span>ACCÈS</span></div><div class="panel-body"><div class="info-list">
         ${permissionRow("Consulter l'académie",p.can_view_academy)}
