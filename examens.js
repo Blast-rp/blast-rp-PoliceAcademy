@@ -223,14 +223,28 @@
     return `${totalMin}m ${String(sec).padStart(2, "0")}s`;
   }
 
+  function parseAnswerIndex(rawVal, optionsLength) {
+    if (rawVal === null || rawVal === undefined || rawVal === "" || typeof rawVal === "boolean") {
+      return null;
+    }
+    const num = Number(rawVal);
+    if (!Number.isInteger(num) || num < 0 || num >= optionsLength) {
+      return null;
+    }
+    return num;
+  }
+
   function computeScore(examSet, answersObj) {
     const questions = examSet?.questions || [];
     let good = 0;
+
     questions.forEach((q) => {
-      if (Number(answersObj[q.id]) === q.correctIndex) {
+      const chosenIdx = parseAnswerIndex(answersObj?.[q.id], q.options.length);
+      if (chosenIdx !== null && chosenIdx === q.correctIndex) {
         good += 1;
       }
     });
+
     return `${good} / ${questions.length}`;
   }
 
@@ -536,16 +550,16 @@
       <div class="panel-head">
         <h2>Réponses de ${escapeHTML(sub.candidate_name || "Candidat")} · ${escapeHTML(sub.exam_set_title || examSet.title)}</h2>
         <div style="display:flex;align-items:center;gap:10px">
-          <span class="status-pill ok">Note : ${escapeHTML(sub.score || "—")}</span>
+          <span class="status-pill ok">Note : ${escapeHTML(sub.score || computeScore(examSet, answers))}</span>
           <button class="btn-ghost" type="button" id="closeAnswersDrawerBtn">✕ Fermer</button>
         </div>
       </div>
       <div class="panel-body" style="display:grid;gap:12px">
         ${examSet.questions.map((q, idx) => {
-          const chosenIdx = answers[q.id] !== undefined && answers[q.id] !== null ? Number(answers[q.id]) : null;
-          const chosenLabel = chosenIdx !== null && q.options[chosenIdx] !== undefined ? q.options[chosenIdx] : "Aucune réponse enregistrée";
+          const chosenIdx = parseAnswerIndex(answers[q.id], q.options.length);
+          const chosenLabel = chosenIdx !== null ? q.options[chosenIdx] : "Aucune réponse enregistrée";
           const correctLabel = q.options[q.correctIndex] || "";
-          const isCorrect = chosenIdx === q.correctIndex;
+          const isCorrect = chosenIdx !== null && chosenIdx === q.correctIndex;
 
           return `
             <div style="padding:12px 14px;border:1px solid ${isCorrect ? "rgba(85,201,154,.35)" : "rgba(228,119,119,.35)"};border-radius:8px;background:#0b1420">
@@ -634,7 +648,7 @@
       const answersObj = {};
       examSet.questions.forEach((q) => {
         const checked = pageContent.querySelector(`input[name="${q.id}"]:checked`);
-        answersObj[q.id] = checked ? Number(checked.value) : null;
+        answersObj[q.id] = checked ? parseAnswerIndex(checked.value, q.options.length) : null;
       });
 
       const res = await submitExamForRookie(null, candidateName, examSet, answersObj, { directMemberSession: true });
@@ -765,7 +779,7 @@
       const answersObj = {};
       examSet.questions.forEach((q) => {
         const checked = containerEl.querySelector(`input[name="${q.id}"]:checked`);
-        answersObj[q.id] = checked ? Number(checked.value) : null;
+        answersObj[q.id] = checked ? parseAnswerIndex(checked.value, q.options.length) : null;
       });
 
       if (errEl) errEl.textContent = "";
@@ -961,7 +975,10 @@
                       const timeStr = s.submitted_at
                         ? new Date(s.submitted_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
                         : "";
-                      const setLabel = s.exam_set_title || s.answers?._questionnaire_title || "";
+                      const resolvedSetId = s.exam_set_id || s.answers?._questionnaire_id || r.exam_set_id || "istc";
+                      const examSet = getExamSetById(resolvedSetId);
+                      const setLabel = s.exam_set_title || s.answers?._questionnaire_title || examSet.title || "";
+                      const computedNote = s.answers ? computeScore(examSet, s.answers) : (s.score || "Reçu");
                       return `
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#0b1420;flex-wrap:wrap">
                           <div>
@@ -970,7 +987,7 @@
                             ${timeStr ? `<span style="color:var(--muted);font-size:10px;margin-left:6px">(${timeStr})</span>` : ""}
                           </div>
                           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                            <strong style="color:var(--green)">${escapeHTML(s.score || "Reçu")}</strong>
+                            <strong style="color:var(--green)">${escapeHTML(computedNote)}</strong>
                             <button class="btn-ghost" type="button" data-view-answers="${escapeHTML(r.code)}" data-sub-index="${idx}">Voir les réponses</button>
                             <button class="btn-danger" type="button" data-del-sub-code="${escapeHTML(r.code)}" data-sub-index="${idx}">Supprimer</button>
                           </div>
