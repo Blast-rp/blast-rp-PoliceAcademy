@@ -248,6 +248,23 @@
     return examSets[setId] || examSets.istc;
   }
 
+  function detectSetIdFromText(text) {
+    const t = String(text || "").toLowerCase();
+    if (!t) return null;
+    if (t.includes("procédure") || t.includes("procedure")) return "procedure";
+    if (t.includes("intervention")) return "intervention";
+    if (t.includes("radio") || t.includes("communication")) return "radio_communication";
+    if (t.includes("istc") || t.includes("i.s.t.c")) return "istc";
+    return null;
+  }
+
+  function resolveSetIdFromRecord(rec) {
+    if (!rec) return null;
+    const explicitId = String(rec.exam_set_id || "").trim();
+    if (explicitId && examSets[explicitId]) return explicitId;
+    return detectSetIdFromText(rec.exam_title);
+  }
+
   function loadLocalCodes() {
     try {
       const raw = localStorage.getItem(LOCAL_CODES_KEY);
@@ -274,7 +291,7 @@
     if (record?.submitted_at || record?.candidate_name || record?.score) {
       return [{
         candidate_name: record.candidate_name || "Candidat",
-        exam_set_id: record.exam_set_id || record.answers?._questionnaire_id || null,
+        exam_set_id: record.exam_set_id || record.answers?._questionnaire_id || resolveSetIdFromRecord(record),
         exam_set_title: record.exam_set_title || record.answers?._questionnaire_title || record.exam_title || "Examen",
         score: record.score || "Reçu",
         answers: record.answers || null,
@@ -331,7 +348,10 @@
     const code = generateRandomCode();
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
-    const setObj = selectedSetId && examSets[selectedSetId] ? getExamSetById(selectedSetId) : null;
+    const effectiveSetId = (selectedSetId && examSets[selectedSetId])
+      ? selectedSetId
+      : detectSetIdFromText(examTitle);
+    const setObj = effectiveSetId ? getExamSetById(effectiveSetId) : null;
 
     const record = {
       id: makeUuid(),
@@ -369,7 +389,7 @@
         const mergedRow = {
           ...record,
           ...data,
-          exam_set_id: data.exam_set_id || record.exam_set_id || null
+          exam_set_id: resolveSetIdFromRecord(data) || record.exam_set_id || null
         };
         const merged = [mergedRow, ...localList.filter((r) => r.code !== mergedRow.code)];
         saveLocalCodes(merged);
@@ -407,15 +427,21 @@
     data.forEach((row) => {
       const key = String(row.code).toUpperCase();
       const localMatch = localByCode.get(key);
+      const resolvedId = resolveSetIdFromRecord(row) || resolveSetIdFromRecord(localMatch) || null;
       byCode.set(key, {
         ...localMatch,
         ...row,
-        exam_set_id: row.exam_set_id || localMatch?.exam_set_id || null
+        exam_set_id: resolvedId
       });
     });
     localList.forEach((row) => {
       const key = String(row.code).toUpperCase();
-      if (!byCode.has(key)) byCode.set(key, row);
+      if (!byCode.has(key)) {
+        byCode.set(key, {
+          ...row,
+          exam_set_id: resolveSetIdFromRecord(row) || null
+        });
+      }
     });
 
     const combined = Array.from(byCode.values()).sort(
@@ -513,10 +539,11 @@
       if (error) {
         console.warn("[Examens] Erreur SELECT vérification pa_exam_codes :", error.message, error);
       } else if (data) {
+        const mergedSetId = resolveSetIdFromRecord(data) || resolveSetIdFromRecord(rec) || null;
         rec = {
           ...rec,
           ...data,
-          exam_set_id: data.exam_set_id || rec?.exam_set_id || null
+          exam_set_id: mergedSetId
         };
         saveLocalCodes([rec, ...localList.filter((item) => String(item.code).toUpperCase() !== cleanCode)]);
       }
@@ -526,7 +553,7 @@
       if (new Date(rec.expires_at).getTime() <= Date.now()) {
         return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
       }
-      const resolvedSetId = rec.exam_set_id && examSets[rec.exam_set_id] ? rec.exam_set_id : null;
+      const resolvedSetId = resolveSetIdFromRecord(rec);
       return {
         ok: true,
         code: rec.code,
@@ -541,7 +568,7 @@
       if (error) {
         console.warn("[Examens] Erreur RPC verify_exam_code :", error.message, error);
       } else if (data && typeof data === "object" && data.ok === true) {
-        const rpcSetId = data.exam_set_id && examSets[data.exam_set_id] ? data.exam_set_id : null;
+        const rpcSetId = resolveSetIdFromRecord(data);
         return {
           ...data,
           exam_set_id: rpcSetId
@@ -554,6 +581,20 @@
 
   async function submitExamForRookie(code, candidateName, examSet, answersObj, options = {}) {
     const { supabaseClient } = getCtx();
+    const cleanCode = String(code || "").trim().toUpperCase();
+
+    if (!options.directMemberSession) {
+      const localListCheck = loadLocalCodes();
+      const targetRec = localListCheck.find((item) => String(item.code || "").toUpperCase() === cleanCode);
+      const lockedSetId = resolveSetIdFromRecord(targetRec);
+      if (lockedSetId && examSet?.id !== lockedSetId) {
+        return {
+          ok: false,
+          error: `Ce code correspond uniquement au questionnaire "${getExamSetById(lockedSetId).title}".`
+        };
+      }
+    }
+
     const score = computeScore(examSet, answersObj);
     const submittedAt = new Date().toISOString();
     const enrichedAnswers = {
@@ -591,8 +632,6 @@
       saveLocalCodes(localList);
       return { ok: true, score };
     }
-
-    const cleanCode = String(code || "").trim().toUpperCase();
 
     if (supabaseClient) {
       const { data, error } = await supabaseClient.rpc("submit_exam_attempt", {
@@ -932,7 +971,7 @@
     if (!sub) return;
 
     const answers = sub.answers || {};
-    const resolvedSetId = sub.exam_set_id || answers._questionnaire_id || record.exam_set_id || "istc";
+    const resolvedSetId = sub.exam_set_id || answers._questionnaire_id || resolveSetIdFromRecord(record) || "istc";
     const examSet = getExamSetById(resolvedSetId);
 
     const existing = pageContent.querySelector("#submissionAnswersDrawer");
@@ -979,7 +1018,7 @@
 
   function renderRookieExamScreen(sessionInfo, containerEl, preselectedSetId = null) {
     const { escapeHTML } = getCtx();
-    const rawLockedId = preselectedSetId || sessionInfo.exam_set_id || null;
+    const rawLockedId = resolveSetIdFromRecord(sessionInfo) || preselectedSetId || null;
     const lockedSetId = rawLockedId && examSets[rawLockedId] ? rawLockedId : null;
     const setList = getExamSetList();
 
@@ -1028,7 +1067,7 @@
       containerEl.querySelectorAll("[data-select-set]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const chosenId = btn.getAttribute("data-select-set");
-          renderRookieExamScreen(sessionInfo, containerEl, chosenId);
+          renderRookieExamScreen({ ...sessionInfo, exam_set_id: chosenId }, containerEl, chosenId);
         });
       });
       return;
@@ -1046,7 +1085,7 @@
           <span class="status-pill warn">Valide jusqu'à ${new Date(sessionInfo.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
         </div>
 
-        <form id="rookieExamForm">
+        <form id="rookieExamForm" data-locked-set-id="${escapeHTML(examSet.id)}">
           <div class="field" style="margin-bottom:16px">
             <label for="rookieCandidateName">Votre nom / prénom RP *</label>
             <input id="rookieCandidateName" type="text" required placeholder="Ex. Lucas Martin">
@@ -1083,6 +1122,8 @@
 
     containerEl.querySelector("#rookieExamForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const lockedFormSetId = e.currentTarget.getAttribute("data-locked-set-id") || lockedSetId;
+      const lockedExamSet = getExamSetById(lockedFormSetId);
       const nameInput = containerEl.querySelector("#rookieCandidateName");
       const errEl = containerEl.querySelector("#rookieExamError");
       const submitBtn = containerEl.querySelector("#rookieSubmitBtn");
@@ -1094,7 +1135,7 @@
       }
 
       const answersObj = {};
-      examSet.questions.forEach((q) => {
+      lockedExamSet.questions.forEach((q) => {
         const checked = containerEl.querySelector(`input[name="${q.id}"]:checked`);
         answersObj[q.id] = checked ? parseAnswerIndex(checked.value, q.options.length) : null;
       });
@@ -1102,7 +1143,7 @@
       if (errEl) errEl.textContent = "";
       if (submitBtn) submitBtn.disabled = true;
 
-      const res = await submitExamForRookie(sessionInfo.code, candidateName, examSet, answersObj);
+      const res = await submitExamForRookie(sessionInfo.code, candidateName, lockedExamSet, answersObj);
 
       if (submitBtn) submitBtn.disabled = false;
 
@@ -1115,9 +1156,9 @@
         <div class="auth-card" style="width:min(480px,100%);text-align:center">
           <div class="crest">✓</div>
           <h1>Examen transmis</h1>
-          <div class="sub">${escapeHTML(examSet.title)} · RÉSULTATS ENVOYÉS</div>
+          <div class="sub">${escapeHTML(lockedExamSet.title)} · RÉSULTATS ENVOYÉS</div>
           <div class="auth-message">
-            Merci <strong>${escapeHTML(candidateName)}</strong>. Votre questionnaire <strong>${escapeHTML(examSet.title)}</strong> (code <strong>${escapeHTML(sessionInfo.code)}</strong>) a bien été enregistré et transmis aux membres P.A.
+            Merci <strong>${escapeHTML(candidateName)}</strong>. Votre questionnaire <strong>${escapeHTML(lockedExamSet.title)}</strong> (code <strong>${escapeHTML(sessionInfo.code)}</strong>) a bien été enregistré et transmis aux membres P.A.
           </div>
           <button class="auth-action" type="button" onclick="window.location.reload()">Retour à l'accueil</button>
         </div>
@@ -1249,11 +1290,12 @@
       const { record, remote, error } = await createExamCode(title, chosenSetId || null);
       if (btn) btn.disabled = false;
 
-      const linkedSet = chosenSetId && examSets[chosenSetId] ? getExamSetById(chosenSetId).title : "Au choix du rookie";
+      const resolvedLinkedId = resolveSetIdFromRecord(record) || (chosenSetId && examSets[chosenSetId] ? chosenSetId : null);
+      const linkedSet = resolvedLinkedId ? getExamSetById(resolvedLinkedId).title : "Au choix du rookie";
       const box = $("generatedCodeBox");
       if (box) {
         box.classList.remove("hidden");
-        box.innerHTML = `Code généré (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Questionnaire : <strong>${escapeHTML(linkedSet)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "· <em>Synchronisé Supabase</em>" : `· <em>Stockage local${error ? ` (${escapeHTML(error)})` : ""}</em>`}`;
+        box.innerHTML = `Code généré (valable 1h) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Questionnaire verrouillé : <strong>${escapeHTML(linkedSet)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "· <em>Synchronisé Supabase</em>" : `· <em>Stockage local${error ? ` (${escapeHTML(error)})` : ""}</em>`}`;
       }
       await refreshTable();
     });
@@ -1299,8 +1341,9 @@
                   ? `<span class="status-pill bad">Expiré</span>`
                   : `<span class="status-pill warn">Actif (${escapeHTML(formatRemaining(r.expires_at))})</span>`;
 
-              const sessionSetLabel = r.exam_set_id && examSets[r.exam_set_id]
-                ? getExamSetById(r.exam_set_id).title
+              const resolvedSessionSetId = resolveSetIdFromRecord(r);
+              const sessionSetLabel = resolvedSessionSetId
+                ? getExamSetById(resolvedSessionSetId).title
                 : "Au choix";
 
               const resultsHtml = subs.length
@@ -1309,7 +1352,7 @@
                       const timeStr = s.submitted_at
                         ? new Date(s.submitted_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
                         : "";
-                      const resolvedSetId = s.exam_set_id || s.answers?._questionnaire_id || r.exam_set_id || "istc";
+                      const resolvedSetId = s.exam_set_id || s.answers?._questionnaire_id || resolvedSessionSetId || "istc";
                       const examSet = getExamSetById(resolvedSetId);
                       const setLabel = s.exam_set_title || s.answers?._questionnaire_title || examSet.title || "";
                       const computedNote = s.answers ? computeScore(examSet, s.answers) : (s.score || "Reçu");
