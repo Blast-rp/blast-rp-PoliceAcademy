@@ -1,4 +1,4 @@
-window.PPAPDCModule = (function () {
+window.PPAPDCModule = (function () { 
   const DEFAULT_EXAM_SETS = {
     ppa: {
       id: "ppa",
