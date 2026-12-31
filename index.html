@@ -491,7 +491,7 @@ h1.page-title{margin-top:6px;font-size:29px;font-weight:800;letter-spacing:-.5px
 <script>
 const SUPABASE_URL="https://wdbjrmfwhpgnfogfppek.supabase.co";
 const SUPABASE_KEY="sb_publishable_fr-WlkPzp4AROC8YZTd7Pg_fQyYEjfl";
-const DEV_BYPASS_AUTH = true;
+const DEV_BYPASS_AUTH = false;
 
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}
