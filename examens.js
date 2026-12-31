@@ -64,6 +64,21 @@
     } catch (_) {}
   }
 
+  function normalizeSubmissions(record) {
+    if (Array.isArray(record?.submissions) && record.submissions.length) {
+      return record.submissions;
+    }
+    if (record?.submitted_at || record?.candidate_name || record?.score) {
+      return [{
+        candidate_name: record.candidate_name || "Candidat",
+        score: record.score || "Reçu",
+        answers: record.answers || null,
+        submitted_at: record.submitted_at || null
+      }];
+    }
+    return [];
+  }
+
   function generateRandomCode() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let part = "";
@@ -105,6 +120,7 @@
       created_by_name: String(currentMember?.display_name || "Membre P.A."),
       created_at: now.toISOString(),
       expires_at: expiresAt,
+      submissions: [],
       submitted_at: null,
       candidate_name: null,
       answers: null,
@@ -180,9 +196,6 @@
     if (!rec) {
       return { ok: false, error: "Code d'examen introuvable." };
     }
-    if (rec.submitted_at) {
-      return { ok: false, error: "Ce code a déjà été utilisé." };
-    }
     if (new Date(rec.expires_at).getTime() <= Date.now()) {
       return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
     }
@@ -198,6 +211,13 @@
     const { supabaseClient } = getCtx();
     const cleanCode = String(code || "").trim().toUpperCase();
     const score = computeScore(answersObj);
+    const submittedAt = new Date().toISOString();
+    const entry = {
+      candidate_name: candidateName,
+      score,
+      answers: answersObj,
+      submitted_at: submittedAt
+    };
 
     if (supabaseClient) {
       const { data, error } = await supabaseClient.rpc("submit_exam_attempt", {
@@ -208,11 +228,18 @@
       });
       if (!error && data && typeof data === "object") {
         if (data.ok) {
-          const localList = loadLocalCodes().map((item) =>
-            String(item.code).toUpperCase() === cleanCode
-              ? { ...item, candidate_name: candidateName, answers: answersObj, score, submitted_at: new Date().toISOString() }
-              : item
-          );
+          const localList = loadLocalCodes().map((item) => {
+            if (String(item.code).toUpperCase() !== cleanCode) return item;
+            const prevSubs = normalizeSubmissions(item);
+            return {
+              ...item,
+              submissions: [...prevSubs, entry],
+              candidate_name: candidateName,
+              answers: answersObj,
+              score,
+              submitted_at: submittedAt
+            };
+          });
           saveLocalCodes(localList);
         }
         return data;
@@ -222,17 +249,18 @@
     const localList = loadLocalCodes();
     const idx = localList.findIndex((item) => String(item.code).toUpperCase() === cleanCode);
     if (idx === -1) return { ok: false, error: "Code introuvable." };
-    if (localList[idx].submitted_at) return { ok: false, error: "Examen déjà soumis." };
     if (new Date(localList[idx].expires_at).getTime() <= Date.now()) {
       return { ok: false, error: "Le délai d'1 heure est dépassé." };
     }
 
+    const prevSubs = normalizeSubmissions(localList[idx]);
     localList[idx] = {
       ...localList[idx],
+      submissions: [...prevSubs, entry],
       candidate_name: candidateName,
       answers: answersObj,
       score,
-      submitted_at: new Date().toISOString()
+      submitted_at: submittedAt
     };
     saveLocalCodes(localList);
     return { ok: true };
@@ -338,9 +366,9 @@
         <div>
           <div class="eyebrow">Formation &amp; évaluations · Rookie</div>
           <h1 class="page-title">Examens &amp; Codes d'accès (1h)</h1>
-          <p class="page-desc">Générez un code valable 1 heure pour un rookie et consultez les résultats reçus.</p>
+          <p class="page-desc">Un même code est valable 1 heure pour plusieurs rookies et regroupe tous les résultats reçus.</p>
         </div>
-        <div class="date-chip">VALIDITÉ CODE : 1 HEURE</div>
+        <div class="date-chip">VALIDITÉ CODE : 1 HEURE (MULTI-ROOKIES)</div>
       </div>
 
       <section class="panel" style="margin-bottom:18px">
@@ -380,7 +408,7 @@
       const box = $("generatedCodeBox");
       if (box) {
         box.classList.remove("hidden");
-        box.innerHTML = `Code généré : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Expire dans 1h (${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}) ${remote ? "" : "· <em>Stockage local</em>"}`;
+        box.innerHTML = `Code généré (valable 1h pour plusieurs rookies) : <strong style="font-size:14px;letter-spacing:1px">${escapeHTML(record.code)}</strong> · Expire à ${new Date(record.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ${remote ? "" : "· <em>Stockage local</em>"}`;
       }
       await refreshTable();
     });
@@ -409,28 +437,46 @@
             <tr>
               <th>Code</th>
               <th>Examen</th>
-              <th>Statut / Validité</th>
-              <th>Candidat</th>
-              <th>Résultat</th>
+              <th>Validité (1h)</th>
+              <th>Candidats &amp; Résultats</th>
             </tr>
           </thead>
           <tbody>
             ${rows.map((r) => {
-              const isSubmitted = !!r.submitted_at;
-              const isExpired = !isSubmitted && new Date(r.expires_at).getTime() <= Date.now();
-              const statusHtml = isSubmitted
-                ? `<span class="status-pill ok">Terminé (${new Date(r.submitted_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })})</span>`
-                : isExpired
-                  ? `<span class="status-pill bad">Expiré</span>`
-                  : `<span class="status-pill warn">Actif (${escapeHTML(formatRemaining(r.expires_at))})</span>`;
+              const subs = normalizeSubmissions(r);
+              const isExpired = new Date(r.expires_at).getTime() <= Date.now();
+              const statusHtml = isExpired
+                ? `<span class="status-pill bad">Expiré</span>`
+                : `<span class="status-pill warn">Actif (${escapeHTML(formatRemaining(r.expires_at))})</span>`;
+
+              const resultsHtml = subs.length
+                ? `<div style="display:grid;gap:6px">
+                    ${subs.map((s) => {
+                      const timeStr = s.submitted_at
+                        ? new Date(s.submitted_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+                        : "";
+                      return `
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#0b1420">
+                          <span><strong>${escapeHTML(s.candidate_name || "Candidat")}</strong> ${timeStr ? `<span style="color:var(--muted);font-size:10px">(${timeStr})</span>` : ""}</span>
+                          <strong style="color:var(--green)">${escapeHTML(s.score || "Reçu")}</strong>
+                        </div>
+                      `;
+                    }).join("")}
+                   </div>`
+                : `<span style="color:var(--muted)">Aucune soumission pour le moment</span>`;
 
               return `
                 <tr>
-                  <td><strong>${escapeHTML(r.code)}</strong><div style="font-size:10px;color:var(--muted)">Par ${escapeHTML(r.created_by_name || "P.A.")}</div></td>
-                  <td>${escapeHTML(r.exam_title || "Examen")}</td>
-                  <td>${statusHtml}</td>
-                  <td>${escapeHTML(r.candidate_name || "—")}</td>
-                  <td>${isSubmitted ? `<strong style="color:var(--green)">${escapeHTML(r.score || "Reçu")}</strong>` : `<span style="color:var(--muted)">En attente</span>`}</td>
+                  <td style="vertical-align:top">
+                    <strong>${escapeHTML(r.code)}</strong>
+                    <div style="font-size:10px;color:var(--muted)">Par ${escapeHTML(r.created_by_name || "P.A.")}</div>
+                  </td>
+                  <td style="vertical-align:top">
+                    <div>${escapeHTML(r.exam_title || "Examen")}</div>
+                    <div style="font-size:10px;color:var(--muted);margin-top:2px">${subs.length} résultat(s)</div>
+                  </td>
+                  <td style="vertical-align:top">${statusHtml}</td>
+                  <td>${resultsHtml}</td>
                 </tr>
               `;
             }).join("")}
