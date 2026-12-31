@@ -8,6 +8,9 @@
     { key: "first_lincoln", label: "First Lincoln" }
   ];
 
+  const LOCAL_ARCHIVE_KEY = "mdt_pa_eleves_archives_v1";
+  let fallbackArchiveIds = null;
+
   function getCtx() {
     return window.MDTApp || {};
   }
@@ -22,6 +25,43 @@
       canDeleteComment: !!p.can_delete_eleve_comment,
       canDeleteFiche: !!p.can_delete_eleve_fiche
     };
+  }
+
+  function canArchiveEleve() {
+    const p = getCtx().currentPermissions || {};
+    return !!(
+      p.can_archive_eleve ||
+      p.can_manage_courses ||
+      p.can_manage_members ||
+      p.can_edit_permissions ||
+      window.MDTApp?.canManageEleves?.()
+    );
+  }
+
+  function loadFallbackArchives() {
+    if (Array.isArray(fallbackArchiveIds)) return fallbackArchiveIds;
+    try {
+      const raw = localStorage.getItem(LOCAL_ARCHIVE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      fallbackArchiveIds = Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch (_) {
+      fallbackArchiveIds = [];
+    }
+    return fallbackArchiveIds;
+  }
+
+  function saveFallbackArchives(ids) {
+    fallbackArchiveIds = [...new Set(ids.map(String))];
+    try {
+      localStorage.setItem(LOCAL_ARCHIVE_KEY, JSON.stringify(fallbackArchiveIds));
+    } catch (_) {}
+  }
+
+  function isArchived(eleve) {
+    if (!eleve) return false;
+    if (typeof eleve.archive === "boolean") return eleve.archive;
+    if (typeof eleve.archived === "boolean") return eleve.archived;
+    return loadFallbackArchives().includes(String(eleve.id));
   }
 
   function todayISO() {
@@ -135,11 +175,12 @@
     return "color:var(--muted);border-color:var(--line);background:#0f1927";
   }
 
-  function statusBadge(statut) {
-    if (statut === "Validé") return `<span class="status-pill ok">Validé</span>`;
-    if (statut === "À revoir") return `<span class="status-pill warn">À revoir</span>`;
-    if (statut === "Abandon") return `<span class="status-pill bad">Abandon</span>`;
-    return `<span class="status-pill">En formation</span>`;
+  function statusBadge(statut, archived = false) {
+    const archTag = archived ? ` <span class="status-pill" style="margin-left:4px;opacity:.85">Archivé</span>` : "";
+    if (statut === "Validé") return `<span class="status-pill ok">Validé</span>${archTag}`;
+    if (statut === "À revoir") return `<span class="status-pill warn">À revoir</span>${archTag}`;
+    if (statut === "Abandon") return `<span class="status-pill bad">Abandon</span>${archTag}`;
+    return `<span class="status-pill">En formation</span>${archTag}`;
   }
 
   function renderFormationsCompact(formations) {
@@ -245,6 +286,11 @@
           <div class="panel-head"><h2>Registre des élèves</h2><span id="eleveCount">CHARGEMENT…</span></div>
           <div class="toolbar">
             <input id="eleveSearch" type="search" placeholder="Rechercher un élève, matricule ou instructeur…">
+            <select id="eleveArchiveFilter">
+              <option value="actifs">Élèves actifs</option>
+              <option value="archives">Archives</option>
+              <option value="tous">Tous les dossiers</option>
+            </select>
             <select id="eleveStatutFilter">
               <option value="">Tous les statuts</option>
               <option value="En formation">En formation</option>
@@ -271,6 +317,49 @@
     if ($("newEleveBtn")) $("newEleveBtn").classList.remove("hidden");
   }
 
+  async function setArchiveState(eleveId, nextArchived) {
+    const { supabaseClient, elevesList, setElevesList } = getCtx();
+    if (!canArchiveEleve()) return;
+
+    const currentList = elevesList || [];
+    const target = currentList.find((e) => String(e.id) === String(eleveId));
+    if (!target) return;
+
+    const actionLabel = nextArchived ? "archiver" : "ressortir des archives";
+    if (!confirm(`Voulez-vous vraiment ${actionLabel} la fiche de ${target.nom} ?`)) return;
+
+    const updatedAt = new Date().toISOString();
+    let updatedRecord = { ...target, archive: Boolean(nextArchived), updated_at: updatedAt };
+
+    const { data, error } = await supabaseClient
+      .from("pa_eleves")
+      .update({ archive: Boolean(nextArchived), updated_at: updatedAt })
+      .eq("id", eleveId)
+      .select()
+      .single();
+
+    if (error) {
+      const ids = loadFallbackArchives();
+      if (nextArchived) {
+        saveFallbackArchives([...ids, String(eleveId)]);
+      } else {
+        saveFallbackArchives(ids.filter((id) => String(id) !== String(eleveId)));
+      }
+    } else if (data) {
+      updatedRecord = data;
+    }
+
+    const nextList = currentList.map((e) => (String(e.id) === String(eleveId) ? updatedRecord : e));
+    setElevesList?.(nextList);
+
+    const ficheVisible = !$("eleveFicheView")?.classList.contains("hidden");
+    if (ficheVisible) {
+      openFiche(updatedRecord);
+    } else {
+      filter();
+    }
+  }
+
   function openFiche(eleve) {
     const { $, escapeHTML, currentMember, setEditingEleveId } = getCtx();
     const { canEditTP, canEditDates, canAddComment, canDeleteFiche } = perms();
@@ -283,13 +372,18 @@
 
     const pct = eleve?.formations ? computeProgress(eleve.formations) : Math.max(0, Math.min(100, Number(eleve?.progression ?? 0)));
     const commentaires = normalizeCommentaires(eleve);
+    const archived = !isNew && isArchived(eleve);
+    const showArchiveBtn = !isNew && canArchiveEleve();
 
     const fiche = $("eleveFicheView");
     fiche.classList.remove("hidden");
     fiche.innerHTML = `
       <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <button class="btn-ghost" type="button" id="backToElevesBtn">← Retour à la liste des élèves</button>
-        ${!isNew ? `<div class="date-chip">PROGRESSION : ${pct}%</div>` : ""}
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${!isNew ? `<div class="date-chip">PROGRESSION : ${pct}%</div>` : ""}
+          ${archived ? `<span class="status-pill warn">ARCHIVÉ</span>` : ""}
+        </div>
       </div>
       <section class="panel" style="margin-bottom:16px">
         <div class="panel-head">
@@ -331,8 +425,13 @@
             </div>
             <div id="ficheError" style="color:var(--red);font-size:11px;margin-bottom:10px"></div>
             <div class="form-actions" style="justify-content:space-between">
-              <div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
                 ${!isNew && canDeleteFiche ? `<button class="btn-danger" type="button" id="deleteFicheBtn">Supprimer la fiche</button>` : ""}
+                ${showArchiveBtn ? (
+                  archived
+                    ? `<button class="btn-ghost" type="button" id="toggleArchiveBtn">Ressortir la carte (Désarchiver)</button>`
+                    : `<button class="btn-ghost" type="button" id="toggleArchiveBtn">Archiver l'élève</button>`
+                ) : ""}
               </div>
               <div style="display:flex;gap:8px">
                 <button class="btn-ghost" type="button" id="cancelFicheBtn">Fermer</button>
@@ -367,6 +466,9 @@
     if (!isNew) {
       if (canDeleteFiche) {
         $("deleteFicheBtn")?.addEventListener("click", () => remove(eleve.id));
+      }
+      if (showArchiveBtn) {
+        $("toggleArchiveBtn")?.addEventListener("click", () => setArchiveState(eleve.id, !archived));
       }
       if (canAddComment) {
         $("addCommentBtn")?.addEventListener("click", () => handleAddComment(eleve));
@@ -437,6 +539,7 @@
 
     if (isNew) {
       payload.commentaires = [];
+      payload.archive = false;
     }
 
     $("saveFicheBtn").disabled = true;
@@ -537,6 +640,7 @@
       alert("Erreur de suppression : " + error.message);
       return;
     }
+    saveFallbackArchives(loadFallbackArchives().filter((x) => String(x) !== String(id)));
     backToList();
     await loadList();
   }
@@ -551,8 +655,10 @@
     const list = data || [];
     setElevesList?.(list);
     $("eleveSearch")?.removeEventListener("input", filter);
+    $("eleveArchiveFilter")?.removeEventListener("change", filter);
     $("eleveStatutFilter")?.removeEventListener("change", filter);
     $("eleveSearch")?.addEventListener("input", filter);
+    $("eleveArchiveFilter")?.addEventListener("change", filter);
     $("eleveStatutFilter")?.addEventListener("change", filter);
     filter();
   }
@@ -560,9 +666,15 @@
   function filter() {
     const { $, escapeHTML, elevesList } = getCtx();
     const q = ($("eleveSearch")?.value || "").toLowerCase();
+    const archMode = ($("eleveArchiveFilter")?.value || "actifs");
     const st = ($("eleveStatutFilter")?.value || "");
 
-    const filtered = (elevesList || []).filter((e) => {
+    const all = elevesList || [];
+    const filtered = all.filter((e) => {
+      const archived = isArchived(e);
+      if (archMode === "actifs" && archived) return false;
+      if (archMode === "archives" && !archived) return false;
+
       const matchText = !q ||
         (e.nom || "").toLowerCase().includes(q) ||
         (e.matricule || "").toLowerCase().includes(q) ||
@@ -571,24 +683,33 @@
       return matchText && matchStatut;
     });
 
-    if ($("eleveCount")) $("eleveCount").textContent = filtered.length + " / " + (elevesList || []).length + " ÉLÈVE(S)";
+    const archCount = all.filter(isArchived).length;
+    if ($("eleveCount")) {
+      $("eleveCount").textContent = `${filtered.length} AFFICHÉ(S) · ${archCount} ARCHIVÉ(S)`;
+    }
     if (!filtered.length) {
-      $("eleveResults").innerHTML = '<div class="empty">Aucun élève trouvé.</div>';
+      $("eleveResults").innerHTML = archMode === "archives"
+        ? '<div class="empty">Aucun élève archivé pour le moment.</div>'
+        : '<div class="empty">Aucun élève trouvé.</div>';
       return;
     }
 
     $("eleveResults").innerHTML = `<div style="overflow-x:auto"><table class="member-table"><thead><tr><th>Élève</th><th>Arrivée</th><th>Statut</th><th>Progression</th><th>Formations</th><th>Action</th></tr></thead><tbody>${filtered.map((e) => {
       const pct = e.formations ? computeProgress(e.formations) : Math.max(0, Math.min(100, Number(e.progression ?? 0)));
+      const archived = isArchived(e);
       return `<tr>
         <td><div class="member-name"><span class="member-avatar">${escapeHTML((e.nom || "?").slice(0, 1).toUpperCase())}</span><div><div>${escapeHTML(e.nom)}</div><div style="font-size:10px;color:var(--muted)">${escapeHTML(e.matricule || "Sans matricule")} · ${escapeHTML(e.instructeur || "—")}</div></div></div></td>
         <td style="white-space:nowrap">${escapeHTML(formatDateFR(e.date_arrivee || e.created_at))}</td>
-        <td>${statusBadge(e.statut)}</td>
+        <td>${statusBadge(e.statut, archived)}</td>
         <td><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><span style="font-size:10px;color:var(--muted)">${pct}%</span></div></td>
         <td>${renderFormationsCompact(e.formations)}</td>
-        <td style="white-space:nowrap"><button class="btn-primary" type="button" onclick='window.SuiviElevesModule.openFiche(${JSON.stringify(e).replace(/'/g, "&#39;")})'>Ouvrir la fiche</button></td>
+        <td style="white-space:nowrap;display:flex;gap:6px">
+          <button class="btn-primary" type="button" onclick='window.SuiviElevesModule.openFiche(${JSON.stringify(e).replace(/'/g, "&#39;")})'>Ouvrir la fiche</button>
+          ${canArchiveEleve() ? `<button class="btn-ghost" type="button" onclick="window.SuiviElevesModule.setArchiveState('${escapeHTML(e.id)}', ${!archived})">${archived ? "Ressortir" : "Archiver"}</button>` : ""}
+        </td>
       </tr>`;
     }).join("")}</tbody></table></div>`;
   }
 
-  window.SuiviElevesModule = { render, openFiche, remove, deleteComment };
+  window.SuiviElevesModule = { render, openFiche, remove, deleteComment, setArchiveState };
 })();
