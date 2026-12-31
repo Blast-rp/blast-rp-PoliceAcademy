@@ -13,6 +13,20 @@
   --blue:#5c9df5;--blue2:#2e6fc5;--gold:#c9a96e;--green:#55c99a;
   --red:#e47777;--sidebar:260px;
 }
+body.theme-noel{
+  --bg:#07111a;
+  --panel:#0e1d2b;
+  --panel2:#132638;
+  --panel3:#183047;
+  --line:rgba(165,214,245,.16);
+  --text:#f0f7fc;
+  --muted:#96b2c9;
+  --blue:#6ec1ff;
+  --blue2:#2574b8;
+  --gold:#e3b869;
+  --green:#4fd19e;
+  --red:#ef7d7d;
+}
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.45}
 button,input,select,textarea{font:inherit}
@@ -20,6 +34,7 @@ button{cursor:pointer}
 .hidden{display:none!important}
 #app{min-height:100vh}
 .auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 35%,#172b45 0,#0b1421 42%,#080d15 100%)}
+body.theme-noel .auth-screen{background:radial-gradient(circle at 50% 35%,#14324a 0,#091724 45%,#050c13 100%)}
 .auth-card{width:min(460px,100%);padding:40px 36px;background:rgba(15,26,41,.96);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0008;text-align:center}
 .crest{width:66px;height:66px;margin:0 auto 20px;display:grid;place-items:center;border:1px solid #4779b5;border-radius:18px;background:#142b49;color:#8dbdff;font-size:26px}
 .auth-card h1{font-size:21px;letter-spacing:1.5px;text-transform:uppercase}
@@ -34,6 +49,7 @@ button{cursor:pointer}
 .rookie-row input{flex:1;padding:10px 13px;border:1px solid var(--line);border-radius:7px;background:#0b1420;color:#edf3fa;font-size:13px;outline:none}
 .shell{min-height:100vh}
 .sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);z-index:30;display:flex;flex-direction:column;background:#0c1522;border-right:1px solid var(--line)}
+body.theme-noel .sidebar{background:#09141f;border-right-color:rgba(143,211,255,.16)}
 .brand{height:82px;padding:0 21px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
 .brand-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid #477bb9;border-radius:12px;background:#142b48;color:#8fc0ff;font-size:20px}
 .brand-name{font-weight:800;font-size:13px;letter-spacing:1.2px}
@@ -48,6 +64,7 @@ button{cursor:pointer}
 .nav-item{width:100%;display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid transparent;border-radius:8px;background:transparent;color:#aabbd0;text-align:left;font-size:13.5px;transition:.18s}
 .nav-item:hover{background:#142338;color:white}
 .nav-item.active{background:#173354;border-color:#244b77;color:#dcecff}
+body.theme-noel .nav-item.active{background:#143652;border-color:#2b638e;color:#e4f4ff}
 .nav-ico{width:20px;text-align:center;color:#80aee8;font-size:16px}
 .sidebar-bottom{margin-top:auto;padding:15px;border-top:1px solid var(--line)}
 .connection{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#101d2d}
@@ -60,6 +77,9 @@ button{cursor:pointer}
 .breadcrumb{color:#8ea0b7;font-size:12.5px;letter-spacing:.6px}
 .breadcrumb b{color:#e5edf7;font-weight:650}
 .top-right{display:flex;align-items:center;gap:17px}
+.theme-btn{padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:#122031;color:var(--text);font-size:12px;font-weight:600}
+.theme-btn:hover{border-color:#4a83b5;background:#182b42}
+body.theme-noel .theme-btn{border-color:rgba(227,184,105,.45);background:#182b3a;color:#ffe4ad}
 .secure{display:flex;align-items:center;gap:7px;color:#91a6bf;font-size:11px;letter-spacing:.8px}
 .secure i{width:7px;height:7px;border-radius:50%;background:var(--green)}
 .profile-mini{display:flex;align-items:center;gap:10px;padding-left:17px;border-left:1px solid var(--line)}
@@ -74,6 +94,7 @@ h1.page-title{margin-top:7px;font-size:28px;letter-spacing:-.4px}
 .date-chip{padding:9px 13px;border:1px solid var(--line);border-radius:7px;background:#101a28;color:#a9bad0;font-size:11px;letter-spacing:.5px}
 .grid-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:18px}
 .stat-card{position:relative;overflow:hidden;padding:19px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,#142338,#0f1927)}
+body.theme-noel .stat-card{background:linear-gradient(145deg,#132a3e,#0d1b28)}
 .stat-top{display:flex;justify-content:space-between;align-items:center;color:#91a5bd;font-size:11px;letter-spacing:.7px;text-transform:uppercase}
 .stat-icon{width:33px;height:33px;display:grid;place-items:center;border-radius:8px;background:#1b3555;color:#8ebeff;font-size:15px}
 .stat-value{margin-top:17px;font-size:30px;font-weight:750;letter-spacing:-.8px}
@@ -215,6 +236,7 @@ h1.page-title{margin-top:7px;font-size:28px;letter-spacing:-.4px}
         <div class="breadcrumb">LSPD <span style="color:#53677f">/</span> <b id="crumb">Tableau de bord</b></div>
       </div>
       <div class="top-right">
+        <button class="theme-btn" id="christmasThemeBtn" type="button" title="Activer ou désactiver le thème Noël">❄ Thème Noël</button>
         <div class="secure"><i></i> TERMINAL OPÉRATIONNEL</div>
         <div class="profile-mini"><div class="avatar" id="profileInitial">PA</div><div><strong id="profileName">Membre P.A.</strong><small id="profileGrade">Personnel autorisé</small></div></div>
       </div>
@@ -250,6 +272,7 @@ const pageFolderMap={
 };
 
 const STORAGE_PAGE_KEY="mdt_pa_current_page";
+const CHRISTMAS_THEME_KEY="mdt_pa_christmas_theme";
 
 function getSavedPage(){
   try{
@@ -281,6 +304,30 @@ function showAuthAction(label,handler){$("authActions").innerHTML="";const b=doc
 function showAuthScreen(message,isError=false){$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");setAuthMessage(message,isError);}
 function showDenied(){currentMember=null;currentPermissions=null;showAuthScreen("ACCÈS REFUSÉ — Ce compte Discord n'est pas enregistré parmi les membres autorisés de la Police Academy.",true);showAuthAction("Se déconnecter / changer de compte",logoutDiscord);}
 function showFatal(message){showAuthScreen(message,true);showAuthAction("Réessayer",initializeAuth);}
+
+function applyChristmasTheme(enabled){
+  const isOn=Boolean(enabled);
+  document.body.classList.toggle("theme-noel",isOn);
+  const btn=$("christmasThemeBtn");
+  if(btn){
+    btn.textContent=isOn?"❄ Noël : ON":"❄ Thème Noël";
+  }
+  try{
+    localStorage.setItem(CHRISTMAS_THEME_KEY,isOn?"1":"0");
+  }catch(_){}
+}
+
+(function initChristmasTheme(){
+  let saved=false;
+  try{
+    saved=localStorage.getItem(CHRISTMAS_THEME_KEY)==="1";
+  }catch(_){}
+  applyChristmasTheme(saved);
+  $("christmasThemeBtn")?.addEventListener("click",()=>{
+    const next=!document.body.classList.contains("theme-noel");
+    applyChristmasTheme(next);
+  });
+})();
 
 function syncAdminNavVisibility(){
   const canViewEffectif = !!currentPermissions?.can_view_effectif;
