@@ -188,7 +188,7 @@
   function renderFormationsCompact(formations) {
     const { escapeHTML } = getCtx();
     const f = normalizeFormations(formations);
-    return `<div style="display:flex;flex-wrap:wrap;gap:4px;min-width:220px">` +
+    return `<div style="display:flex;flex-wrap:wrap;gap:4px;min-width:190px">` +
       FORMATIONS_DEF.map((item) => {
         const th = f[item.key].theorie;
         const pr = f[item.key].pratique;
@@ -212,24 +212,24 @@
       const th = norm[item.key].theorie;
       const pr = norm[item.key].pratique;
       return `
-        <div style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#0d1624;display:grid;gap:8px">
+        <div style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#0d1624;display:grid;gap:8px;min-width:0">
           <div style="font-size:11px;font-weight:700;color:#dcecff">${escapeHTML(item.label)}</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px;align-items:center">
-            <div style="display:flex;gap:6px;align-items:center">
-              <select data-f-key="${item.key}" data-f-part="theorie" data-f-field="etat" ${allowTP ? "" : "disabled"} style="flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:8px;align-items:center">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0">
+              <select data-f-key="${item.key}" data-f-part="theorie" data-f-field="etat" ${allowTP ? "" : "disabled"} style="flex:1 1 115px;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
                 <option value="a_faire" ${th.etat === "a_faire" ? "selected" : ""}>Théorie : À faire</option>
                 <option value="reussi" ${th.etat === "reussi" ? "selected" : ""}>Théorie : Réussi</option>
                 <option value="rate" ${th.etat === "rate" ? "selected" : ""}>Théorie : Raté</option>
               </select>
-              <input type="date" data-f-key="${item.key}" data-f-part="theorie" data-f-field="date" value="${escapeHTML(th.date || "")}" ${allowDates ? "" : "disabled"} title="Date réussite ou échec théorie" style="padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
+              <input type="date" data-f-key="${item.key}" data-f-part="theorie" data-f-field="date" value="${escapeHTML(th.date || "")}" ${allowDates ? "" : "disabled"} title="Date réussite ou échec théorie" style="flex:0 1 125px;min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
             </div>
-            <div style="display:flex;gap:6px;align-items:center">
-              <select data-f-key="${item.key}" data-f-part="pratique" data-f-field="etat" ${allowTP ? "" : "disabled"} style="flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0">
+              <select data-f-key="${item.key}" data-f-part="pratique" data-f-field="etat" ${allowTP ? "" : "disabled"} style="flex:1 1 115px;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
                 <option value="a_faire" ${pr.etat === "a_faire" ? "selected" : ""}>Pratique : À faire</option>
                 <option value="reussi" ${pr.etat === "reussi" ? "selected" : ""}>Pratique : Réussi</option>
                 <option value="rate" ${pr.etat === "rate" ? "selected" : ""}>Pratique : Raté</option>
               </select>
-              <input type="date" data-f-key="${item.key}" data-f-part="pratique" data-f-field="date" value="${escapeHTML(pr.date || "")}" ${allowDates ? "" : "disabled"} title="Date réussite ou échec pratique" style="padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
+              <input type="date" data-f-key="${item.key}" data-f-part="pratique" data-f-field="date" value="${escapeHTML(pr.date || "")}" ${allowDates ? "" : "disabled"} title="Date réussite ou échec pratique" style="flex:0 1 125px;min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
             </div>
           </div>
         </div>`;
@@ -244,11 +244,11 @@
     }
     return commentaires.slice().reverse().map((c) => `
       <div style="padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#0d1624;margin-bottom:8px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;font-size:10px;color:var(--muted)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;font-size:10px;color:var(--muted)">
           <div><strong style="color:#a9c7eb">${escapeHTML(c.auteur || "Instructeur")}</strong> · <span>${escapeHTML(formatDateTimeFR(c.date))}</span></div>
           ${canDeleteComment && eleve?.id ? `<button class="btn-danger" type="button" onclick="window.SuiviElevesModule.deleteComment('${escapeHTML(eleve.id)}','${escapeHTML(c.id)}')">Supprimer</button>` : ""}
         </div>
-        <div style="font-size:12px;color:#dbe5f1;white-space:pre-wrap;line-height:1.5">${escapeHTML(c.texte || "")}</div>
+        <div style="font-size:12px;color:#dbe5f1;white-space:pre-wrap;line-height:1.5;word-break:break-word">${escapeHTML(c.texte || "")}</div>
       </div>
     `).join("");
   }
@@ -438,7 +438,7 @@
                 ) : ""}
                 ${showDeleteBtn ? `<button class="btn-danger" type="button" id="deleteFicheBtn">Supprimer la fiche</button>` : ""}
               </div>
-              <div style="display:flex;gap:8px">
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <button class="btn-ghost" type="button" id="cancelFicheBtn">Fermer</button>
                 ${canSaveFiche ? `<button class="btn-primary" type="submit" id="saveFicheBtn">Enregistrer</button>` : ""}
               </div>
@@ -453,7 +453,7 @@
           <div class="panel-body">
             ${canAddComment ? `
               <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-                <textarea id="newCommentText" placeholder="Ajouter un commentaire sur cet élève…" style="flex:1;min-width:220px;min-height:60px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:#0b1420;color:#edf3fa;font-size:12px;resize:vertical"></textarea>
+                <textarea id="newCommentText" placeholder="Ajouter un commentaire sur cet élève…" style="flex:1 1 200px;min-width:0;min-height:60px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:#0b1420;color:#edf3fa;font-size:12px;resize:vertical"></textarea>
                 <button class="btn-primary" type="button" id="addCommentBtn" style="align-self:flex-end">Ajouter</button>
               </div>` : ""}
             <div id="commentsContainer">${renderCommentsList(eleve, commentaires)}</div>
@@ -704,10 +704,10 @@
         <td>${statusBadge(e.statut, archived)}</td>
         <td><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><span style="font-size:10px;color:var(--muted)">${pct}%</span></div></td>
         <td>${renderFormationsCompact(e.formations)}</td>
-        <td style="white-space:nowrap;display:flex;gap:6px">
+        <td style="white-space:nowrap"><div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn-primary" type="button" onclick='window.SuiviElevesModule.openFiche(${JSON.stringify(e).replace(/'/g, "&#39;")})'>Ouvrir la fiche</button>
           ${canArchiveEleve() ? `<button class="btn-ghost" type="button" onclick="window.SuiviElevesModule.setArchiveState('${escapeHTML(e.id)}', ${!archived})">${archived ? "Ressortir" : "Archiver"}</button>` : ""}
-        </td>
+        </div></td>
       </tr>`;
     }).join("")}</tbody></table></div>`;
   }
