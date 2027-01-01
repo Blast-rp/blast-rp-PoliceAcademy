@@ -111,6 +111,49 @@ button{cursor:pointer}
   to{opacity:1;transform:translateY(0)}
 }
 
+.six-seven-layer{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  pointer-events:none;
+  z-index:9999;
+  overflow:hidden;
+}
+
+.six-seven-drop{
+  position:fixed;
+  top:-40px;
+  font-family:var(--font-mono);
+  font-weight:800;
+  font-size:18px;
+  line-height:1;
+  color:var(--accent-bright);
+  text-shadow:0 4px 16px rgba(0,0,0,.35);
+  user-select:none;
+  pointer-events:none;
+  white-space:nowrap;
+  will-change:transform,opacity;
+  animation:sixSevenFall var(--fall-duration,4.2s) linear forwards;
+}
+
+@keyframes sixSevenFall{
+  0%{
+    opacity:0;
+    transform:translate3d(0,0,0) rotate(var(--start-rot,0deg)) scale(.92);
+  }
+  10%{
+    opacity:1;
+  }
+  85%{
+    opacity:1;
+  }
+  100%{
+    opacity:0;
+    transform:translate3d(var(--drift-x,0px),calc(100vh + 70px),0) rotate(var(--end-rot,18deg)) scale(1.04);
+  }
+}
+
 .tac-frame{position:relative}
 .tac-frame::before,.tac-frame::after{
   content:"";
@@ -565,6 +608,7 @@ body.theme-light .btn-danger:hover{color:#fff}
         <div class="status-chip"><span class="status-dot"></span> OPÉRATIONNEL</div>
         <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-label="Changer le thème" title="Passer en mode clair / sombre"></button>
         <button type="button" class="theme-toggle-btn" id="soundToggleBtn" aria-label="Activer ou désactiver le son des clics" title="Son des clics"></button>
+        <button type="button" class="theme-toggle-btn" id="sixSevenToggleBtn" aria-label="Activer ou désactiver la chute de 67" title="Effet 67 au clic"></button>
         <div class="clock-chip" id="mdtClock">--:--:--</div>
       </div>
     </header>
@@ -611,6 +655,7 @@ const pageFolderMap={
 const STORAGE_PAGE_KEY="mdt_pa_current_page";
 const STORAGE_THEME_KEY="mdt_pa_theme_v1";
 const STORAGE_SOUND_KEY="mdt_pa_click_sound_v1";
+const STORAGE_SIX_SEVEN_KEY="mdt_pa_six_seven_v1";
 
 function getSavedTheme(){
   try{
@@ -712,6 +757,94 @@ function playClickSound(){
   }catch(_){}
 }
 
+function getSavedSixSevenEnabled(){
+  try{
+    return localStorage.getItem(STORAGE_SIX_SEVEN_KEY)!=="off";
+  }catch(_){
+    return true;
+  }
+}
+
+let isSixSevenEnabled = getSavedSixSevenEnabled();
+
+const sixSevenLayer = document.createElement("div");
+sixSevenLayer.className = "six-seven-layer";
+sixSevenLayer.setAttribute("aria-hidden", "true");
+document.body.appendChild(sixSevenLayer);
+
+function updateSixSevenToggleButton(){
+  const btn = document.getElementById("sixSevenToggleBtn");
+  if(!btn)return;
+  if(isSixSevenEnabled){
+    btn.style.opacity = "1";
+    btn.style.borderColor = "var(--accent-border)";
+    btn.style.color = "var(--accent-bright)";
+    btn.innerHTML = `<span style="font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:-.5px;">67</span>`;
+    btn.title = "Chute 67 activée (cliquer pour désactiver)";
+    btn.setAttribute("aria-label", "Désactiver la chute de 67");
+  }else{
+    btn.style.opacity = "0.55";
+    btn.style.borderColor = "var(--line-strong)";
+    btn.style.color = "var(--muted)";
+    btn.innerHTML = `<span style="font-family:var(--font-mono);font-size:11px;font-weight:700;text-decoration:line-through;letter-spacing:-.5px;">67</span>`;
+    btn.title = "Chute 67 désactivée (cliquer pour activer)";
+    btn.setAttribute("aria-label", "Activer la chute de 67");
+  }
+}
+
+function setSixSevenEnabled(enabled){
+  isSixSevenEnabled = !!enabled;
+  if(!isSixSevenEnabled){
+    sixSevenLayer.innerHTML = "";
+  }
+  try{
+    localStorage.setItem(STORAGE_SIX_SEVEN_KEY, isSixSevenEnabled ? "on" : "off");
+  }catch(_){}
+  updateSixSevenToggleButton();
+}
+
+updateSixSevenToggleButton();
+
+document.getElementById("sixSevenToggleBtn")?.addEventListener("click",()=>{
+  setSixSevenEnabled(!isSixSevenEnabled);
+});
+
+function spawnFallingSixSeven(){
+  if(!isSixSevenEnabled)return;
+  const count = 14;
+  const vw = window.innerWidth || document.documentElement.clientWidth || 1200;
+
+  for(let i = 0; i < count; i++){
+    const el = document.createElement("span");
+    el.className = "six-seven-drop";
+    el.textContent = i % 2 === 0 ? "67" : "SIX SEVEN";
+
+    const slotWidth = vw / count;
+    const baseLeft = Math.max(
+      12,
+      Math.min(vw - 95, i * slotWidth + Math.random() * Math.max(16, slotWidth - 20))
+    );
+
+    const startRot = ((Math.random() - 0.5) * 24).toFixed(1) + "deg";
+    const endRot = ((Math.random() - 0.5) * 44).toFixed(1) + "deg";
+    const driftX = ((Math.random() - 0.5) * 80).toFixed(0) + "px";
+    const duration = (3.2 + Math.random() * 2.0).toFixed(2) + "s";
+    const delay = (Math.random() * 0.45).toFixed(2) + "s";
+    const fontSize = (15 + Math.random() * 8).toFixed(0) + "px";
+
+    el.style.left = baseLeft + "px";
+    el.style.fontSize = fontSize;
+    el.style.animationDelay = delay;
+    el.style.setProperty("--start-rot", startRot);
+    el.style.setProperty("--end-rot", endRot);
+    el.style.setProperty("--drift-x", driftX);
+    el.style.setProperty("--fall-duration", duration);
+
+    sixSevenLayer.appendChild(el);
+    el.addEventListener("animationend", () => el.remove(), { once: true });
+  }
+}
+
 document.addEventListener(
   "click",
   (event)=>{
@@ -720,6 +853,7 @@ document.addEventListener(
     );
     if(!interactiveTarget || interactiveTarget.disabled)return;
     playClickSound();
+    spawnFallingSixSeven();
   },
   true
 );
@@ -1240,4 +1374,3 @@ initializeAuth().catch(err=>{
 </script>
 </body>
 </html>
-```[cite: 12]
