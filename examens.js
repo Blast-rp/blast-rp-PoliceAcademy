@@ -966,8 +966,8 @@ window.ExamensModule = (function () {
     const correctSet = new Set(normalizeCorrectIndices(q, options.length));
 
     return `
-      <div data-q-block data-q-id="${escapeHTML(q.id || `q_${qIdx + 1}`)}" style="padding:18px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
+      <div data-q-block data-q-id="${escapeHTML(q.id || `q_${qIdx + 1}`)}" style="padding:16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
           <strong style="color:#fff;font-size:13.5px">Question ${qIdx + 1}</strong>
           ${perms.canDeleteQuestion ? `<button class="btn-danger" type="button" data-del-q="${qIdx}">Supprimer la question</button>` : ""}
         </div>
@@ -983,8 +983,8 @@ window.ExamensModule = (function () {
             return `
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <span class="grade-tag">${oIdx + 1}</span>
-                <input type="text" data-q-option value="${escapeHTML(opt)}" placeholder="Choix ${oIdx + 1}" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)" ${perms.canEditQuestion ? "" : "disabled"}>
-                <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid ${isGood ? "rgba(43,182,115,.45)" : "var(--line)"};border-radius:var(--radius-sm);background:${isGood ? "var(--green-soft)" : "var(--surface)"};color:${isGood ? "#58d499" : "var(--muted)"};font-size:11.5px;font-weight:600;cursor:${perms.canEditAnswer ? "pointer" : "not-allowed"}">
+                <input type="text" data-q-option value="${escapeHTML(opt)}" placeholder="Choix ${oIdx + 1}" style="flex:1 1 160px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)" ${perms.canEditQuestion ? "" : "disabled"}>
+                <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid ${isGood ? "rgba(43,182,115,.45)" : "var(--line)"};border-radius:var(--radius-sm);background:${isGood ? "var(--green-soft)" : "var(--surface)"};color:${isGood ? "#58d499" : "var(--muted)"};font-size:11.5px;font-weight:600;cursor:${perms.canEditAnswer ? "pointer" : "not-allowed"};flex-shrink:0">
                   <input type="checkbox" data-q-correct-cb value="${oIdx}" ${isGood ? "checked" : ""} ${perms.canEditAnswer ? "" : "disabled"}>
                   <span>Bonne réponse</span>
                 </label>
@@ -995,7 +995,7 @@ window.ExamensModule = (function () {
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <div style="font-size:12px;color:var(--muted)">
+          <div style="font-size:12px;color:var(--muted);flex:1 1 200px">
             Si plusieurs bonnes réponses sont cochées, toutes doivent être sélectionnées pour que la question soit comptée juste.
           </div>
           ${perms.canAddChoice ? `<button class="btn-ghost" type="button" data-add-opt="${qIdx}">+ Ajouter un choix</button>` : ""}
@@ -1265,10 +1265,10 @@ window.ExamensModule = (function () {
 
     const drawer = document.createElement("div");
     drawer.id = "submissionAnswersDrawer";
-    drawer.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(4,6,10,.78);backdrop-filter:blur(4px);display:grid;place-items:center;padding:24px;overflow-y:auto";
+    drawer.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(4,6,10,.78);backdrop-filter:blur(4px);display:grid;place-items:center;padding:14px;overflow-y:auto";
 
     drawer.innerHTML = `
-      <div class="panel" style="width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column;margin:auto">
+      <div class="panel" style="width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;margin:auto">
         <div class="panel-head">
           <div>
             <h2>Copies &amp; réponses · ${escapeHTML(sub.candidate_name || "Candidat")}</h2>
@@ -1282,7 +1282,7 @@ window.ExamensModule = (function () {
             const expectedList = normalizeCorrectIndices(q, q.options.length);
             const isCorrect = isQuestionAnswerCorrect(q, answers[q.id]);
             return `
-              <div style="padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
+              <div style="padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);word-break:break-word">
                 <div style="font-weight:700;color:#fff;margin-bottom:6px">${qIdx + 1}. ${escapeHTML(q.question)}</div>
                 <div style="font-size:13px;color:${isCorrect ? "#58d499" : "#f59e9e"}">Réponse candidat : ${escapeHTML(formatChoiceSummary(q, chosenList))}</div>
                 <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Réponse(s) attendue(s) : ${escapeHTML(formatChoiceSummary(q, expectedList))}</div>
@@ -1335,8 +1335,8 @@ window.ExamensModule = (function () {
 
       const candidatesHtml = subs.length
         ? subs.map((s, sIdx) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);margin-bottom:6px">
-              <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);margin-bottom:6px">
+              <div style="min-width:0">
                 <strong style="color:#fff;font-size:12.5px">${escapeHTML(s.candidate_name || "Candidat")}</strong>
                 <span class="grade-tag" style="margin-left:6px">${escapeHTML(s.score || "—")}</span>
               </div>
@@ -1356,10 +1356,12 @@ window.ExamensModule = (function () {
           <td>
             <span class="status-pill ${expired ? "bad" : "ok"}">${expired ? "Expiré" : escapeHTML(formatRemaining(rec.expires_at))}</span>
           </td>
-          <td style="min-width:210px">${candidatesHtml}</td>
+          <td style="min-width:170px">${candidatesHtml}</td>
           <td style="text-align:right;white-space:nowrap">
-            <button type="button" class="btn-ghost" data-copy-exam-code="${escapeHTML(rec.code)}">Copier</button>
-            ${perms.canDeleteSession ? `<button type="button" class="btn-danger" data-del-exam-session="${idx}">Suppr.</button>` : ""}
+            <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <button type="button" class="btn-ghost" data-copy-exam-code="${escapeHTML(rec.code)}">Copier</button>
+              ${perms.canDeleteSession ? `<button type="button" class="btn-danger" data-del-exam-session="${idx}">Suppr.</button>` : ""}
+            </div>
           </td>
         </tr>
       `;
@@ -1426,17 +1428,17 @@ window.ExamensModule = (function () {
             ${sets.map((s) => {
               const isSel = s.id === selectedCardSetId;
               return `
-                <div data-exam-card="${escapeHTML(s.id)}" style="padding:20px;border:1px solid ${isSel ? "var(--blue)" : "var(--line)"};border-radius:var(--radius-md);background:var(--bg);${isSel ? "box-shadow:0 0 0 1px var(--blue)" : ""}">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+                <div data-exam-card="${escapeHTML(s.id)}" style="padding:18px;border:1px solid ${isSel ? "var(--blue)" : "var(--line)"};border-radius:var(--radius-md);background:var(--bg);min-width:0;${isSel ? "box-shadow:0 0 0 1px var(--blue)" : ""}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
                     <span class="grade-tag">${escapeHTML(s.category)}</span>
                     <span class="status-pill ok ${isSel ? "" : "hidden"}" data-card-selected-badge>Sélectionnée</span>
                   </div>
-                  <h3 style="font-size:18px;font-weight:800;color:#fff;margin-bottom:6px">${escapeHTML(s.title)}</h3>
+                  <h3 style="font-size:18px;font-weight:800;color:#fff;margin-bottom:6px;word-break:break-word">${escapeHTML(s.title)}</h3>
                   <p style="font-size:13px;color:var(--muted);margin-bottom:14px">${escapeHTML(s.summary)}</p>
-                  <div style="font-size:12px;color:var(--accent-bright);margin-bottom:16px">${s.questions.length} question(s) à choix multiples</div>
-                  <div style="display:flex;gap:10px;flex-wrap:wrap">
-                    <button type="button" class="btn-primary" data-choose-card="${escapeHTML(s.id)}">${isSel ? "✓ Carte sélectionnée" : "Sélectionner"}</button>
-                    ${perms.canOpenCard ? `<button type="button" class="btn-ghost" data-open-card="${escapeHTML(s.id)}">Ouvrir / Modifier</button>` : ""}
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:14px">${s.questions.length} question(s)</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="btn-ghost" data-choose-card="${escapeHTML(s.id)}">${isSel ? "✓ Carte sélectionnée" : "Sélectionner"}</button>
+                    ${perms.canOpenCard ? `<button type="button" class="btn-primary" data-open-card="${escapeHTML(s.id)}">Ouvrir la carte</button>` : ""}
                   </div>
                 </div>
               `;
@@ -1446,35 +1448,38 @@ window.ExamensModule = (function () {
       </section>
 
       ${perms.canGenerateCode ? `
-      <section class="panel" style="margin-bottom:22px">
-        <div class="panel-head">
-          <h2>Générer un code d'examen candidat</h2>
-          <span>EXPIRATION 1 HEURE</span>
-        </div>
-        <div class="panel-body">
-          <form id="examGenerateForm" class="form-grid" style="margin-bottom:0;align-items:end">
-            <div class="field">
-              <label for="examSetSelect">Questionnaire associé</label>
-              <select id="examSetSelect">
-                ${sets.map((s) => `<option value="${escapeHTML(s.id)}" ${s.id === selectedCardSetId ? "selected" : ""}>${escapeHTML(s.title)} (${s.questions.length} questions)</option>`).join("")}
-              </select>
-            </div>
-            <div class="field">
-              <label for="examTitleInput">Libellé de session</label>
-              <input id="examTitleInput" type="text" value="Examen ${escapeHTML(activeSet.title)}" placeholder="Ex. Examen I.S.T.C">
-            </div>
-            <div class="form-actions" style="grid-column:1 / -1;justify-content:flex-start">
-              <button type="submit" class="btn-primary" id="examGenerateBtn">Générer un code PA-</button>
-            </div>
-          </form>
-          <div id="examGeneratedBox" class="hidden" style="margin-top:14px"></div>
-        </div>
-      </section>` : ""}
+        <section class="panel" style="margin-bottom:22px">
+          <div class="panel-head">
+            <h2>Générer un code d'examen</h2>
+            <span>VALIDE 1 HEURE</span>
+          </div>
+          <div class="panel-body">
+            <form id="generateExamCodeForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="examSetSelect">Questionnaire associé</label>
+                  <select id="examSetSelect">
+                    ${sets.map((s) => `<option value="${escapeHTML(s.id)}" ${s.id === selectedCardSetId ? "selected" : ""}>${escapeHTML(s.title)} (${s.questions.length} questions)</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="examTitleInput">Titre de la session</label>
+                  <input id="examTitleInput" type="text" value="${escapeHTML(`Examen ${activeSet.title}`)}" placeholder="Ex. Examen I.S.T.C">
+                </div>
+              </div>
+              <div id="generatedCodeResult" class="hidden" style="margin-bottom:14px;padding:12px 14px;border:1px solid var(--accent-border);border-radius:var(--radius-sm);background:var(--accent-soft);color:#fff;font-size:13px"></div>
+              <div class="form-actions">
+                <button type="submit" class="btn-primary" id="generateExamCodeBtn">Générer un code</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      ` : ""}
 
       <section class="panel">
         <div class="panel-head">
           <h2>Sessions &amp; copies reçues</h2>
-          <span>EXAMENS</span>
+          <span>HISTORIQUE</span>
         </div>
         <div style="overflow-x:auto">
           <table class="member-table">
@@ -1484,152 +1489,149 @@ window.ExamensModule = (function () {
                 <th>Session</th>
                 <th>Créé par</th>
                 <th>Validité</th>
-                <th>Candidats &amp; scores</th>
+                <th>Candidats</th>
                 <th style="text-align:right">Actions</th>
               </tr>
             </thead>
-            <tbody id="examCodesTbody"></tbody>
+            <tbody id="examCodesTbody">
+              <tr><td colspan="6"><div class="empty">Chargement…</div></td></tr>
+            </tbody>
           </table>
         </div>
       </section>
     `;
 
     pageContent.querySelectorAll("[data-choose-card]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectCard(btn.getAttribute("data-choose-card"), true);
-      });
+      btn.addEventListener("click", () => selectCard(btn.getAttribute("data-choose-card"), true));
     });
 
     pageContent.querySelectorAll("[data-open-card]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        openCardEditor(btn.getAttribute("data-open-card"));
-      });
+      btn.addEventListener("click", () => openCardEditor(btn.getAttribute("data-open-card")));
     });
 
     pageContent.querySelector("#examSetSelect")?.addEventListener("change", (e) => {
       selectCard(e.target.value, false);
     });
 
-    pageContent.querySelector("#refreshExamensBtn")?.addEventListener("click", render);
-
-    pageContent.querySelector("#examGenerateForm")?.addEventListener("submit", async (e) => {
+    pageContent.querySelector("#generateExamCodeForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn = pageContent.querySelector("#examGenerateBtn");
-      const setId = pageContent.querySelector("#examSetSelect")?.value || selectedCardSetId;
-      const titleVal = pageContent.querySelector("#examTitleInput")?.value || "";
+      const setSel = pageContent.querySelector("#examSetSelect")?.value || selectedCardSetId;
+      const titleVal = (pageContent.querySelector("#examTitleInput")?.value || "").trim();
+      const btn = pageContent.querySelector("#generateExamCodeBtn");
       if (btn) btn.disabled = true;
 
-      const res = await createExamCode(titleVal, setId);
-      const box = pageContent.querySelector("#examGeneratedBox");
-
+      const res = await createExamCode(titleVal, setSel);
       if (btn) btn.disabled = false;
-      if (!box) return;
 
-      box.classList.remove("hidden");
-      if (!res.record) {
-        box.innerHTML = `<div class="notice" style="border-left-color:var(--red);color:#f59e9e">${escapeHTML(res.error || "Erreur lors de la génération.")}</div>`;
-        return;
+      const box = pageContent.querySelector("#generatedCodeResult");
+      if (box && res?.record) {
+        box.classList.remove("hidden");
+        box.innerHTML = `Code généré : <strong style="font-family:var(--font-mono);font-size:15px">${escapeHTML(res.record.code)}</strong> · Valide 1h${res.remote ? " · Synchronisé Supabase" : " · Local"}`;
       }
-
-      box.innerHTML = `
-        <div class="notice">
-          Code généré : <strong>${escapeHTML(res.record.code)}</strong> (${escapeHTML(res.record.exam_title)}) — valide 1 heure.
-          ${res.remote ? "" : `<span style="color:#f0c36d"> · Sauvegardé en local (${escapeHTML(res.error || "hors ligne")})</span>`}
-        </div>
-      `;
       await refreshTable();
     });
 
+    pageContent.querySelector("#refreshExamensBtn")?.addEventListener("click", refreshTable);
     await refreshTable();
   }
 
-async function renderRookieExamScreen(codeInfo, container) {
-    const { escapeHTML } = window.MDTApp || {};
-    const esc = escapeHTML || ((v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
-    const targetContainer = container || document.getElementById("authScreen");
-    if (!targetContainer) return;
+  async function renderRookieExamScreen(codeInfo, authScreenEl) {
+    const { escapeHTML } = getCtx();
+    const targetSetId = resolveSetIdFromRecord(codeInfo) || "istc";
+    const examSet = await fetchRookieExamSet(targetSetId);
 
-    const setId = codeInfo.exam_set_id || "istc";
-    const examSet = await fetchRookieExamSet(setId);
+    authScreenEl.innerHTML = `
+      <div class="auth-card tac-frame" style="width:min(700px,100%);text-align:left">
+        <div class="auth-sys-bar"><i></i> CANDIDAT // ${escapeHTML(codeInfo.code)}</div>
+        <h1 style="text-align:center">${escapeHTML(codeInfo.exam_title || examSet.title)}</h1>
+        <div class="sub" style="text-align:center">QUESTIONNAIRE : ${escapeHTML(examSet.title)} · ${examSet.questions.length} QUESTION(S)</div>
 
-    targetContainer.innerHTML = `
-      <div class="auth-card tac-frame" style="width:min(680px,100%);text-align:left">
-        <div class="auth-sys-bar"><i></i> SESSION CANDIDAT · ${esc(codeInfo.code)}</div>
-        <h1 style="font-size:20px;margin-bottom:4px">${esc(codeInfo.exam_title || examSet.title)}</h1>
-        <div class="sub" style="margin-bottom:18px">Questionnaire ${esc(examSet.title)} · ${examSet.questions.length} questions</div>
-
-        <form id="rookieExamForm">
-          <div class="field" style="margin-bottom:18px">
-            <label for="rookieCandidateName">Nom et Prénom du candidat *</label>
-            <input id="rookieCandidateName" type="text" required placeholder="Ex. Alex Martin">
+        <form id="rookieExamForm" style="margin-top:20px;display:grid;gap:16px">
+          <div class="field">
+            <label for="rookieNameInput">Votre nom / matricule *</label>
+            <input id="rookieNameInput" type="text" required placeholder="Ex. L. Vance - CD-012">
           </div>
 
-          <div style="display:grid;gap:14px;margin-bottom:20px">
-            ${examSet.questions.map((q, qIdx) => `
-              <div style="padding:14px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
-                <div style="font-weight:700;color:#fff;margin-bottom:10px;font-size:13.5px">${qIdx + 1}. ${esc(q.question)}</div>
+          ${examSet.questions.map((q, qIdx) => {
+            const opts = Array.isArray(q.options) ? q.options : [];
+            return `
+              <div style="padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
+                <div style="font-weight:700;color:#fff;margin-bottom:10px;word-break:break-word">${qIdx + 1}. ${escapeHTML(q.question)}</div>
                 <div style="display:grid;gap:8px">
-                  ${q.options.map((opt, oIdx) => `
-                    <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:#d6dce6;cursor:pointer">
-                      <input type="checkbox" name="q_${esc(q.id)}" value="${oIdx}">
-                      <span>${esc(opt)}</span>
+                  ${opts.map((opt, oIdx) => `
+                    <label style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;font-size:13px;word-break:break-word">
+                      <input type="checkbox" name="q_${escapeHTML(q.id)}" value="${oIdx}" style="flex-shrink:0">
+                      <span>${escapeHTML(opt)}</span>
                     </label>
                   `).join("")}
                 </div>
               </div>
-            `).join("")}
-          </div>
+            `;
+          }).join("")}
 
-          <div id="rookieSubmitMsg" style="margin-bottom:12px;font-size:13px"></div>
-          <div style="display:flex;gap:10px;justify-content:flex-end">
-            <button type="button" class="btn-ghost" onclick="window.location.reload()">Quitter</button>
-            <button type="submit" class="btn-primary" id="rookieSubmitBtn">Valider l'examen</button>
+          <div id="rookieExamError" style="color:var(--red);font-size:12.5px"></div>
+          <div class="form-actions">
+            <button type="button" class="btn-ghost" id="rookieBackBtn">Retour</button>
+            <button type="submit" class="btn-primary" id="rookieSubmitBtn">Envoyer mes réponses</button>
           </div>
         </form>
       </div>
     `;
 
-    targetContainer.querySelector("#rookieExamForm")?.addEventListener("submit", async (e) => {
+    authScreenEl.querySelector("#rookieBackBtn")?.addEventListener("click", () => {
+      window.location.reload();
+    });
+
+    authScreenEl.querySelector("#rookieExamForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const candName = (targetContainer.querySelector("#rookieCandidateName")?.value || "").trim();
-      if (!candName) return;
-
-      const answersObj = {};
-      examSet.questions.forEach((q) => {
-        const checkedList = Array.from(targetContainer.querySelectorAll(`input[name="q_${q.id}"]:checked`))
-          .map((el) => Number(el.value))
-          .filter((n) => Number.isInteger(n) && n >= 0 && n < q.options.length);
-        answersObj[q.id] = Array.from(new Set(checkedList)).sort((a, b) => a - b);
-      });
-
-      const btn = targetContainer.querySelector("#rookieSubmitBtn");
-      const msgEl = targetContainer.querySelector("#rookieSubmitMsg");
-      if (btn) btn.disabled = true;
-
-      const res = await submitExamForRookie(codeInfo.code, candName, examSet, answersObj);
-      if (btn) btn.disabled = false;
-
-      if (!res.ok) {
-        if (msgEl) msgEl.innerHTML = `<span style="color:var(--red)">${esc(res.error || "Erreur lors de l'envoi.")}</span>`;
+      const nameVal = (authScreenEl.querySelector("#rookieNameInput")?.value || "").trim();
+      const errEl = authScreenEl.querySelector("#rookieExamError");
+      if (!nameVal) {
+        if (errEl) errEl.textContent = "Veuillez renseigner votre nom ou matricule.";
         return;
       }
 
-      targetContainer.innerHTML = `
-        <div class="auth-card tac-frame" style="width:min(480px,100%)">
-          <div class="auth-sys-bar"><i></i> EXAMEN TRANSMIS</div>
-          <h1>Examen envoyé</h1>
-          <div class="auth-message">
-            Merci <strong>${esc(candName)}</strong>, votre évaluation <strong>${esc(examSet.title)}</strong> a bien été enregistrée.<br>
-            Résultat : <strong>${esc(res.score)}</strong>
-          </div>
-          <button type="button" class="auth-action" onclick="window.location.reload()">Retour à l'accueil</button>
+      const answers = {};
+      for (const q of examSet.questions) {
+        const checked = Array.from(authScreenEl.querySelectorAll(`input[name="q_${q.id}"]:checked`))
+          .map((cb) => Number(cb.value))
+          .filter((n) => Number.isInteger(n));
+        if (!checked.length) {
+          if (errEl) errEl.textContent = "Veuillez répondre à toutes les questions avant d'envoyer.";
+          return;
+        }
+        answers[q.id] = checked;
+      }
+
+      if (errEl) errEl.textContent = "";
+      const btn = authScreenEl.querySelector("#rookieSubmitBtn");
+      if (btn) btn.disabled = true;
+
+      const res = await submitExamForRookie(codeInfo.code, nameVal, examSet, answers);
+      if (!res?.ok) {
+        if (btn) btn.disabled = false;
+        if (errEl) errEl.textContent = res?.error || "Erreur lors de l'envoi.";
+        return;
+      }
+
+      authScreenEl.innerHTML = `
+        <div class="auth-card tac-frame" style="text-align:center">
+          <div class="auth-sys-bar"><i></i> TRANSMISSION VALIDÉE</div>
+          <h1>Examen transmis</h1>
+          <div class="sub">SCORE : ${escapeHTML(res.score)}</div>
+          <p class="auth-message">Merci <strong>${escapeHTML(nameVal)}</strong>, vos réponses ont bien été enregistrées pour la session <strong>${escapeHTML(codeInfo.code)}</strong>.</p>
+          <button type="button" class="auth-action" id="rookieDoneBtn">Terminer</button>
         </div>
       `;
+      authScreenEl.querySelector("#rookieDoneBtn")?.addEventListener("click", () => {
+        window.location.reload();
+      });
     });
   }
 
   return {
     render,
+    openCardEditor,
     verifyCodeForRookie,
     renderRookieExamScreen
   };
