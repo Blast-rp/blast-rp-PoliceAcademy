@@ -128,22 +128,22 @@
       const rowsHTML = sec.items.map((item) => {
         const isChecked = !!flags[item.key];
         return `
-          <label class="perm-row ${isChecked ? "is-on" : ""}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 14px;border-top:1px solid var(--line);background:${isChecked ? "rgba(28,71,124,.16)" : "#0d1624"};cursor:pointer;transition:background .15s">
-            <div style="display:flex;flex-direction:column;gap:2px">
-              <span style="font-size:12px;font-weight:650;color:#edf3fa">${escapeHTML(item.label)}</span>
-              <code style="font-size:10px;color:var(--muted)">${escapeHTML(item.key)}</code>
+          <label class="perm-row ${isChecked ? "is-on" : ""}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 14px;border-top:1px solid var(--line);background:${isChecked ? "rgba(28,71,124,.16)" : "#0d1624"};cursor:pointer;transition:background .15s">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 200px">
+              <span style="font-size:12px;font-weight:650;color:#edf3fa;word-break:break-word">${escapeHTML(item.label)}</span>
+              <code style="font-size:10px;color:var(--muted);word-break:break-all">${escapeHTML(item.key)}</code>
             </div>
-            <div style="display:flex;align-items:center;gap:10px">
+            <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
               <span class="permission-pill ${isChecked ? "" : "no"}" data-pill-for="${escapeHTML(item.key)}">${isChecked ? "AUTORISÉ" : "REFUSÉ"}</span>
-              <input type="checkbox" data-perm-key="${escapeHTML(item.key)}" ${isChecked ? "checked" : ""} style="width:17px;height:17px;accent-color:var(--blue);cursor:pointer">
+              <input type="checkbox" data-perm-key="${escapeHTML(item.key)}" ${isChecked ? "checked" : ""} style="width:17px;height:17px;accent-color:var(--blue);cursor:pointer;flex-shrink:0">
             </div>
           </label>`;
       }).join("");
 
       return `
-        <div style="border:1px solid var(--line);border-radius:10px;background:#0b1420;overflow:hidden">
+        <div style="border:1px solid var(--line);border-radius:10px;background:#0b1420;overflow:hidden;min-width:0">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#122033;flex-wrap:wrap">
-            <div>
+            <div style="min-width:0;flex:1 1 200px">
               <div style="font-size:12px;font-weight:750;letter-spacing:.4px;color:#e6f0fc">${escapeHTML(sec.title)}</div>
               <div style="font-size:10px;color:var(--muted);margin-top:2px">${escapeHTML(sec.subtitle)}</div>
             </div>
@@ -283,13 +283,13 @@
         <div class="panel-body">
           <form id="permissionsForm">
             <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)">
-              <div class="field" style="min-width:260px;flex:0 1 340px">
+              <div class="field" style="flex:1 1 240px;max-width:340px">
                 <label for="permGradeSelect">Grade à configurer</label>
                 <select id="permGradeSelect">
                   ${grades.map((g) => `<option value="${escapeHTML(g)}" ${g === selectedGrade ? "selected" : ""}>${escapeHTML(g)}</option>`).join("")}
                 </select>
               </div>
-              <div id="permTargetInfo" style="font-size:11px;color:var(--muted)"></div>
+              <div id="permTargetInfo" style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap"></div>
             </div>
 
             <div id="permSectionsContainer" style="display:grid;gap:14px;margin-bottom:18px">
