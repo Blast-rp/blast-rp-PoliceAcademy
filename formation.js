@@ -242,17 +242,17 @@
       }
       if (trimmed.startsWith("# ")) {
         closeList();
-        html.push(`<h1 style="font-size:21px;font-weight:800;letter-spacing:-0.02em;margin:14px 0 10px;color:#f8fafc">${formatInline(trimmed.slice(2))}</h1>`);
+        html.push(`<h1 style="font-size:21px;font-weight:800;letter-spacing:-0.02em;margin:14px 0 10px;color:#f8fafc;word-break:break-word">${formatInline(trimmed.slice(2))}</h1>`);
         continue;
       }
       if (trimmed.startsWith("## ")) {
         closeList();
-        html.push(`<h2 style="font-size:15.5px;font-weight:700;margin:16px 0 8px;color:#93c5fd">${formatInline(trimmed.slice(3))}</h2>`);
+        html.push(`<h2 style="font-size:15.5px;font-weight:700;margin:16px 0 8px;color:#93c5fd;word-break:break-word">${formatInline(trimmed.slice(3))}</h2>`);
         continue;
       }
       if (trimmed.startsWith("### ")) {
         closeList();
-        html.push(`<h3 style="font-size:13.5px;font-weight:700;margin:12px 0 6px;color:#e2e8f0">${formatInline(trimmed.slice(4))}</h3>`);
+        html.push(`<h3 style="font-size:13.5px;font-weight:700;margin:12px 0 6px;color:#e2e8f0;word-break:break-word">${formatInline(trimmed.slice(4))}</h3>`);
         continue;
       }
       if (/^[-*]\s+/.test(trimmed)) {
@@ -260,16 +260,16 @@
           html.push("<ul style=\"margin:8px 0 14px 20px;display:grid;gap:6px;color:#e2e8f0\">");
           inList = true;
         }
-        html.push(`<li>${formatInline(trimmed.replace(/^[-*]\s+/, ""))}</li>`);
+        html.push(`<li style="word-break:break-word">${formatInline(trimmed.replace(/^[-*]\s+/, ""))}</li>`);
         continue;
       }
       if (/^\d+\.\s+/.test(trimmed)) {
         closeList();
-        html.push(`<div style="margin:7px 0;padding-left:10px;border-left:2px solid rgba(96,165,250,0.35);color:#e2e8f0">${formatInline(trimmed)}</div>`);
+        html.push(`<div style="margin:7px 0;padding-left:10px;border-left:2px solid rgba(96,165,250,0.35);color:#e2e8f0;word-break:break-word">${formatInline(trimmed)}</div>`);
         continue;
       }
       closeList();
-      html.push(`<p style="margin:8px 0;line-height:1.68;color:#cbd5e1">${formatInline(trimmed)}</p>`);
+      html.push(`<p style="margin:8px 0;line-height:1.68;color:#cbd5e1;word-break:break-word">${formatInline(trimmed)}</p>`);
     }
 
     closeList();
@@ -356,13 +356,13 @@
             id="courseSearchInput"
             value="${escapeHTML(searchQuery)}"
             placeholder="Rechercher une formation, un thème ou un mot-clé…"
-            style="flex:1;min-width:220px;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--bg);color:var(--text)"
+            style="flex:1 1 200px;min-width:0;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--bg);color:var(--text)"
           >
           <div id="courseCategoryPills" style="display:flex;gap:6px;flex-wrap:wrap"></div>
         </div>
       </div>
 
-      <div id="coursesGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px">
+      <div id="coursesGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px">
         <div class="panel"><div class="panel-body"><div class="empty">Chargement des formations…</div></div></div>
       </div>
     `;
@@ -480,13 +480,13 @@
           <div>
             <div class="panel-head" style="background:${style.soft};border-bottom:1px solid var(--line)">
               <span class="grade-tag" style="border-color:${style.accent};color:${style.accent}">${escapeHTML(c.categorie || "Formation P.A.")}</span>
-              <div style="display:flex;align-items:center;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 ${docBadge}
                 <span style="font-size:11px;opacity:0.75">${escapeHTML(style.code)}</span>
               </div>
             </div>
             <div class="panel-body" style="padding:18px">
-              <h3 style="font-size:17px;font-weight:800;color:#f8fafc;margin-bottom:8px;letter-spacing:-0.015em">${escapeHTML(c.titre)}</h3>
+              <h3 style="font-size:17px;font-weight:800;color:#f8fafc;margin-bottom:8px;letter-spacing:-0.015em;word-break:break-word">${escapeHTML(c.titre)}</h3>
               <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:14px">${escapeHTML(c.resume || "Document de formation et ressources associées.")}</p>
               ${hasDoc ? `
                 <div style="padding:9px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
@@ -573,14 +573,14 @@
           </div>
         </section>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start">
           <section class="panel">
             <div class="panel-head">
               <h2>Notes / Contenu de secours</h2>
               <span>ÉDITION</span>
             </div>
             <div class="panel-body" style="padding:0">
-              <textarea id="docEditorTextarea" style="width:100%;min-height:420px;padding:22px;border:0;background:var(--bg);color:var(--text);font-size:13px;line-height:1.7;resize:vertical;outline:none">${escapeHTML(course.contenu || "")}</textarea>
+              <textarea id="docEditorTextarea" style="width:100%;min-height:360px;padding:18px;border:0;background:var(--bg);color:var(--text);font-size:13px;line-height:1.7;resize:vertical;outline:none">${escapeHTML(course.contenu || "")}</textarea>
             </div>
           </section>
 
@@ -589,7 +589,7 @@
               <h2>Aperçu</h2>
               <span>RENDU EN DIRECT</span>
             </div>
-            <div class="panel-body" id="docPreviewPane" style="min-height:420px;background:var(--bg);padding:22px">
+            <div class="panel-body" id="docPreviewPane" style="min-height:360px;background:var(--bg);padding:18px">
               ${escapeMarkdownToHTML(course.contenu || "")}
             </div>
           </section>
@@ -600,10 +600,10 @@
             <h2>Présentation &amp; ressources</h2>
             <span>${escapeHTML(course.categorie || "Formation")}</span>
           </div>
-          <div class="panel-body" style="padding:26px;background:var(--bg)">
+          <div class="panel-body" style="padding:20px;background:var(--bg)">
             ${course.docUrl
               ? `<div style="margin-bottom:20px;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-                  <div>
+                  <div style="min-width:0;flex:1 1 200px">
                     <div style="font-size:12px;color:var(--muted)">Document Google Doc officiel</div>
                     <div style="font-size:13px;color:#93c5fd;word-break:break-all">${escapeHTML(course.docUrl)}</div>
                   </div>
