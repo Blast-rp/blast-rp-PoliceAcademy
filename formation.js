@@ -4,6 +4,7 @@
       id: "test_psychologique",
       titre: "Test Psychologique",
       categorie: "Évaluation initiale",
+      cardColor: "",
       resume: "Évaluation de la stabilité émotionnelle, de la prise de décision et de la gestion du stress.",
       docUrl: "",
       contenu: "# Test Psychologique\n\n## Objectifs\n- Évaluer la maîtrise de soi en situation de pression.\n- Vérifier la capacité d'analyse et d'écoute active.\n\n## Déroulement\n1. Entretien individuel.\n2. Mises en situation verbales.\n3. Débriefing et avis de l'instructeur."
@@ -12,6 +13,7 @@
       id: "istc",
       titre: "I.S.T.C",
       categorie: "Fondamentaux",
+      cardColor: "",
       resume: "Introduction et standardisation des techniques de commandement et de discipline.",
       docUrl: "",
       contenu: "# I.S.T.C\n\n## Points clés\n- Règles de tenue, de discipline et de chaîne de commandement.\n- Procédures de base de l'Académie.\n\n## Critères de validation\n- Respect des consignes et ponctualité."
@@ -20,6 +22,7 @@
       id: "radio_communication",
       titre: "Radio & Communication",
       categorie: "Opérations",
+      cardColor: "",
       resume: "Codes radio, clarté des transmissions, priorité des messages et comptes rendus.",
       docUrl: "",
       contenu: "# Radio & Communication\n\n## Règles de transmission\n- Parler calmement, clairement et brièvement.\n- Annoncer l'indicatif, la position et la nature de l'intervention.\n\n## Exercices pratiques\n- Patrouille simulée avec trafic radio soutenu."
@@ -28,6 +31,7 @@
       id: "procedure",
       titre: "Procédure",
       categorie: "Cadre légal",
+      cardColor: "",
       resume: "Contrôles d'identité, fouilles, interpellations, droits et rédaction des rapports.",
       docUrl: "",
       contenu: "# Procédure\n\n## Étapes d'intervention\n1. Sécurisation du périmètre.\n2. Prise de contact et notification du motif.\n3. Respect strict des droits de la personne.\n4. Traçabilité dans le rapport d'intervention."
@@ -36,6 +40,7 @@
       id: "intervention",
       titre: "Intervention",
       categorie: "Terrain",
+      cardColor: "",
       resume: "Gestion des situations sensibles, placement des unités, périmètres et coordination.",
       docUrl: "",
       contenu: "# Intervention\n\n## Principes tactiques\n- Communication entre binômes et unités de soutien.\n- Adaptation de la posture au niveau de menace.\n- Sécurisation des civils et des blessés."
@@ -44,6 +49,7 @@
       id: "first_lincoln",
       titre: "First Lincoln",
       categorie: "Patrouille",
+      cardColor: "",
       resume: "Première patrouille encadrée en unité standard : conduite, observation et application.",
       docUrl: "",
       contenu: "# First Lincoln\n\n## Objectif de la patrouille\n- Appliquer l'ensemble des modules précédents en conditions réelles.\n\n## Évaluation finale\n- Autonomie opérationnelle, rigueur et esprit d'équipe."
@@ -79,11 +85,45 @@
     }
   }
 
+  function sanitizeHexColor(raw) {
+    const val = String(raw || "").trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+      return val.toLowerCase();
+    }
+    if (/^#[0-9a-fA-F]{3}$/.test(val)) {
+      const r = val[1], g = val[2], b = val[3];
+      return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+    }
+    return "";
+  }
+
+  function hexToRgba(hex, alpha = 0.14) {
+    const clean = sanitizeHexColor(hex);
+    if (!clean) return `rgba(96, 165, 250, ${alpha})`;
+    const r = parseInt(clean.slice(1, 3), 16);
+    const g = parseInt(clean.slice(3, 5), 16);
+    const b = parseInt(clean.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function getCourseCardTheme(course) {
+    const base = getCategoryAccent(course?.categorie);
+    const custom = sanitizeHexColor(course?.cardColor);
+    if (!custom) return base;
+    return {
+      accent: custom,
+      soft: hexToRgba(custom, 0.15),
+      surfaceTint: hexToRgba(custom, 0.05),
+      code: base.code
+    };
+  }
+
   function normalizeCourse(raw, idx = 0) {
     return {
       id: String(raw?.id ?? raw?.slug ?? raw?.titre ?? `course_${idx + 1}`),
       titre: String(raw?.titre || "Formation sans titre").trim(),
       categorie: String(raw?.categorie || "Formation P.A.").trim(),
+      cardColor: sanitizeHexColor(raw?.cardColor ?? raw?.card_color ?? ""),
       resume: String(raw?.resume || "").trim(),
       docUrl: sanitizeUrl(raw?.docUrl ?? raw?.doc_url ?? raw?.goc_url ?? raw?.goc ?? ""),
       contenu: String(raw?.contenu ?? ""),
@@ -134,6 +174,7 @@
         {
           ...row,
           id,
+          cardColor: row.cardColor ?? row.card_color ?? localMatch?.cardColor ?? "",
           docUrl: row.docUrl ?? row.doc_url ?? row.goc_url ?? row.goc ?? localMatch?.docUrl ?? ""
         },
         idx
@@ -165,6 +206,12 @@
 
     const fullPayload = {
       ...basePayload,
+      doc_url: normalized.docUrl || null,
+      card_color: normalized.cardColor || null
+    };
+
+    const docOnlyPayload = {
+      ...basePayload,
       doc_url: normalized.docUrl || null
     };
 
@@ -172,11 +219,18 @@
       .from("pa_formations")
       .upsert(fullPayload, { onConflict: "id" });
 
-    if (error && /column|schema cache|doc_url/i.test(error.message || "")) {
-      const retry = await supabaseClient
+    if (error && /column|schema cache|doc_url|card_color/i.test(error.message || "")) {
+      const retryDoc = await supabaseClient
         .from("pa_formations")
-        .upsert(basePayload, { onConflict: "id" });
-      error = retry.error;
+        .upsert(docOnlyPayload, { onConflict: "id" });
+      if (retryDoc.error && /column|schema cache|doc_url/i.test(retryDoc.error.message || "")) {
+        const retryBase = await supabaseClient
+          .from("pa_formations")
+          .upsert(basePayload, { onConflict: "id" });
+        error = retryBase.error;
+      } else {
+        error = retryDoc.error;
+      }
     }
 
     if (error) {
@@ -333,10 +387,17 @@
                 <input id="newCourseCategory" type="text" placeholder="Ex. Terrain / Spécialisation">
               </div>
               <div class="field">
+                <label for="newCourseColor">Couleur de la carte</label>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <input id="newCourseColor" type="color" value="#60a5fa" style="width:48px;height:38px;padding:2px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--bg);cursor:pointer">
+                  <button class="btn-ghost" type="button" id="resetNewCourseColorBtn" style="padding:8px 10px;font-size:12px">Auto</button>
+                </div>
+              </div>
+              <div class="field">
                 <label for="newCourseDocUrl">Lien Google Doc (GDOC)</label>
                 <input id="newCourseDocUrl" type="url" placeholder="https://docs.google.com/document/d/...">
               </div>
-              <div class="field">
+              <div class="field" style="grid-column:1 / -1">
                 <label for="newCourseSummary">Résumé court (affiché sur la carte)</label>
                 <input id="newCourseSummary" type="text" placeholder="Ex. Maîtrise du véhicule en intervention urgente.">
               </div>
@@ -385,6 +446,16 @@
         $("newCourseModal")?.classList.toggle("hidden");
         $("newCourseTitle")?.focus();
       });
+      $("newCourseColor")?.addEventListener("input", (e) => {
+        e.target.dataset.custom = "1";
+      });
+      $("resetNewCourseColorBtn")?.addEventListener("click", () => {
+        const picker = $("newCourseColor");
+        if (picker) {
+          picker.dataset.custom = "";
+          picker.value = "#60a5fa";
+        }
+      });
       $("cancelNewCourseBtn")?.addEventListener("click", () => {
         $("newCourseModal")?.classList.add("hidden");
       });
@@ -393,6 +464,9 @@
         const titre = $("newCourseTitle").value.trim();
         if (!titre) return;
         const categorie = $("newCourseCategory").value.trim() || "Formation P.A.";
+        const cardColor = $("newCourseColor")?.dataset.custom === "1"
+          ? sanitizeHexColor($("newCourseColor")?.value || "")
+          : "";
         const docUrl = sanitizeUrl($("newCourseDocUrl")?.value || "");
         const resume = $("newCourseSummary").value.trim() || "Document de formation de l'Académie.";
         const id = titre
@@ -406,6 +480,7 @@
           id,
           titre,
           categorie,
+          cardColor,
           resume,
           docUrl,
           contenu: `# ${titre}\n\n## Objectifs\n- \n\n## Déroulement\n- `
@@ -465,17 +540,38 @@
       return;
     }
 
+    const presets = ["#38bdf8", "#818cf8", "#2dd4bf", "#34d399", "#fbbf24", "#fb923c", "#f87171", "#e879f9"];
+    const editable = canManageCourses();
+
     grid.innerHTML = filtered.map((c) => {
-      const style = getCategoryAccent(c.categorie);
+      const style = getCourseCardTheme(c);
       const hasDoc = Boolean(c.docUrl);
       const docBadge = hasDoc
         ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(52,211,153,0.14);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35)">GDOC lié</span>`
         : `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(148,163,184,0.12);color:var(--muted);border:1px solid var(--line)">GDOC à ajouter</span>`;
 
+      const colorControls = editable ? `
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap" title="Couleurs rapides">
+            ${presets.map((hex) => {
+              const isSelected = style.accent.toLowerCase() === hex;
+              return `<button type="button" data-quick-color="${escapeHTML(c.id)}" data-hex="${hex}" aria-label="Couleur ${hex}" style="width:18px;height:18px;border-radius:50%;border:${isSelected ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.25)"};background:${hex};cursor:pointer;padding:0;transform:${isSelected ? "scale(1.12)" : "scale(1)"}"></button>`;
+            }).join("")}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <label style="font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+              <span>Perso</span>
+              <input type="color" data-pick-color="${escapeHTML(c.id)}" value="${escapeHTML(style.accent)}" style="width:24px;height:22px;padding:0;border:0;background:transparent;cursor:pointer">
+            </label>
+            ${c.cardColor ? `<button type="button" data-clear-color="${escapeHTML(c.id)}" style="font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer">Auto</button>` : ""}
+          </div>
+        </div>
+      ` : "";
+
       return `
         <article
           class="panel"
-          style="display:flex;flex-direction:column;justify-content:space-between;border-top:3px solid ${style.accent};border-radius:12px;overflow:hidden;transition:transform 0.15s ease,border-color 0.15s ease"
+          style="display:flex;flex-direction:column;justify-content:space-between;border-top:3px solid ${style.accent};border-radius:12px;overflow:hidden;background:linear-gradient(180deg, ${style.surfaceTint || "rgba(255,255,255,0.02)"}, var(--panel) 95px);transition:transform 0.15s ease,border-color 0.15s ease"
         >
           <div>
             <div class="panel-head" style="background:${style.soft};border-bottom:1px solid var(--line)">
@@ -487,24 +583,57 @@
             </div>
             <div class="panel-body" style="padding:18px">
               <h3 style="font-size:17px;font-weight:800;color:#f8fafc;margin-bottom:8px;letter-spacing:-0.015em;word-break:break-word">${escapeHTML(c.titre)}</h3>
-              <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:14px">${escapeHTML(c.resume || "Document de formation et ressources associées.")}</p>
+              <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:10px">${escapeHTML(c.resume || "Document de formation et ressources associées.")}</p>
               ${hasDoc ? `
                 <div style="padding:9px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                   Google Doc : ${escapeHTML(c.docUrl)}
                 </div>
               ` : ""}
+              ${colorControls}
             </div>
           </div>
           <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,0.14)">
             <button class="btn-ghost" type="button" onclick="window.FormationModule.openCourseDoc('${escapeHTML(c.id)}')">Fiche &amp; lien</button>
             ${hasDoc
               ? `<a class="btn-primary" href="${escapeHTML(c.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">Ouvrir le GDOC ↗</a>`
-              : `<button class="btn-primary" type="button" onclick="window.FormationModule.openCourseDoc('${escapeHTML(c.id)}')">${canManageCourses() ? "+ Ajouter le lien GDOC" : "Voir la fiche"}</button>`
+              : `<button class="btn-primary" type="button" onclick="window.FormationModule.openCourseDoc('${escapeHTML(c.id)}')">${editable ? "+ Ajouter le lien GDOC" : "Voir la fiche"}</button>`
             }
           </div>
         </article>
       `;
     }).join("");
+
+    if (editable) {
+      const applyCourseColor = async (courseId, hexValue) => {
+        const target = coursesCache.find((item) => String(item.id) === String(courseId));
+        if (!target) return;
+        const cleanHex = sanitizeHexColor(hexValue);
+        const updated = normalizeCourse({ ...target, cardColor: cleanHex });
+        renderCards();
+        await persistCourse(updated);
+      };
+
+      grid.querySelectorAll("[data-quick-color]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          applyCourseColor(btn.getAttribute("data-quick-color"), btn.getAttribute("data-hex"));
+        });
+      });
+
+      grid.querySelectorAll("[data-pick-color]").forEach((input) => {
+        input.addEventListener("change", (e) => {
+          e.stopPropagation();
+          applyCourseColor(input.getAttribute("data-pick-color"), e.target.value);
+        });
+      });
+
+      grid.querySelectorAll("[data-clear-color]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          applyCourseColor(btn.getAttribute("data-clear-color"), "");
+        });
+      });
+    }
   }
 
   function openCourseDoc(courseId) {
@@ -518,7 +647,7 @@
     activeCourseId = course.id;
     if (crumb) crumb.textContent = `Formations / ${course.titre}`;
     const editable = canManageCourses();
-    const style = getCategoryAccent(course.categorie);
+    const style = getCourseCardTheme(course);
 
     pageContent.innerHTML = `
       <div class="page-heading" style="border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:20px">
@@ -552,6 +681,13 @@
               <div class="field">
                 <label for="docCategoryInput">Catégorie</label>
                 <input id="docCategoryInput" type="text" value="${escapeHTML(course.categorie || "")}">
+              </div>
+              <div class="field">
+                <label for="docColorInput">Couleur de la carte</label>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <input id="docColorInput" type="color" value="${escapeHTML(style.accent)}" style="width:48px;height:38px;padding:2px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--bg);cursor:pointer">
+                  <button class="btn-ghost" type="button" id="clearDocColorBtn" style="padding:8px 10px;font-size:12px">Auto (catégorie)</button>
+                </div>
               </div>
               <div class="field" style="grid-column:1 / -1">
                 <label for="docUrlInput">Lien Google Doc (GDOC)</label>
@@ -623,6 +759,17 @@
       $("docTitleInput")?.addEventListener("input", (e) => {
         if ($("docHeadingTitle")) $("docHeadingTitle").textContent = e.target.value || "Formation";
       });
+      $("docColorInput")?.addEventListener("input", (e) => {
+        e.target.dataset.cleared = "";
+      });
+      $("clearDocColorBtn")?.addEventListener("click", () => {
+        const picker = $("docColorInput");
+        const autoStyle = getCategoryAccent($("docCategoryInput")?.value || course.categorie);
+        if (picker) {
+          picker.dataset.cleared = "1";
+          picker.value = autoStyle.accent;
+        }
+      });
       $("docEditorTextarea")?.addEventListener("input", syncLivePreview);
 
       document.querySelectorAll("[data-snippet]").forEach((btn) => {
@@ -632,11 +779,14 @@
       $("saveCourseDocBtn")?.addEventListener("click", async () => {
         const titre = ($("docTitleInput")?.value || "").trim() || course.titre;
         const categorie = ($("docCategoryInput")?.value || "").trim() || "Formation P.A.";
+        const cardColor = $("docColorInput")?.dataset.cleared === "1"
+          ? ""
+          : sanitizeHexColor($("docColorInput")?.value || course.cardColor || "");
         const docUrl = sanitizeUrl($("docUrlInput")?.value || "");
         const resume = ($("docSummaryInput")?.value || "").trim();
         const contenu = $("docEditorTextarea")?.value ?? course.contenu;
 
-        const updated = normalizeCourse({ ...course, titre, categorie, docUrl, resume, contenu });
+        const updated = normalizeCourse({ ...course, titre, categorie, cardColor, docUrl, resume, contenu });
 
         const statusEl = $("docSaveStatus");
         if (statusEl) {
