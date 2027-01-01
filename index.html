@@ -564,6 +564,7 @@ body.theme-light .btn-danger:hover{color:#fff}
         <span class="dev-pill hidden" id="devBadge">DEV MODE</span>
         <div class="status-chip"><span class="status-dot"></span> OPÉRATIONNEL</div>
         <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-label="Changer le thème" title="Passer en mode clair / sombre"></button>
+        <button type="button" class="theme-toggle-btn" id="soundToggleBtn" aria-label="Activer ou désactiver le son des clics" title="Son des clics"></button>
         <div class="clock-chip" id="mdtClock">--:--:--</div>
       </div>
     </header>
@@ -609,6 +610,7 @@ const pageFolderMap={
 
 const STORAGE_PAGE_KEY="mdt_pa_current_page";
 const STORAGE_THEME_KEY="mdt_pa_theme_v1";
+const STORAGE_SOUND_KEY="mdt_pa_click_sound_v1";
 
 function getSavedTheme(){
   try{
@@ -649,6 +651,78 @@ document.getElementById("themeToggleBtn")?.addEventListener("click",()=>{
   const next=document.body.classList.contains("theme-light")?"dark":"light";
   applyTheme(next);
 });
+
+const CLICK_SOUND_URL = "Record (online-voice-recorder.com).mp3";
+const clickAudio = new Audio(CLICK_SOUND_URL);
+clickAudio.preload = "auto";
+clickAudio.volume = 0.5;
+
+function getSavedSoundEnabled(){
+  try{
+    return localStorage.getItem(STORAGE_SOUND_KEY)!=="off";
+  }catch(_){
+    return true;
+  }
+}
+
+let isClickSoundEnabled = getSavedSoundEnabled();
+
+function updateSoundToggleButton(){
+  const btn = document.getElementById("soundToggleBtn");
+  if(!btn)return;
+  if(isClickSoundEnabled){
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+    btn.title = "Son des clics activé (cliquer pour couper)";
+    btn.setAttribute("aria-label", "Couper le son des clics");
+  }else{
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+    btn.title = "Son des clics coupé (cliquer pour activer)";
+    btn.setAttribute("aria-label", "Activer le son des clics");
+  }
+}
+
+function setClickSoundEnabled(enabled){
+  isClickSoundEnabled = !!enabled;
+  if(!isClickSoundEnabled){
+    try{
+      clickAudio.pause();
+      clickAudio.currentTime = 0;
+    }catch(_){}
+  }
+  try{
+    localStorage.setItem(STORAGE_SOUND_KEY, isClickSoundEnabled ? "on" : "off");
+  }catch(_){}
+  updateSoundToggleButton();
+}
+
+updateSoundToggleButton();
+
+document.getElementById("soundToggleBtn")?.addEventListener("click",()=>{
+  setClickSoundEnabled(!isClickSoundEnabled);
+});
+
+function playClickSound(){
+  if(!isClickSoundEnabled)return;
+  try{
+    clickAudio.currentTime = 0;
+    const promise = clickAudio.play();
+    if(promise && typeof promise.catch === "function"){
+      promise.catch(()=>{});
+    }
+  }catch(_){}
+}
+
+document.addEventListener(
+  "click",
+  (event)=>{
+    const interactiveTarget = event.target.closest(
+      "button, a[href], [role='button'], .nav-item, .module-card, .folder-toggle, .theme-toggle-btn"
+    );
+    if(!interactiveTarget || interactiveTarget.disabled)return;
+    playClickSound();
+  },
+  true
+);
 
 function getSavedPage(){
   try{
@@ -1166,3 +1240,4 @@ initializeAuth().catch(err=>{
 </script>
 </body>
 </html>
+```[cite: 12]
