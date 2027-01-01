@@ -3,39 +3,38 @@ window.PPAPDCModule = (function () {
     ppa: {
       id: "ppa",
       title: "PPA",
-      category: "Évaluation",
-      summary: "Évaluation dédiée au module PPA : règles, mise en situation et conformité.",
-      docUrl: "",
+      category: "Habilitation",
+      summary: "Port d'arme et réglementation : conditions d'usage, légitime défense, sécurité et rapport.",
       questions: [
         {
           id: "ppa_q1",
-          question: "Quel est l'objectif principal de l'évaluation PPA ?",
+          question: "Quelle règle encadre l'utilisation de l'arme de service dans le cadre du PPA ?",
           options: [
-            "Vérifier la maîtrise des règles et la rigueur d'application",
-            "Aller le plus vite possible sans vérifier les consignes",
-            "Ignorer les étapes de contrôle"
+            "L'usage doit être strictement nécessaire, proportionné et conforme au cadre légal",
+            "L'arme peut être dégainée par précaution dès qu'un citoyen paraît nerveux",
+            "Aucun compte rendu n'est requis après un tir ou une menace armée"
           ],
           correctIndices: [0],
           correctIndex: 0
         },
         {
           id: "ppa_q2",
-          question: "Quelle attitude adopter si un point de règle PPA prête à confusion ?",
+          question: "Que doit faire l'agent immédiatement après un incident impliquant son arme ?",
           options: [
-            "Appliquer une règle inventée sur le moment",
-            "Demander clarification à l'encadrement et vérifier le protocole officiel",
-            "Ne pas en tenir compte"
+            "Ranger l'arme et reprendre la patrouille sans rien signaler",
+            "Sécuriser la zone, porter assistance si nécessaire et rédiger un rapport détaillé",
+            "Attendre la fin de service pour en parler"
           ],
           correctIndices: [1],
           correctIndex: 1
         },
         {
           id: "ppa_q3",
-          question: "Comment conclure correctement une mise en situation PPA ?",
+          question: "Quelle est la règle de base de sécurité lors de la manipulation d'une arme ?",
           options: [
-            "Quitter la zone sans informer personne",
-            "Vérifier la sécurité finale, rendre compte et rédiger un retour clair",
-            "Attendre qu'un supérieur devine le résultat"
+            "Garder le doigt sur la détente en permanence",
+            "Toujours considérer l'arme comme chargée, orientée en direction sûre, doigt hors détente",
+            "Vérifier l'état de l'arme uniquement à l'armurerie"
           ],
           correctIndices: [1],
           correctIndex: 1
@@ -45,42 +44,41 @@ window.PPAPDCModule = (function () {
     pdc: {
       id: "pdc",
       title: "PDC",
-      category: "Évaluation",
-      summary: "Évaluation dédiée au module PDC : vigilance, maîtrise et exécution sur le terrain.",
-      docUrl: "",
+      category: "Conduite",
+      summary: "Conduite d'intervention et de poursuite : maîtrise du véhicule, trajectoires, sécurité routière.",
       questions: [
         {
           id: "pdc_q1",
-          question: "Quel réflexe est indispensable dès le début d'une épreuve PDC ?",
+          question: "Quelle est la priorité absolue lors d'une conduite en intervention urgente (PDC) ?",
           options: [
-            "Analyser l'environnement, les consignes et les conditions de sécurité",
-            "Démarrer sans écouter les instructions",
-            "Négliger les angles morts et la signalisation"
+            "Aller le plus vite possible quelle que soit la circulation",
+            "La sécurité des usagers, des piétons et des unités engagées",
+            "Doubler par la droite sur les trottoirs"
           ],
-          correctIndices: [0],
-          correctIndex: 0
+          correctIndices: [1],
+          correctIndex: 1
         },
         {
           id: "pdc_q2",
-          question: "Comment réagir face à un imprévu durant une session PDC ?",
+          question: "Comment aborder un carrefour ou une zone à faible visibilité en intervention ?",
           options: [
-            "Garder son calme, adapter sa conduite/action au cadre prévu et annoncer si nécessaire",
-            "Paniquer et brusquer les manœuvres",
-            "Quitter l'exercice sans prévenir"
+            "Maintenir sa vitesse maximale sans ralentir",
+            "Réduire l'allure, vérifier les angles morts et adapter sa trajectoire",
+            "Couper les avertisseurs pour surprendre les autres conducteurs"
           ],
-          correctIndices: [0],
-          correctIndex: 0
+          correctIndices: [1],
+          correctIndex: 1
         },
         {
           id: "pdc_q3",
-          question: "Pourquoi le débriefing après un test PDC est-il important ?",
+          question: "Quel rôle joue la communication radio pendant une poursuite ou conduite dynamique ?",
           options: [
-            "Pour identifier les points forts, corriger les erreurs et valider les acquis",
-            "Uniquement pour noter la durée totale",
-            "Il n'apporte rien de particulier"
+            "Aucun, seul le conducteur compte",
+            "Informer clairement de la position, de la direction et de l'évolution de la situation",
+            "Parler uniquement une fois la poursuite terminée"
           ],
-          correctIndices: [0],
-          correctIndex: 0
+          correctIndices: [1],
+          correctIndex: 1
         }
       ]
     }
@@ -91,20 +89,6 @@ window.PPAPDCModule = (function () {
 
   function cloneSet(obj) {
     return JSON.parse(JSON.stringify(obj));
-  }
-
-  function sanitizeUrl(raw) {
-    const val = String(raw || "").trim();
-    if (!val) return "";
-    try {
-      const parsed = new URL(val);
-      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-        return parsed.toString();
-      }
-      return "";
-    } catch (_) {
-      return "";
-    }
   }
 
   function makeUuid() {
@@ -158,7 +142,6 @@ window.PPAPDCModule = (function () {
       title: String(customSet?.title || fallbackSet.title).trim() || fallbackSet.title,
       category: String(customSet?.category || fallbackSet.category).trim() || fallbackSet.category,
       summary: String(customSet?.summary ?? fallbackSet.summary),
-      docUrl: sanitizeUrl(customSet?.docUrl ?? customSet?.doc_url ?? customSet?.goc_url ?? fallbackSet?.docUrl ?? ""),
       questions: Array.isArray(customSet?.questions) && customSet.questions.length
         ? customSet.questions.map((q, qIdx) => {
             const opts = Array.isArray(q?.options) && q.options.length >= 2
@@ -177,17 +160,18 @@ window.PPAPDCModule = (function () {
     };
   }
 
-  function loadLocalSets() {
-    const base = {
-      ppa: cloneSet(DEFAULT_EXAM_SETS.ppa),
-      pdc: cloneSet(DEFAULT_EXAM_SETS.pdc)
-    };
+  function loadExamSets() {
+    const base = {};
+    Object.keys(DEFAULT_EXAM_SETS).forEach((key) => {
+      base[key] = cloneSet(DEFAULT_EXAM_SETS[key]);
+    });
+
     try {
       const raw = localStorage.getItem(LOCAL_SETS_KEY);
       if (!raw) return base;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        ["ppa", "pdc"].forEach((key) => {
+        Object.keys(base).forEach((key) => {
           if (parsed[key] && typeof parsed[key] === "object") {
             base[key] = sanitizeSingleSet(key, parsed[key], base[key]);
           }
@@ -196,10 +180,11 @@ window.PPAPDCModule = (function () {
     } catch (err) {
       console.warn("[PPA/PDC] Erreur chargement local des cartes :", err);
     }
+
     return base;
   }
 
-  function saveLocalSets(setsObj) {
+  function saveExamSets(setsObj) {
     try {
       localStorage.setItem(LOCAL_SETS_KEY, JSON.stringify(setsObj));
     } catch (err) {
@@ -207,7 +192,7 @@ window.PPAPDCModule = (function () {
     }
   }
 
-  let examSets = loadLocalSets();
+  let examSets = loadExamSets();
   let selectedCardSetId = "ppa";
   let lastFetchedRows = [];
 
@@ -255,53 +240,65 @@ window.PPAPDCModule = (function () {
 
     const { data, error } = await supabaseClient
       .from("pa_exam_sets")
-      .select("id, data")
-      .in("id", ["ppa", "pdc"]);
+      .select("id, data");
 
     if (error) {
-      console.warn("[PPA/PDC] Erreur lecture Supabase pa_exam_sets :", error.message);
       return examSets;
     }
 
-    const next = {
-      ppa: cloneSet(DEFAULT_EXAM_SETS.ppa),
-      pdc: cloneSet(DEFAULT_EXAM_SETS.pdc)
-    };
-    const foundIds = new Set();
-
     if (Array.isArray(data)) {
+      const next = {};
+      Object.keys(DEFAULT_EXAM_SETS).forEach((key) => {
+        next[key] = cloneSet(DEFAULT_EXAM_SETS[key]);
+      });
+
       data.forEach((row) => {
         const key = String(row?.id || "").trim();
         if (next[key] && row?.data && typeof row.data === "object") {
           next[key] = sanitizeSingleSet(key, row.data, next[key]);
-          foundIds.add(key);
         }
       });
-    }
 
-    examSets = next;
-    saveLocalSets(examSets);
-
-    const missing = ["ppa", "pdc"].filter((k) => !foundIds.has(k));
-    if (missing.length && getExamPerms().canOpenCard) {
-      await supabaseClient
-        .from("pa_exam_sets")
-        .upsert(
-          missing.map((k) => ({
-            id: k,
-            data: examSets[k],
-            updated_at: new Date().toISOString()
-          })),
-          { onConflict: "id" }
-        );
+      examSets = next;
+      saveExamSets(examSets);
     }
 
     return examSets;
   }
 
   async function fetchRookieExamSet(setId) {
-    await syncExamSetsFromRemote();
+    const { supabaseClient } = getCtx();
     const fallback = getExamSetById(setId);
+
+    if (!supabaseClient) {
+      return {
+        ...fallback,
+        questions: fallback.questions.map((q) => ({
+          id: q.id,
+          question: q.question,
+          options: q.options
+        }))
+      };
+    }
+
+    const { data, error } = await supabaseClient.rpc("get_exam_questions_for_rookie", {
+      p_set_id: setId
+    });
+
+    if (!error && data && typeof data === "object" && data.ok === true && Array.isArray(data.questions)) {
+      return {
+        id: String(data.id || setId),
+        title: String(data.title || fallback.title),
+        category: String(data.category || fallback.category),
+        summary: String(data.summary ?? fallback.summary),
+        questions: data.questions.map((q, idx) => ({
+          id: String(q?.id || `${setId}_q${idx + 1}`),
+          question: String(q?.question ?? ""),
+          options: Array.isArray(q?.options) ? q.options.map((o) => String(o ?? "")) : []
+        }))
+      };
+    }
+
     return {
       ...fallback,
       questions: fallback.questions.map((q) => ({
@@ -319,10 +316,10 @@ window.PPAPDCModule = (function () {
 
     const { supabaseClient } = getCtx();
     examSets[setId] = sanitizeSingleSet(setId, setObj, DEFAULT_EXAM_SETS[setId] || setObj);
-    saveLocalSets(examSets);
+    saveExamSets(examSets);
 
     if (!supabaseClient) {
-      return { ok: false, remote: false, error: "Client Supabase non connecté." };
+      return { ok: true, remote: false };
     }
 
     const { error } = await supabaseClient
@@ -351,7 +348,7 @@ window.PPAPDCModule = (function () {
 
     const { supabaseClient } = getCtx();
     examSets[setId] = cloneSet(DEFAULT_EXAM_SETS[setId]);
-    saveLocalSets(examSets);
+    saveExamSets(examSets);
 
     if (!supabaseClient) {
       return { ok: true, remote: false };
@@ -359,17 +356,11 @@ window.PPAPDCModule = (function () {
 
     const { error } = await supabaseClient
       .from("pa_exam_sets")
-      .upsert(
-        [{
-          id: setId,
-          data: examSets[setId],
-          updated_at: new Date().toISOString()
-        }],
-        { onConflict: "id" }
-      );
+      .delete()
+      .eq("id", setId);
 
     if (error) {
-      console.warn("[PPA/PDC] Erreur reset pa_exam_sets :", error.message, error);
+      console.warn("[PPA/PDC] Erreur DELETE reset pa_exam_sets :", error.message, error);
       return { ok: true, remote: false, error: error.message };
     }
 
@@ -387,8 +378,8 @@ window.PPAPDCModule = (function () {
   function detectSetIdFromText(text) {
     const t = String(text || "").toLowerCase();
     if (!t) return null;
-    if (/\bppa\b/.test(t)) return "ppa";
-    if (/\bpdc\b/.test(t)) return "pdc";
+    if (t.includes("pdc") || t.includes("conduite")) return "pdc";
+    if (t.includes("ppa") || t.includes("arme")) return "ppa";
     return null;
   }
 
@@ -399,20 +390,13 @@ window.PPAPDCModule = (function () {
     return detectSetIdFromText(rec.exam_title);
   }
 
-  function isPpaPdcRecord(rec) {
-    if (!rec) return false;
-    const id = String(rec.exam_set_id || "").trim().toLowerCase();
-    if (id === "ppa" || id === "pdc") return true;
-    const title = String(rec.exam_title || "").toLowerCase();
-    return /\bppa\b/.test(title) || /\bpdc\b/.test(title);
-  }
-
   function loadLocalCodes() {
     try {
       const raw = localStorage.getItem(LOCAL_CODES_KEY);
       const list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list : [];
     } catch (err) {
+      console.warn("[PPA/PDC] Erreur lecture localStorage des codes :", err);
       return [];
     }
   }
@@ -420,7 +404,9 @@ window.PPAPDCModule = (function () {
   function saveLocalCodes(list) {
     try {
       localStorage.setItem(LOCAL_CODES_KEY, JSON.stringify(list));
-    } catch (err) {}
+    } catch (err) {
+      console.warn("[PPA/PDC] Erreur écriture localStorage des codes :", err);
+    }
   }
 
   function normalizeSubmissions(record) {
@@ -431,7 +417,7 @@ window.PPAPDCModule = (function () {
       return [{
         candidate_name: record.candidate_name || "Candidat",
         exam_set_id: record.exam_set_id || record.answers?._questionnaire_id || resolveSetIdFromRecord(record),
-        exam_set_title: record.exam_set_title || record.answers?._questionnaire_title || record.exam_title || "PPA / PDC",
+        exam_set_title: record.exam_set_title || record.answers?._questionnaire_title || record.exam_title || "Examen PPA/PDC",
         score: record.score || "Reçu",
         answers: record.answers || null,
         submitted_at: record.submitted_at || null
@@ -520,7 +506,7 @@ window.PPAPDCModule = (function () {
     const record = {
       id: makeUuid(),
       code,
-      exam_title: (examTitle || (setObj ? `Examen ${setObj.title}` : "Session PPA / PDC")).trim(),
+      exam_title: (examTitle || (setObj ? `Examen ${setObj.title}` : "Session Examens PPA / PDC")).trim(),
       exam_set_id: setObj ? setObj.id : null,
       created_by_discord_id: String(currentMember?.discord_id || ""),
       created_by_name: String(currentMember?.display_name || "Membre P.A."),
@@ -533,37 +519,42 @@ window.PPAPDCModule = (function () {
       score: null
     };
 
-    if (!supabaseClient) {
-      const localList = loadLocalCodes();
-      localList.unshift(record);
-      saveLocalCodes(localList);
-      return { record, remote: false, error: "Supabase non connecté" };
+    const localList = loadLocalCodes();
+    localList.unshift(record);
+    saveLocalCodes(localList);
+
+    if (supabaseClient) {
+      const { data, error } = await supabaseClient
+        .from("pa_exam_codes")
+        .insert([record])
+        .select()
+        .maybeSingle();
+
+      if (error) {
+        console.error("[PPA/PDC] Échec INSERT pa_exam_codes :", error.message, error.details, error.hint, error);
+        return { record, remote: false, error: error.message };
+      }
+
+      if (data) {
+        const mergedRow = {
+          ...record,
+          ...data,
+          exam_set_id: resolveSetIdFromRecord(data) || record.exam_set_id || null
+        };
+        const merged = [mergedRow, ...localList.filter((r) => r.code !== mergedRow.code)];
+        saveLocalCodes(merged);
+        return { record: mergedRow, remote: true };
+      }
     }
 
-    const { data, error } = await supabaseClient
-      .from("pa_exam_codes")
-      .insert([record])
-      .select()
-      .maybeSingle();
-
-    if (error) {
-      console.error("[PPA/PDC] Échec INSERT pa_exam_codes :", error.message, error);
-      const localList = loadLocalCodes();
-      localList.unshift(record);
-      saveLocalCodes(localList);
-      return { record, remote: false, error: error.message };
-    }
-
-    const finalRecord = data
-      ? { ...record, ...data, exam_set_id: resolveSetIdFromRecord(data) || record.exam_set_id || null }
-      : record;
-
-    return { record: finalRecord, remote: true };
+    return { record, remote: false };
   }
 
   async function fetchExamCodes() {
     const { supabaseClient } = getCtx();
-    if (!supabaseClient) return loadLocalCodes();
+    const localList = loadLocalCodes();
+
+    if (!supabaseClient) return localList;
 
     const { data, error } = await supabaseClient
       .from("pa_exam_codes")
@@ -572,32 +563,65 @@ window.PPAPDCModule = (function () {
 
     if (error) {
       console.warn("[PPA/PDC] Erreur SELECT pa_exam_codes :", error.message, error);
-      return loadLocalCodes();
+      return localList;
     }
 
-    const rows = Array.isArray(data)
-      ? data.filter(isPpaPdcRecord).map((row) => ({
+    if (!Array.isArray(data)) {
+      return localList;
+    }
+
+    const ppaPdcRows = data.filter((row) => {
+      const c = String(row.code || "").toUpperCase();
+      const setId = resolveSetIdFromRecord(row);
+      return c.startsWith("PP-") || setId === "ppa" || setId === "pdc";
+    });
+
+    const localByCode = new Map();
+    localList.forEach((row) => localByCode.set(String(row.code).toUpperCase(), row));
+
+    const byCode = new Map();
+    ppaPdcRows.forEach((row) => {
+      const key = String(row.code).toUpperCase();
+      const localMatch = localByCode.get(key);
+      const resolvedId = resolveSetIdFromRecord(row) || resolveSetIdFromRecord(localMatch) || null;
+      byCode.set(key, {
+        ...localMatch,
+        ...row,
+        exam_set_id: resolvedId
+      });
+    });
+    localList.forEach((row) => {
+      const key = String(row.code).toUpperCase();
+      if (!byCode.has(key)) {
+        byCode.set(key, {
           ...row,
           exam_set_id: resolveSetIdFromRecord(row) || null
-        }))
-      : [];
+        });
+      }
+    });
 
-    saveLocalCodes(rows);
-    return rows;
+    const combined = Array.from(byCode.values()).sort(
+      (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    );
+    saveLocalCodes(combined);
+    return combined;
   }
 
   async function deleteExamCodeSession(record) {
     if (!getExamPerms().canDeleteSession) {
-      alert("Vous n'avez pas la permission de supprimer une session PPA / PDC.");
+      alert("Vous n'avez pas la permission de supprimer une session d'examen.");
       return;
     }
 
     const { supabaseClient } = getCtx();
     if (!record) return;
+    const targetCode = String(record.code || "").toUpperCase();
 
-    const targetCode = String(record.code || "").trim().toUpperCase();
+    const filteredLocal = loadLocalCodes().filter((item) => String(item.code || "").toUpperCase() !== targetCode);
+    saveLocalCodes(filteredLocal);
+    lastFetchedRows = lastFetchedRows.filter((item) => String(item.code || "").toUpperCase() !== targetCode);
 
-    if (supabaseClient) {
+    if (supabaseClient && targetCode && targetCode !== "DIRECT-PP") {
       const query = record.id
         ? supabaseClient.from("pa_exam_codes").delete().eq("id", record.id).select()
         : supabaseClient.from("pa_exam_codes").delete().ilike("code", targetCode).select();
@@ -613,10 +637,7 @@ window.PPAPDCModule = (function () {
       }
     }
 
-    saveLocalCodes(loadLocalCodes().filter((item) => String(item.code || "").toUpperCase() !== targetCode));
-    lastFetchedRows = lastFetchedRows.filter((item) => String(item.code || "").toUpperCase() !== targetCode);
-
-    document.querySelector("#ppapdcAnswersDrawer")?.remove();
+    document.querySelector("#submissionAnswersDrawer")?.remove();
     await refreshTable();
   }
 
@@ -634,8 +655,10 @@ window.PPAPDCModule = (function () {
 
     const nextSubs = currentSubs.filter((_, i) => i !== idx);
     const lastSub = nextSubs.length ? nextSubs[nextSubs.length - 1] : null;
+    const targetCode = String(record.code || "").toUpperCase();
 
-    const patch = {
+    const updatedRecord = {
+      ...record,
       submissions: nextSubs,
       candidate_name: lastSub ? lastSub.candidate_name : null,
       score: lastSub ? lastSub.score : null,
@@ -643,18 +666,29 @@ window.PPAPDCModule = (function () {
       submitted_at: lastSub ? lastSub.submitted_at : null
     };
 
-    if (supabaseClient) {
+    const nextLocal = loadLocalCodes().map((item) =>
+      String(item.code).toUpperCase() === targetCode ? updatedRecord : item
+    );
+    saveLocalCodes(nextLocal);
+
+    if (supabaseClient && targetCode && targetCode !== "DIRECT-PP") {
+      const patch = {
+        submissions: nextSubs,
+        candidate_name: updatedRecord.candidate_name,
+        score: updatedRecord.score,
+        answers: updatedRecord.answers,
+        submitted_at: updatedRecord.submitted_at
+      };
       const query = record.id
         ? supabaseClient.from("pa_exam_codes").update(patch).eq("id", record.id)
         : supabaseClient.from("pa_exam_codes").update(patch).eq("code", record.code);
       const { error } = await query;
       if (error) {
-        alert("Erreur mise à jour BDD : " + error.message);
-        return;
+        console.warn("[PPA/PDC] Erreur UPDATE soumission pa_exam_codes :", error.message, error);
       }
     }
 
-    document.querySelector("#ppapdcAnswersDrawer")?.remove();
+    document.querySelector("#submissionAnswersDrawer")?.remove();
     await refreshTable();
   }
 
@@ -662,11 +696,25 @@ window.PPAPDCModule = (function () {
     const { supabaseClient } = getCtx();
     const cleanCode = String(rawCode || "").trim().toUpperCase();
     if (!cleanCode) {
-      return { ok: false, error: "Veuillez saisir un code PPA / PDC." };
+      return { ok: false, error: "Veuillez saisir un code d'examen PPA / PDC." };
     }
 
     if (!supabaseClient) {
-      return { ok: false, error: "Connexion base de données indisponible." };
+      const localList = loadLocalCodes();
+      const rec = localList.find((item) => String(item.code || "").trim().toUpperCase() === cleanCode);
+      if (!rec) {
+        return { ok: false, error: "Code d'examen PPA / PDC introuvable ou session supprimée." };
+      }
+      if (new Date(rec.expires_at).getTime() <= Date.now()) {
+        return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
+      }
+      return {
+        ok: true,
+        code: rec.code,
+        exam_title: rec.exam_title,
+        exam_set_id: resolveSetIdFromRecord(rec),
+        expires_at: rec.expires_at
+      };
     }
 
     const { data, error } = await supabaseClient
@@ -676,33 +724,46 @@ window.PPAPDCModule = (function () {
       .maybeSingle();
 
     if (error) {
+      console.warn("[PPA/PDC] Erreur SELECT vérification pa_exam_codes :", error.message, error);
       return { ok: false, error: "Erreur de vérification : " + error.message };
     }
 
-    if (!data || !isPpaPdcRecord(data)) {
-      return { ok: false, error: "Code invalide ou session supprimée." };
+    if (!data) {
+      const localList = loadLocalCodes();
+      saveLocalCodes(localList.filter((item) => String(item.code || "").trim().toUpperCase() !== cleanCode));
+      return { ok: false, error: "Code d'examen PPA / PDC introuvable ou session supprimée." };
     }
 
     if (new Date(data.expires_at).getTime() <= Date.now()) {
       return { ok: false, error: "Ce code a expiré (durée de validité : 1 heure)." };
     }
 
+    const resolvedSetId = resolveSetIdFromRecord(data);
     return {
       ok: true,
       id: data.id,
       code: data.code,
       exam_title: data.exam_title,
-      exam_set_id: resolveSetIdFromRecord(data),
-      expires_at: data.expires_at,
-      submissions: normalizeSubmissions(data)
+      exam_set_id: resolvedSetId,
+      expires_at: data.expires_at
     };
   }
 
-  async function submitExamForRookie(code, candidateName, examSet, answersObj) {
+  async function submitExamForRookie(code, candidateName, examSet, answersObj, options = {}) {
     const { supabaseClient } = getCtx();
     const cleanCode = String(code || "").trim().toUpperCase();
-    const score = computeScore(examSet, answersObj);
-    const submittedAt = new Date().toISOString();
+
+    if (!options.directMemberSession) {
+      const localListCheck = loadLocalCodes();
+      const targetRec = localListCheck.find((item) => String(item.code || "").toUpperCase() === cleanCode);
+      const lockedSetId = resolveSetIdFromRecord(targetRec);
+      if (lockedSetId && examSet?.id !== lockedSetId) {
+        return {
+          ok: false,
+          error: `Ce code correspond uniquement au questionnaire "${getExamSetById(lockedSetId).title}".`
+        };
+      }
+    }
 
     const enrichedAnswers = {
       ...(answersObj || {}),
@@ -710,6 +771,8 @@ window.PPAPDCModule = (function () {
       _questionnaire_title: examSet.title
     };
 
+    const score = computeScore(examSet, answersObj);
+    const submittedAt = new Date().toISOString();
     const entry = {
       candidate_name: candidateName,
       exam_set_id: examSet.id,
@@ -719,42 +782,60 @@ window.PPAPDCModule = (function () {
       submitted_at: submittedAt
     };
 
-    if (!supabaseClient) {
-      return { ok: false, error: "Connexion base de données indisponible." };
+    if (supabaseClient && !options.directMemberSession) {
+      const { data: existing, error: fetchErr } = await supabaseClient
+        .from("pa_exam_codes")
+        .select("*")
+        .ilike("code", cleanCode)
+        .maybeSingle();
+
+      if (fetchErr || !existing) {
+        return { ok: false, error: fetchErr?.message || "Session introuvable ou supprimée dans la base." };
+      }
+
+      if (new Date(existing.expires_at).getTime() <= Date.now()) {
+        return { ok: false, error: "Ce code a expiré." };
+      }
+
+      const prevSubs = normalizeSubmissions(existing);
+      const nextSubs = [...prevSubs, entry];
+
+      const { error: updateErr } = await supabaseClient
+        .from("pa_exam_codes")
+        .update({
+          submissions: nextSubs,
+          candidate_name: candidateName,
+          answers: enrichedAnswers,
+          score,
+          submitted_at: submittedAt
+        })
+        .eq("id", existing.id);
+
+      if (updateErr) {
+        return { ok: false, error: "Erreur d'enregistrement en BDD : " + updateErr.message };
+      }
+
+      return { ok: true, score };
     }
 
-    const { data: existing, error: fetchErr } = await supabaseClient
-      .from("pa_exam_codes")
-      .select("*")
-      .ilike("code", cleanCode)
-      .maybeSingle();
-
-    if (fetchErr || !existing) {
-      return { ok: false, error: fetchErr?.message || "Session introuvable dans la base." };
-    }
-
-    if (new Date(existing.expires_at).getTime() <= Date.now()) {
-      return { ok: false, error: "Ce code a expiré." };
-    }
-
-    const prevSubs = normalizeSubmissions(existing);
-    const nextSubs = [...prevSubs, entry];
-
-    const { error: updateErr } = await supabaseClient
-      .from("pa_exam_codes")
-      .update({
-        submissions: nextSubs,
-        candidate_name: candidateName,
-        answers: enrichedAnswers,
-        score,
-        submitted_at: submittedAt
-      })
-      .eq("id", existing.id);
-
-    if (updateErr) {
-      return { ok: false, error: "Erreur d'enregistrement en BDD : " + updateErr.message };
-    }
-
+    const localList = loadLocalCodes();
+    const directRecord = {
+      id: makeUuid(),
+      code: "DIRECT-PP",
+      exam_title: `Examen ${examSet.title}`,
+      exam_set_id: examSet.id,
+      created_by_discord_id: String(getCtx().currentMember?.discord_id || ""),
+      created_by_name: String(getCtx().currentMember?.display_name || "Membre P.A."),
+      created_at: submittedAt,
+      expires_at: submittedAt,
+      submissions: [entry],
+      submitted_at: submittedAt,
+      candidate_name: candidateName,
+      answers: enrichedAnswers,
+      score
+    };
+    localList.unshift(directRecord);
+    saveLocalCodes(localList);
     return { ok: true, score };
   }
 
@@ -763,24 +844,28 @@ window.PPAPDCModule = (function () {
     selectedCardSetId = DEFAULT_EXAM_SETS[setId] ? setId : "ppa";
     const chosenSet = getExamSetById(selectedCardSetId);
 
-    document.querySelectorAll("[data-ppapdc-card]").forEach((card) => {
-      const isSelected = card.getAttribute("data-ppapdc-card") === selectedCardSetId;
+    document.querySelectorAll("[data-ppa-card]").forEach((card) => {
+      const isSelected = card.getAttribute("data-ppa-card") === selectedCardSetId;
       card.style.borderColor = isSelected ? "var(--blue)" : "var(--line)";
       card.style.boxShadow = isSelected ? "0 0 0 1px var(--blue)" : "none";
       const badge = card.querySelector("[data-card-selected-badge]");
-      if (badge) badge.classList.toggle("hidden", !isSelected);
-      const chooseBtn = card.querySelector("[data-choose-ppapdc-card]");
-      if (chooseBtn) chooseBtn.textContent = isSelected ? "✓ Carte sélectionnée" : "Sélectionner";
+      if (badge) {
+        badge.classList.toggle("hidden", !isSelected);
+      }
+      const chooseBtn = card.querySelector("[data-choose-card]");
+      if (chooseBtn) {
+        chooseBtn.textContent = isSelected ? "✓ Carte sélectionnée" : "Sélectionner";
+      }
     });
 
-    if ($("selectedPpaPdcBanner")) {
-      $("selectedPpaPdcBanner").innerHTML = `Questionnaire sélectionné : <strong>${chosenSet.title}</strong> (${chosenSet.questions.length} questions)`;
+    if ($("selectedCardBanner")) {
+      $("selectedCardBanner").innerHTML = `Questionnaire sélectionné : <strong>${chosenSet.title}</strong> (${chosenSet.questions.length} questions)`;
     }
-    if (syncSelect && $("ppapdcSetSelect")) {
-      $("ppapdcSetSelect").value = selectedCardSetId;
+    if (syncSelect && $("examSetSelect")) {
+      $("examSetSelect").value = selectedCardSetId;
     }
-    if ($("ppapdcTitleInput")) {
-      $("ppapdcTitleInput").value = `Examen ${chosenSet.title}`;
+    if ($("examTitleInput")) {
+      $("examTitleInput").value = `Examen ${chosenSet.title}`;
     }
   }
 
@@ -798,8 +883,8 @@ window.PPAPDCModule = (function () {
     const correctSet = new Set(normalizeCorrectIndices(q, options.length));
 
     return `
-      <div data-q-block data-q-id="${escapeHTML(q.id || `q_${qIdx + 1}`)}" style="padding:18px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
+      <div data-q-block data-q-id="${escapeHTML(q.id || `q_${qIdx + 1}`)}" style="padding:16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
           <strong style="color:#fff;font-size:13.5px">Question ${qIdx + 1}</strong>
           ${perms.canDeleteQuestion ? `<button class="btn-danger" type="button" data-del-q="${qIdx}">Supprimer la question</button>` : ""}
         </div>
@@ -815,8 +900,8 @@ window.PPAPDCModule = (function () {
             return `
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <span class="grade-tag">${oIdx + 1}</span>
-                <input type="text" data-q-option value="${escapeHTML(opt)}" placeholder="Choix ${oIdx + 1}" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)" ${perms.canEditQuestion ? "" : "disabled"}>
-                <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid ${isGood ? "rgba(43,182,115,.45)" : "var(--line)"};border-radius:var(--radius-sm);background:${isGood ? "var(--green-soft)" : "var(--surface)"};color:${isGood ? "#58d499" : "var(--muted)"};font-size:11.5px;font-weight:600;cursor:${perms.canEditAnswer ? "pointer" : "not-allowed"}">
+                <input type="text" data-q-option value="${escapeHTML(opt)}" placeholder="Choix ${oIdx + 1}" style="flex:1 1 160px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)" ${perms.canEditQuestion ? "" : "disabled"}>
+                <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid ${isGood ? "rgba(43,182,115,.45)" : "var(--line)"};border-radius:var(--radius-sm);background:${isGood ? "var(--green-soft)" : "var(--surface)"};color:${isGood ? "#58d499" : "var(--muted)"};font-size:11.5px;font-weight:600;cursor:${perms.canEditAnswer ? "pointer" : "not-allowed"};flex-shrink:0">
                   <input type="checkbox" data-q-correct-cb value="${oIdx}" ${isGood ? "checked" : ""} ${perms.canEditAnswer ? "" : "disabled"}>
                   <span>Bonne réponse</span>
                 </label>
@@ -827,7 +912,7 @@ window.PPAPDCModule = (function () {
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <div style="font-size:12px;color:var(--muted)">
+          <div style="font-size:12px;color:var(--muted);flex:1 1 200px">
             Si plusieurs bonnes réponses sont cochées, toutes doivent être sélectionnées pour que la question soit comptée juste.
           </div>
           ${perms.canAddChoice ? `<button class="btn-ghost" type="button" data-add-opt="${qIdx}">+ Ajouter un choix</button>` : ""}
@@ -850,26 +935,25 @@ window.PPAPDCModule = (function () {
     const baseSet = getExamSetById(targetId);
     const questions = Array.isArray(draftQuestions) ? cloneSet(draftQuestions) : cloneSet(baseSet.questions);
 
-    if (crumb) crumb.textContent = `PPA / PDC / Carte ${baseSet.title}`;
+    if (crumb) crumb.textContent = `PPA / PDC · Carte ${baseSet.title}`;
 
     pageContent.innerHTML = `
       <div class="page-heading">
         <div>
-          <button class="btn-ghost" type="button" id="backFromPpaPdcEditorBtn" style="margin-bottom:10px">← Retour aux cartes PPA / PDC</button>
+          <button class="btn-ghost" type="button" id="backFromCardEditorBtn" style="margin-bottom:10px">← Retour aux cartes PPA / PDC</button>
           <div class="eyebrow">ÉDITION DE CARTE · ${escapeHTML(baseSet.id.toUpperCase())}</div>
           <h1 class="page-title">Ouvrir Carte : ${escapeHTML(baseSet.title)}</h1>
-          <p class="page-desc">Les modifications (et le lien Google Doc) sont enregistrées dans la base de données pour tout le monde.</p>
+          <p class="page-desc">Gérez les questions, choix et bonnes réponses (une ou plusieurs) selon vos permissions.</p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          ${baseSet.docUrl ? `<a class="btn-primary" href="${escapeHTML(baseSet.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le Google Doc ↗</a>` : ""}
-          <button class="btn-ghost" type="button" id="resetPpaPdcDefaultBtn">Réinitialiser par défaut</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-ghost" type="button" id="resetCardDefaultBtn">Réinitialiser par défaut</button>
         </div>
       </div>
 
-      <form id="ppapdcEditorForm">
+      <form id="cardEditorForm">
         <section class="panel" style="margin-bottom:18px">
           <div class="panel-head">
-            <h2>Paramètres &amp; Google Doc de la carte</h2>
+            <h2>Paramètres de la carte</h2>
             <span>${questions.length} QUESTION(S)</span>
           </div>
           <div class="panel-body">
@@ -881,10 +965,6 @@ window.PPAPDCModule = (function () {
               <div class="field">
                 <label for="cardCategoryInput">Catégorie *</label>
                 <input id="cardCategoryInput" type="text" required value="${escapeHTML(baseSet.category)}" ${perms.canEditQuestion ? "" : "disabled"}>
-              </div>
-              <div class="field" style="grid-column:1 / -1">
-                <label for="cardDocUrlInput">Lien Google Doc (GDOC)</label>
-                <input id="cardDocUrlInput" type="url" value="${escapeHTML(baseSet.docUrl || "")}" placeholder="https://docs.google.com/document/d/..." ${perms.canEditQuestion ? "" : "disabled"}>
               </div>
             </div>
             <div class="field">
@@ -1017,16 +1097,16 @@ window.PPAPDCModule = (function () {
       rerenderQuestionsList(draft);
     });
 
-    pageContent.querySelector("#resetPpaPdcDefaultBtn")?.addEventListener("click", async () => {
-      if (!confirm(`Réinitialiser la carte ${baseSet.title} avec les questions par défaut dans la BDD ?`)) return;
+    pageContent.querySelector("#resetCardDefaultBtn")?.addEventListener("click", async () => {
+      if (!confirm(`Réinitialiser la carte ${baseSet.title} avec les questions par défaut ?`)) return;
       await resetExamSetToDefault(targetId);
       openCardEditor(targetId);
     });
 
-    pageContent.querySelector("#backFromPpaPdcEditorBtn")?.addEventListener("click", render);
+    pageContent.querySelector("#backFromCardEditorBtn")?.addEventListener("click", render);
     pageContent.querySelector("#cancelCardEditorBtn")?.addEventListener("click", render);
 
-    pageContent.querySelector("#ppapdcEditorForm")?.addEventListener("submit", async (e) => {
+    pageContent.querySelector("#cardEditorForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const saveBtn = pageContent.querySelector("#saveCardChangesBtn");
       if (saveBtn) saveBtn.disabled = true;
@@ -1037,9 +1117,6 @@ window.PPAPDCModule = (function () {
       const newCategory = perms.canEditQuestion
         ? ((pageContent.querySelector("#cardCategoryInput")?.value || "").trim() || baseSet.category)
         : baseSet.category;
-      const newDocUrl = perms.canEditQuestion
-        ? sanitizeUrl(pageContent.querySelector("#cardDocUrlInput")?.value || "")
-        : (baseSet.docUrl || "");
       const newSummary = perms.canEditQuestion
         ? ((pageContent.querySelector("#cardSummaryInput")?.value || "").trim())
         : baseSet.summary;
@@ -1067,7 +1144,6 @@ window.PPAPDCModule = (function () {
         title: newTitle,
         category: newCategory,
         summary: newSummary,
-        docUrl: newDocUrl,
         questions: draftQuestions
       });
 
@@ -1102,20 +1178,20 @@ window.PPAPDCModule = (function () {
     const examSet = getExamSetById(setId);
     const answers = sub.answers || {};
 
-    document.querySelector("#ppapdcAnswersDrawer")?.remove();
+    document.querySelector("#submissionAnswersDrawer")?.remove();
 
     const drawer = document.createElement("div");
-    drawer.id = "ppapdcAnswersDrawer";
-    drawer.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(4,6,10,.78);backdrop-filter:blur(4px);display:grid;place-items:center;padding:24px;overflow-y:auto";
+    drawer.id = "submissionAnswersDrawer";
+    drawer.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(4,6,10,.78);backdrop-filter:blur(4px);display:grid;place-items:center;padding:14px;overflow-y:auto";
 
     drawer.innerHTML = `
-      <div class="panel" style="width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column;margin:auto">
+      <div class="panel" style="width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;margin:auto">
         <div class="panel-head">
           <div>
             <h2>Copies &amp; réponses · ${escapeHTML(sub.candidate_name || "Candidat")}</h2>
             <span>Code ${escapeHTML(record.code)} · ${escapeHTML(examSet.title)} · Score : ${escapeHTML(sub.score || "—")}</span>
           </div>
-          <button type="button" class="btn-ghost" id="closeSubDrawerBtn">Fermer</button>
+          <button type="button" class="btn-ghost" id="closePpaSubDrawerBtn">Fermer</button>
         </div>
         <div class="panel-body" style="overflow-y:auto;display:grid;gap:14px">
           ${examSet.questions.map((q, qIdx) => {
@@ -1123,7 +1199,7 @@ window.PPAPDCModule = (function () {
             const expectedList = normalizeCorrectIndices(q, q.options.length);
             const isCorrect = isQuestionAnswerCorrect(q, answers[q.id]);
             return `
-              <div style="padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
+              <div style="padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);word-break:break-word">
                 <div style="font-weight:700;color:#fff;margin-bottom:6px">${qIdx + 1}. ${escapeHTML(q.question)}</div>
                 <div style="font-size:13px;color:${isCorrect ? "#58d499" : "#f59e9e"}">Réponse candidat : ${escapeHTML(formatChoiceSummary(q, chosenList))}</div>
                 <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Réponse(s) attendue(s) : ${escapeHTML(formatChoiceSummary(q, expectedList))}</div>
@@ -1132,8 +1208,8 @@ window.PPAPDCModule = (function () {
           }).join("")}
         </div>
         <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:0;justify-content:flex-end;gap:10px">
-          ${perms.canDeleteSubmission ? `<button type="button" class="btn-danger" id="delSubDrawerBtn">Supprimer cette copie</button>` : ""}
-          <button type="button" class="btn-primary" id="okSubDrawerBtn">Fermer</button>
+          ${perms.canDeleteSubmission ? `<button type="button" class="btn-danger" id="delPpaSubDrawerBtn">Supprimer cette copie</button>` : ""}
+          <button type="button" class="btn-primary" id="okPpaSubDrawerBtn">Fermer</button>
         </div>
       </div>
     `;
@@ -1141,13 +1217,13 @@ window.PPAPDCModule = (function () {
     document.body.appendChild(drawer);
 
     const closeDrawer = () => drawer.remove();
-    drawer.querySelector("#closeSubDrawerBtn")?.addEventListener("click", closeDrawer);
-    drawer.querySelector("#okSubDrawerBtn")?.addEventListener("click", closeDrawer);
+    drawer.querySelector("#closePpaSubDrawerBtn")?.addEventListener("click", closeDrawer);
+    drawer.querySelector("#okPpaSubDrawerBtn")?.addEventListener("click", closeDrawer);
     drawer.addEventListener("click", (e) => {
       if (e.target === drawer) closeDrawer();
     });
 
-    drawer.querySelector("#delSubDrawerBtn")?.addEventListener("click", async () => {
+    drawer.querySelector("#delPpaSubDrawerBtn")?.addEventListener("click", async () => {
       if (!confirm("Supprimer la soumission de ce candidat ?")) return;
       await deleteSubmissionFromSession(record, idx);
     });
@@ -1156,15 +1232,15 @@ window.PPAPDCModule = (function () {
   async function refreshTable() {
     const { $, escapeHTML } = getCtx();
     const perms = getExamPerms();
-    const tbody = $("ppapdcCodesTbody");
+    const tbody = $("ppaCodesTbody");
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="7"><div class="empty">Chargement des sessions PPA / PDC…</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty">Chargement des sessions PPA / PDC…</div></td></tr>`;
     const rows = await fetchExamCodes();
     lastFetchedRows = rows;
 
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7"><div class="empty">Aucune session PPA / PDC générée pour le moment.</div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty">Aucune session PPA / PDC générée pour le moment.</div></td></tr>`;
       return;
     }
 
@@ -1176,8 +1252,8 @@ window.PPAPDCModule = (function () {
 
       const candidatesHtml = subs.length
         ? subs.map((s, sIdx) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);margin-bottom:6px">
-              <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);margin-bottom:6px">
+              <div style="min-width:0">
                 <strong style="color:#fff;font-size:12.5px">${escapeHTML(s.candidate_name || "Candidat")}</strong>
                 <span class="grade-tag" style="margin-left:6px">${escapeHTML(s.score || "—")}</span>
               </div>
@@ -1197,18 +1273,20 @@ window.PPAPDCModule = (function () {
           <td>
             <span class="status-pill ${expired ? "bad" : "ok"}">${expired ? "Expiré" : escapeHTML(formatRemaining(rec.expires_at))}</span>
           </td>
-          <td style="min-width:210px">${candidatesHtml}</td>
+          <td style="min-width:170px">${candidatesHtml}</td>
           <td style="text-align:right;white-space:nowrap">
-            <button type="button" class="btn-ghost" data-copy-ppapdc="${escapeHTML(rec.code)}">Copier</button>
-            ${perms.canDeleteSession ? `<button type="button" class="btn-danger" data-del-ppapdc-session="${idx}">Suppr.</button>` : ""}
+            <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <button type="button" class="btn-ghost" data-copy-ppa-code="${escapeHTML(rec.code)}">Copier</button>
+              ${perms.canDeleteSession ? `<button type="button" class="btn-danger" data-del-ppa-session="${idx}">Suppr.</button>` : ""}
+            </div>
           </td>
         </tr>
       `;
     }).join("");
 
-    tbody.querySelectorAll("[data-copy-ppapdc]").forEach((btn) => {
+    tbody.querySelectorAll("[data-copy-ppa-code]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const codeText = btn.getAttribute("data-copy-ppapdc") || "";
+        const codeText = btn.getAttribute("data-copy-ppa-code") || "";
         try {
           await navigator.clipboard.writeText(codeText);
           btn.textContent = "Copié ✓";
@@ -1227,9 +1305,9 @@ window.PPAPDCModule = (function () {
       });
     });
 
-    tbody.querySelectorAll("[data-del-ppapdc-session]").forEach((btn) => {
+    tbody.querySelectorAll("[data-del-ppa-session]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const rIdx = Number(btn.getAttribute("data-del-ppapdc-session"));
+        const rIdx = Number(btn.getAttribute("data-del-ppa-session"));
         const target = lastFetchedRows[rIdx];
         if (!target) return;
         if (!confirm(`Supprimer la session ${target.code} ?`)) return;
@@ -1252,42 +1330,32 @@ window.PPAPDCModule = (function () {
         <div>
           <div class="eyebrow">Police Academy · Habilitations</div>
           <h1 class="page-title">PPA / PDC</h1>
-          <p class="page-desc">Gestion des questionnaires PPA et PDC, liens Google Doc, génération de codes temporaires (1h) et suivi des copies.</p>
+          <p class="page-desc">Gestion des examens PPA (Port d'arme) et PDC (Conduite), codes temporaires (1h) et résultats.</p>
         </div>
-        <button type="button" class="btn-ghost" id="refreshPpaPdcBtn">Actualiser</button>
+        <button type="button" class="btn-ghost" id="refreshPpaBtn">Actualiser</button>
       </div>
 
       <section class="panel" style="margin-bottom:22px">
         <div class="panel-head">
           <h2>Cartes PPA / PDC</h2>
-          <span id="selectedPpaPdcBanner">Questionnaire sélectionné : <strong>${escapeHTML(activeSet.title)}</strong> (${activeSet.questions.length} questions)</span>
+          <span id="selectedCardBanner">Questionnaire sélectionné : <strong>${escapeHTML(activeSet.title)}</strong> (${activeSet.questions.length} questions)</span>
         </div>
         <div class="panel-body">
           <div class="module-grid">
             ${sets.map((s) => {
               const isSel = s.id === selectedCardSetId;
-              const hasDoc = Boolean(s.docUrl);
               return `
-                <div data-ppapdc-card="${escapeHTML(s.id)}" style="padding:20px;border:1px solid ${isSel ? "var(--blue)" : "var(--line)"};border-radius:var(--radius-md);background:var(--bg);${isSel ? "box-shadow:0 0 0 1px var(--blue)" : ""}">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+                <div data-ppa-card="${escapeHTML(s.id)}" style="padding:18px;border:1px solid ${isSel ? "var(--blue)" : "var(--line)"};border-radius:var(--radius-md);background:var(--bg);min-width:0;${isSel ? "box-shadow:0 0 0 1px var(--blue)" : ""}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
                     <span class="grade-tag">${escapeHTML(s.category)}</span>
-                    <div style="display:flex;gap:6px;align-items:center">
-                      <span class="status-pill ${hasDoc ? "ok" : ""}">${hasDoc ? "GDOC lié" : "Sans GDOC"}</span>
-                      <span class="status-pill ok ${isSel ? "" : "hidden"}" data-card-selected-badge>Sélectionnée</span>
-                    </div>
+                    <span class="status-pill ok ${isSel ? "" : "hidden"}" data-card-selected-badge>Sélectionnée</span>
                   </div>
-                  <h3 style="font-size:18px;font-weight:800;color:#fff;margin-bottom:6px">${escapeHTML(s.title)}</h3>
-                  <p style="font-size:13px;color:var(--muted);margin-bottom:10px">${escapeHTML(s.summary)}</p>
-                  ${hasDoc ? `
-                    <div style="padding:8px 10px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:12px">
-                      Google Doc : ${escapeHTML(s.docUrl)}
-                    </div>
-                  ` : ""}
-                  <div style="font-size:12px;color:var(--accent-bright);margin-bottom:16px">${s.questions.length} question(s) à choix multiples</div>
-                  <div style="display:flex;gap:10px;flex-wrap:wrap">
-                    <button type="button" class="btn-primary" data-choose-ppapdc-card="${escapeHTML(s.id)}">${isSel ? "✓ Carte sélectionnée" : "Sélectionner"}</button>
-                    ${hasDoc ? `<a class="btn-ghost" href="${escapeHTML(s.docUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir le GDOC ↗</a>` : ""}
-                    ${perms.canOpenCard ? `<button type="button" class="btn-ghost" data-open-ppapdc-card="${escapeHTML(s.id)}">Ouvrir / Modifier</button>` : ""}
+                  <h3 style="font-size:18px;font-weight:800;color:#fff;margin-bottom:6px;word-break:break-word">${escapeHTML(s.title)}</h3>
+                  <p style="font-size:13px;color:var(--muted);margin-bottom:14px">${escapeHTML(s.summary)}</p>
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:14px">${s.questions.length} question(s)</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="btn-ghost" data-choose-card="${escapeHTML(s.id)}">${isSel ? "✓ Carte sélectionnée" : "Sélectionner"}</button>
+                    ${perms.canOpenCard ? `<button type="button" class="btn-primary" data-open-card="${escapeHTML(s.id)}">Ouvrir la carte</button>` : ""}
                   </div>
                 </div>
               `;
@@ -1297,35 +1365,38 @@ window.PPAPDCModule = (function () {
       </section>
 
       ${perms.canGenerateCode ? `
-      <section class="panel" style="margin-bottom:22px">
-        <div class="panel-head">
-          <h2>Générer un code d'examen candidat</h2>
-          <span>EXPIRATION 1 HEURE</span>
-        </div>
-        <div class="panel-body">
-          <form id="ppapdcGenerateForm" class="form-grid" style="margin-bottom:0;align-items:end">
-            <div class="field">
-              <label for="ppapdcSetSelect">Questionnaire associé</label>
-              <select id="ppapdcSetSelect">
-                ${sets.map((s) => `<option value="${escapeHTML(s.id)}" ${s.id === selectedCardSetId ? "selected" : ""}>${escapeHTML(s.title)} (${s.questions.length} questions)</option>`).join("")}
-              </select>
-            </div>
-            <div class="field">
-              <label for="ppapdcTitleInput">Libellé de session</label>
-              <input id="ppapdcTitleInput" type="text" value="Examen ${escapeHTML(activeSet.title)}" placeholder="Ex. Examen PPA">
-            </div>
-            <div class="form-actions" style="grid-column:1 / -1;justify-content:flex-start">
-              <button type="submit" class="btn-primary" id="ppapdcGenerateBtn">Générer un code PP-</button>
-            </div>
-          </form>
-          <div id="ppapdcGeneratedBox" class="hidden" style="margin-top:14px"></div>
-        </div>
-      </section>` : ""}
+        <section class="panel" style="margin-bottom:22px">
+          <div class="panel-head">
+            <h2>Générer un code PPA / PDC</h2>
+            <span>VALIDE 1 HEURE</span>
+          </div>
+          <div class="panel-body">
+            <form id="generatePpaCodeForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="examSetSelect">Questionnaire associé</label>
+                  <select id="examSetSelect">
+                    ${sets.map((s) => `<option value="${escapeHTML(s.id)}" ${s.id === selectedCardSetId ? "selected" : ""}>${escapeHTML(s.title)} (${s.questions.length} questions)</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="examTitleInput">Titre de la session</label>
+                  <input id="examTitleInput" type="text" value="${escapeHTML(`Examen ${activeSet.title}`)}" placeholder="Ex. Examen PPA">
+                </div>
+              </div>
+              <div id="generatedPpaCodeResult" class="hidden" style="margin-bottom:14px;padding:12px 14px;border:1px solid var(--accent-border);border-radius:var(--radius-sm);background:var(--accent-soft);color:#fff;font-size:13px"></div>
+              <div class="form-actions">
+                <button type="submit" class="btn-primary" id="generatePpaCodeBtn">Générer un code</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      ` : ""}
 
       <section class="panel">
         <div class="panel-head">
-          <h2>Sessions &amp; copies reçues</h2>
-          <span>PPA / PDC</span>
+          <h2>Sessions &amp; copies PPA / PDC</h2>
+          <span>HISTORIQUE</span>
         </div>
         <div style="overflow-x:auto">
           <table class="member-table">
@@ -1335,152 +1406,149 @@ window.PPAPDCModule = (function () {
                 <th>Session</th>
                 <th>Créé par</th>
                 <th>Validité</th>
-                <th>Candidats &amp; scores</th>
+                <th>Candidats</th>
                 <th style="text-align:right">Actions</th>
               </tr>
             </thead>
-            <tbody id="ppapdcCodesTbody"></tbody>
+            <tbody id="ppaCodesTbody">
+              <tr><td colspan="6"><div class="empty">Chargement…</div></td></tr>
+            </tbody>
           </table>
         </div>
       </section>
     `;
 
-    pageContent.querySelectorAll("[data-choose-ppapdc-card]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectCard(btn.getAttribute("data-choose-ppapdc-card"), true);
-      });
+    pageContent.querySelectorAll("[data-choose-card]").forEach((btn) => {
+      btn.addEventListener("click", () => selectCard(btn.getAttribute("data-choose-card"), true));
     });
 
-    pageContent.querySelectorAll("[data-open-ppapdc-card]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        openCardEditor(btn.getAttribute("data-open-ppapdc-card"));
-      });
+    pageContent.querySelectorAll("[data-open-card]").forEach((btn) => {
+      btn.addEventListener("click", () => openCardEditor(btn.getAttribute("data-open-card")));
     });
 
-    pageContent.querySelector("#ppapdcSetSelect")?.addEventListener("change", (e) => {
+    pageContent.querySelector("#examSetSelect")?.addEventListener("change", (e) => {
       selectCard(e.target.value, false);
     });
 
-    pageContent.querySelector("#refreshPpaPdcBtn")?.addEventListener("click", render);
-
-    pageContent.querySelector("#ppapdcGenerateForm")?.addEventListener("submit", async (e) => {
+    pageContent.querySelector("#generatePpaCodeForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn = pageContent.querySelector("#ppapdcGenerateBtn");
-      const setId = pageContent.querySelector("#ppapdcSetSelect")?.value || selectedCardSetId;
-      const titleVal = pageContent.querySelector("#ppapdcTitleInput")?.value || "";
+      const setSel = pageContent.querySelector("#examSetSelect")?.value || selectedCardSetId;
+      const titleVal = (pageContent.querySelector("#examTitleInput")?.value || "").trim();
+      const btn = pageContent.querySelector("#generatePpaCodeBtn");
       if (btn) btn.disabled = true;
 
-      const res = await createExamCode(titleVal, setId);
-      const box = pageContent.querySelector("#ppapdcGeneratedBox");
-
+      const res = await createExamCode(titleVal, setSel);
       if (btn) btn.disabled = false;
-      if (!box) return;
 
-      box.classList.remove("hidden");
-      if (!res.record) {
-        box.innerHTML = `<div class="notice" style="border-left-color:var(--red);color:#f59e9e">${escapeHTML(res.error || "Erreur lors de la génération.")}</div>`;
-        return;
+      const box = pageContent.querySelector("#generatedPpaCodeResult");
+      if (box && res?.record) {
+        box.classList.remove("hidden");
+        box.innerHTML = `Code généré : <strong style="font-family:var(--font-mono);font-size:15px">${escapeHTML(res.record.code)}</strong> · Valide 1h${res.remote ? " · Synchronisé Supabase" : " · Local"}`;
       }
-
-      box.innerHTML = `
-        <div class="notice">
-          Code généré : <strong>${escapeHTML(res.record.code)}</strong> (${escapeHTML(res.record.exam_title)}) — valide 1 heure.
-          ${res.remote ? "" : `<span style="color:#f0c36d"> · Sauvegardé en local (${escapeHTML(res.error || "hors ligne")})</span>`}
-        </div>
-      `;
       await refreshTable();
     });
 
+    pageContent.querySelector("#refreshPpaBtn")?.addEventListener("click", refreshTable);
     await refreshTable();
   }
 
-  async function renderRookieExamScreen(codeInfo, container) {
-    const { escapeHTML } = window.MDTApp || {};
-    const esc = escapeHTML || ((v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
-    const targetContainer = container || document.getElementById("authScreen");
-    if (!targetContainer) return;
+  async function renderRookieExamScreen(codeInfo, authScreenEl) {
+    const { escapeHTML } = getCtx();
+    const targetSetId = resolveSetIdFromRecord(codeInfo) || "ppa";
+    const examSet = await fetchRookieExamSet(targetSetId);
 
-    const setId = codeInfo.exam_set_id || "ppa";
-    const examSet = await fetchRookieExamSet(setId);
+    authScreenEl.innerHTML = `
+      <div class="auth-card tac-frame" style="width:min(700px,100%);text-align:left">
+        <div class="auth-sys-bar"><i></i> CANDIDAT PPA/PDC // ${escapeHTML(codeInfo.code)}</div>
+        <h1 style="text-align:center">${escapeHTML(codeInfo.exam_title || examSet.title)}</h1>
+        <div class="sub" style="text-align:center">QUESTIONNAIRE : ${escapeHTML(examSet.title)} · ${examSet.questions.length} QUESTION(S)</div>
 
-    targetContainer.innerHTML = `
-      <div class="auth-card tac-frame" style="width:min(680px,100%);text-align:left">
-        <div class="auth-sys-bar"><i></i> SESSION CANDIDAT · ${esc(codeInfo.code)}</div>
-        <h1 style="font-size:20px;margin-bottom:4px">${esc(codeInfo.exam_title || examSet.title)}</h1>
-        <div class="sub" style="margin-bottom:18px">Questionnaire ${esc(examSet.title)} · ${examSet.questions.length} questions</div>
-
-        <form id="rookiePpaPdcExamForm">
-          <div class="field" style="margin-bottom:18px">
-            <label for="rookieCandidateName">Nom et Prénom du candidat *</label>
-            <input id="rookieCandidateName" type="text" required placeholder="Ex. Alex Martin">
+        <form id="rookiePpaExamForm" style="margin-top:20px;display:grid;gap:16px">
+          <div class="field">
+            <label for="rookieNameInput">Votre nom / matricule *</label>
+            <input id="rookieNameInput" type="text" required placeholder="Ex. L. Vance - CD-012">
           </div>
 
-          <div style="display:grid;gap:14px;margin-bottom:20px">
-            ${examSet.questions.map((q, qIdx) => `
-              <div style="padding:14px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
-                <div style="font-weight:700;color:#fff;margin-bottom:10px;font-size:13.5px">${qIdx + 1}. ${esc(q.question)}</div>
+          ${examSet.questions.map((q, qIdx) => {
+            const opts = Array.isArray(q.options) ? q.options : [];
+            return `
+              <div style="padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)">
+                <div style="font-weight:700;color:#fff;margin-bottom:10px;word-break:break-word">${qIdx + 1}. ${escapeHTML(q.question)}</div>
                 <div style="display:grid;gap:8px">
-                  ${q.options.map((opt, oIdx) => `
-                    <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:#d6dce6;cursor:pointer">
-                      <input type="checkbox" name="q_${esc(q.id)}" value="${oIdx}">
-                      <span>${esc(opt)}</span>
+                  ${opts.map((opt, oIdx) => `
+                    <label style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;font-size:13px;word-break:break-word">
+                      <input type="checkbox" name="q_${escapeHTML(q.id)}" value="${oIdx}" style="flex-shrink:0">
+                      <span>${escapeHTML(opt)}</span>
                     </label>
                   `).join("")}
                 </div>
               </div>
-            `).join("")}
-          </div>
+            `;
+          }).join("")}
 
-          <div id="rookieSubmitMsg" style="margin-bottom:12px;font-size:13px"></div>
-          <div style="display:flex;gap:10px;justify-content:flex-end">
-            <button type="button" class="btn-ghost" onclick="window.location.reload()">Quitter</button>
-            <button type="submit" class="btn-primary" id="rookieSubmitBtn">Valider l'examen</button>
+          <div id="rookieExamError" style="color:var(--red);font-size:12.5px"></div>
+          <div class="form-actions">
+            <button type="button" class="btn-ghost" id="rookieBackBtn">Retour</button>
+            <button type="submit" class="btn-primary" id="rookieSubmitBtn">Envoyer mes réponses</button>
           </div>
         </form>
       </div>
     `;
 
-    targetContainer.querySelector("#rookiePpaPdcExamForm")?.addEventListener("submit", async (e) => {
+    authScreenEl.querySelector("#rookieBackBtn")?.addEventListener("click", () => {
+      window.location.reload();
+    });
+
+    authScreenEl.querySelector("#rookiePpaExamForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const candName = (targetContainer.querySelector("#rookieCandidateName")?.value || "").trim();
-      if (!candName) return;
-
-      const answersObj = {};
-      examSet.questions.forEach((q) => {
-        const checkedList = Array.from(targetContainer.querySelectorAll(`input[name="q_${q.id}"]:checked`))
-          .map((el) => Number(el.value))
-          .filter((n) => Number.isInteger(n) && n >= 0 && n < q.options.length);
-        answersObj[q.id] = Array.from(new Set(checkedList)).sort((a, b) => a - b);
-      });
-
-      const btn = targetContainer.querySelector("#rookieSubmitBtn");
-      const msgEl = targetContainer.querySelector("#rookieSubmitMsg");
-      if (btn) btn.disabled = true;
-
-      const res = await submitExamForRookie(codeInfo.code, candName, examSet, answersObj);
-      if (btn) btn.disabled = false;
-
-      if (!res.ok) {
-        if (msgEl) msgEl.innerHTML = `<span style="color:var(--red)">${esc(res.error || "Erreur lors de l'envoi.")}</span>`;
+      const nameVal = (authScreenEl.querySelector("#rookieNameInput")?.value || "").trim();
+      const errEl = authScreenEl.querySelector("#rookieExamError");
+      if (!nameVal) {
+        if (errEl) errEl.textContent = "Veuillez renseigner votre nom ou matricule.";
         return;
       }
 
-      targetContainer.innerHTML = `
-        <div class="auth-card tac-frame" style="width:min(480px,100%)">
-          <div class="auth-sys-bar"><i></i> EXAMEN TRANSMIS</div>
-          <h1>Examen envoyé</h1>
-          <div class="auth-message">
-            Merci <strong>${esc(candName)}</strong>, votre évaluation <strong>${esc(examSet.title)}</strong> a bien été enregistrée.<br>
-            Résultat : <strong>${esc(res.score)}</strong>
-          </div>
-          <button type="button" class="auth-action" onclick="window.location.reload()">Retour à l'accueil</button>
+      const answers = {};
+      for (const q of examSet.questions) {
+        const checked = Array.from(authScreenEl.querySelectorAll(`input[name="q_${q.id}"]:checked`))
+          .map((cb) => Number(cb.value))
+          .filter((n) => Number.isInteger(n));
+        if (!checked.length) {
+          if (errEl) errEl.textContent = "Veuillez répondre à toutes les questions avant d'envoyer.";
+          return;
+        }
+        answers[q.id] = checked;
+      }
+
+      if (errEl) errEl.textContent = "";
+      const btn = authScreenEl.querySelector("#rookieSubmitBtn");
+      if (btn) btn.disabled = true;
+
+      const res = await submitExamForRookie(codeInfo.code, nameVal, examSet, answers);
+      if (!res?.ok) {
+        if (btn) btn.disabled = false;
+        if (errEl) errEl.textContent = res?.error || "Erreur lors de l'envoi.";
+        return;
+      }
+
+      authScreenEl.innerHTML = `
+        <div class="auth-card tac-frame" style="text-align:center">
+          <div class="auth-sys-bar"><i></i> TRANSMISSION VALIDÉE</div>
+          <h1>Examen transmis</h1>
+          <div class="sub">SCORE : ${escapeHTML(res.score)}</div>
+          <p class="auth-message">Merci <strong>${escapeHTML(nameVal)}</strong>, vos réponses ont bien été enregistrées pour la session <strong>${escapeHTML(codeInfo.code)}</strong>.</p>
+          <button type="button" class="auth-action" id="rookieDoneBtn">Terminer</button>
         </div>
       `;
+      authScreenEl.querySelector("#rookieDoneBtn")?.addEventListener("click", () => {
+        window.location.reload();
+      });
     });
   }
 
   return {
     render,
+    openCardEditor,
     verifyCodeForRookie,
     renderRookieExamScreen
   };
