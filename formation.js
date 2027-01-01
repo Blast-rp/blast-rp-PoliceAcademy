@@ -61,6 +61,7 @@
   let activeCourseId = null;
   let searchQuery = "";
   let categoryFilter = "ALL";
+  let activeRgbCardId = null;
 
   function getCtx() {
     return window.MDTApp || {};
@@ -85,6 +86,29 @@
     }
   }
 
+  function clampByte(n) {
+    const num = Math.round(Number(n));
+    if (!Number.isFinite(num)) return 0;
+    return Math.max(0, Math.min(255, num));
+  }
+
+  function rgbToHex(r, g, b) {
+    const rr = clampByte(r).toString(16).padStart(2, "0");
+    const gg = clampByte(g).toString(16).padStart(2, "0");
+    const bb = clampByte(b).toString(16).padStart(2, "0");
+    return `#${rr}${gg}${bb}`.toLowerCase();
+  }
+
+  function hexToRgb(hex) {
+    const clean = sanitizeHexColor(hex);
+    if (!clean) return { r: 96, g: 165, b: 250 };
+    return {
+      r: parseInt(clean.slice(1, 3), 16),
+      g: parseInt(clean.slice(3, 5), 16),
+      b: parseInt(clean.slice(5, 7), 16)
+    };
+  }
+
   function sanitizeHexColor(raw) {
     const val = String(raw || "").trim();
     if (/^#[0-9a-fA-F]{6}$/.test(val)) {
@@ -100,9 +124,7 @@
   function hexToRgba(hex, alpha = 0.14) {
     const clean = sanitizeHexColor(hex);
     if (!clean) return `rgba(96, 165, 250, ${alpha})`;
-    const r = parseInt(clean.slice(1, 3), 16);
-    const g = parseInt(clean.slice(3, 5), 16);
-    const b = parseInt(clean.slice(5, 7), 16);
+    const { r, g, b } = hexToRgb(clean);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
@@ -262,6 +284,150 @@
     return { accent: "#60a5fa", soft: "rgba(96, 165, 250, 0.14)", code: "MOD-PA" };
   }
 
+  function buildRgbTableHTML(prefix, rgb, hexValue, escapeHTML) {
+    const channels = [
+      { key: "r", label: "Rouge (R)", val: rgb.r, color: "#f87171", track: "linear-gradient(90deg, #1e1b1b, #ef4444)" },
+      { key: "g", label: "Vert (G)", val: rgb.g, color: "#4ade80", track: "linear-gradient(90deg, #142218, #22c55e)" },
+      { key: "b", label: "Bleu (B)", val: rgb.b, color: "#60a5fa", track: "linear-gradient(90deg, #161d2b, #3b82f6)" }
+    ];
+
+    const rows = channels.map((ch) => `
+      <tr>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:${ch.color};white-space:nowrap">${ch.label}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--line);width:100%">
+          <input
+            type="range"
+            min="0"
+            max="255"
+            value="${ch.val}"
+            data-rgb-channel="${ch.key}"
+            data-rgb-group="${escapeHTML(prefix)}"
+            style="width:100%;accent-color:${ch.color};background:${ch.track};border-radius:999px;cursor:pointer"
+          >
+        </td>
+        <td style="padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap">
+          <input
+            type="number"
+            min="0"
+            max="255"
+            value="${ch.val}"
+            data-rgb-num="${ch.key}"
+            data-rgb-group="${escapeHTML(prefix)}"
+            style="width:62px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:12px;text-align:center"
+          >
+        </td>
+      </tr>
+    `).join("");
+
+    return `
+      <div data-rgb-panel="${escapeHTML(prefix)}" style="padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span data-rgb-swatch="${escapeHTML(prefix)}" style="width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,0.28);background:${escapeHTML(hexValue)};display:inline-block"></span>
+            <span data-rgb-text="${escapeHTML(prefix)}" style="font-size:11.5px;font-weight:700;color:var(--text)">rgb(${rgb.r}, ${rgb.g}, ${rgb.b}) · ${escapeHTML(hexValue.toUpperCase())}</span>
+          </div>
+          <span style="font-size:10.5px;color:var(--muted)">0 – 255</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:0 8px 6px;font-size:10.5px;color:var(--muted);text-transform:uppercase">Canal</th>
+              <th style="text-align:left;padding:0 8px 6px;font-size:10.5px;color:var(--muted);text-transform:uppercase">Curseur</th>
+              <th style="text-align:center;padding:0 6px 6px;font-size:10.5px;color:var(--muted);text-transform:uppercase">Valeur</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function bindRgbTable(container, prefix, onLiveChange, onCommitChange) {
+    if (!container) return;
+    const panel = container.querySelector(`[data-rgb-panel="${CSS.escape(prefix)}"]`);
+    if (!panel) return;
+
+    const getCurrentRgb = () => ({
+      r: clampByte(panel.querySelector(`[data-rgb-num="r"]`)?.value ?? 0),
+      g: clampByte(panel.querySelector(`[data-rgb-num="g"]`)?.value ?? 0),
+      b: clampByte(panel.querySelector(`[data-rgb-num="b"]`)?.value ?? 0)
+    });
+
+    const syncUi = (rgb, commit) => {
+      const r = clampByte(rgb.r);
+      const g = clampByte(rgb.g);
+      const b = clampByte(rgb.b);
+      const hex = rgbToHex(r, g, b);
+
+      const rangeR = panel.querySelector(`[data-rgb-channel="r"]`);
+      const rangeG = panel.querySelector(`[data-rgb-channel="g"]`);
+      const rangeB = panel.querySelector(`[data-rgb-channel="b"]`);
+      const numR = panel.querySelector(`[data-rgb-num="r"]`);
+      const numG = panel.querySelector(`[data-rgb-num="g"]`);
+      const numB = panel.querySelector(`[data-rgb-num="b"]`);
+
+      if (rangeR) rangeR.value = String(r);
+      if (rangeG) rangeG.value = String(g);
+      if (rangeB) rangeB.value = String(b);
+      if (numR) numR.value = String(r);
+      if (numG) numG.value = String(g);
+      if (numB) numB.value = String(b);
+
+      const swatch = panel.querySelector(`[data-rgb-swatch="${CSS.escape(prefix)}"]`);
+      const label = panel.querySelector(`[data-rgb-text="${CSS.escape(prefix)}"]`);
+      if (swatch) swatch.style.background = hex;
+      if (label) label.textContent = `rgb(${r}, ${g}, ${b}) · ${hex.toUpperCase()}`;
+
+      if (typeof onLiveChange === "function") {
+        onLiveChange(hex, { r, g, b });
+      }
+      if (commit && typeof onCommitChange === "function") {
+        onCommitChange(hex, { r, g, b });
+      }
+    };
+
+    ["r", "g", "b"].forEach((ch) => {
+      const rangeEl = panel.querySelector(`[data-rgb-channel="${ch}"]`);
+      const numEl = panel.querySelector(`[data-rgb-num="${ch}"]`);
+
+      rangeEl?.addEventListener("input", (e) => {
+        e.stopPropagation();
+        const current = getCurrentRgb();
+        current[ch] = clampByte(e.target.value);
+        syncUi(current, false);
+      });
+
+      rangeEl?.addEventListener("change", (e) => {
+        e.stopPropagation();
+        const current = getCurrentRgb();
+        current[ch] = clampByte(e.target.value);
+        syncUi(current, true);
+      });
+
+      numEl?.addEventListener("input", (e) => {
+        e.stopPropagation();
+        const current = getCurrentRgb();
+        current[ch] = clampByte(e.target.value);
+        syncUi(current, false);
+      });
+
+      numEl?.addEventListener("change", (e) => {
+        e.stopPropagation();
+        const current = getCurrentRgb();
+        current[ch] = clampByte(e.target.value);
+        syncUi(current, true);
+      });
+    });
+
+    return {
+      setHex(hex, commit = false) {
+        syncUi(hexToRgb(hex), commit);
+      }
+    };
+  }
+
   function escapeMarkdownToHTML(md) {
     const { escapeHTML } = getCtx();
     const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
@@ -386,14 +552,16 @@
                 <label for="newCourseCategory">Catégorie</label>
                 <input id="newCourseCategory" type="text" placeholder="Ex. Terrain / Spécialisation">
               </div>
-              <div class="field">
-                <label for="newCourseColor">Couleur de la carte</label>
-                <div style="display:flex;align-items:center;gap:8px">
-                  <input id="newCourseColor" type="color" value="#60a5fa" style="width:48px;height:38px;padding:2px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--bg);cursor:pointer">
-                  <button class="btn-ghost" type="button" id="resetNewCourseColorBtn" style="padding:8px 10px;font-size:12px">Auto</button>
+              <div class="field" style="grid-column:1 / -1">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                  <label style="margin:0">Couleur RGB de la carte</label>
+                  <button class="btn-ghost" type="button" id="resetNewCourseColorBtn" style="padding:5px 10px;font-size:11.5px">Auto</button>
+                </div>
+                <div id="newCourseRgbHost">
+                  ${buildRgbTableHTML("new_course_rgb", { r: 96, g: 165, b: 250 }, "#60a5fa", escapeHTML)}
                 </div>
               </div>
-              <div class="field">
+              <div class="field" style="grid-column:1 / -1">
                 <label for="newCourseDocUrl">Lien Google Doc (GDOC)</label>
                 <input id="newCourseDocUrl" type="url" placeholder="https://docs.google.com/document/d/...">
               </div>
@@ -442,19 +610,19 @@
     });
 
     if (canManageCourses()) {
+      let newCourseHex = "";
+      const newRgbCtrl = bindRgbTable($("newCourseRgbHost"), "new_course_rgb", (hex) => {
+        newCourseHex = hex;
+      });
+
       $("createCourseBtn")?.addEventListener("click", () => {
         $("newCourseModal")?.classList.toggle("hidden");
         $("newCourseTitle")?.focus();
       });
-      $("newCourseColor")?.addEventListener("input", (e) => {
-        e.target.dataset.custom = "1";
-      });
       $("resetNewCourseColorBtn")?.addEventListener("click", () => {
-        const picker = $("newCourseColor");
-        if (picker) {
-          picker.dataset.custom = "";
-          picker.value = "#60a5fa";
-        }
+        newCourseHex = "";
+        const def = getCategoryAccent($("newCourseCategory")?.value || "");
+        newRgbCtrl?.setHex(def.accent, false);
       });
       $("cancelNewCourseBtn")?.addEventListener("click", () => {
         $("newCourseModal")?.classList.add("hidden");
@@ -464,9 +632,7 @@
         const titre = $("newCourseTitle").value.trim();
         if (!titre) return;
         const categorie = $("newCourseCategory").value.trim() || "Formation P.A.";
-        const cardColor = $("newCourseColor")?.dataset.custom === "1"
-          ? sanitizeHexColor($("newCourseColor")?.value || "")
-          : "";
+        const cardColor = sanitizeHexColor(newCourseHex);
         const docUrl = sanitizeUrl($("newCourseDocUrl")?.value || "");
         const resume = $("newCourseSummary").value.trim() || "Document de formation de l'Académie.";
         const id = titre
@@ -520,6 +686,27 @@
     });
   }
 
+  function applyCardVisualTheme(articleEl, hexColor, category) {
+    if (!articleEl) return;
+    const base = getCategoryAccent(category);
+    const clean = sanitizeHexColor(hexColor);
+    const accent = clean || base.accent;
+    const soft = clean ? hexToRgba(clean, 0.15) : base.soft;
+    const tint = clean ? hexToRgba(clean, 0.05) : "rgba(255,255,255,0.02)";
+
+    articleEl.style.borderTop = `3px solid ${accent}`;
+    articleEl.style.background = `linear-gradient(180deg, ${tint}, var(--panel) 95px)`;
+
+    const headEl = articleEl.querySelector("[data-card-head]");
+    if (headEl) headEl.style.background = soft;
+
+    const tagEl = articleEl.querySelector("[data-card-tag]");
+    if (tagEl) {
+      tagEl.style.borderColor = accent;
+      tagEl.style.color = accent;
+    }
+  }
+
   function renderCards() {
     const { $, escapeHTML } = getCtx();
     const grid = $("coursesGrid");
@@ -540,30 +727,32 @@
       return;
     }
 
-    const presets = ["#38bdf8", "#818cf8", "#2dd4bf", "#34d399", "#fbbf24", "#fb923c", "#f87171", "#e879f9"];
     const editable = canManageCourses();
 
     grid.innerHTML = filtered.map((c) => {
       const style = getCourseCardTheme(c);
       const hasDoc = Boolean(c.docUrl);
+      const isRgbOpen = editable && String(activeRgbCardId) === String(c.id);
       const docBadge = hasDoc
         ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(52,211,153,0.14);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35)">GDOC lié</span>`
         : `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(148,163,184,0.12);color:var(--muted);border:1px solid var(--line)">GDOC à ajouter</span>`;
 
-      const colorControls = editable ? `
-        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap" title="Couleurs rapides">
-            ${presets.map((hex) => {
-              const isSelected = style.accent.toLowerCase() === hex;
-              return `<button type="button" data-quick-color="${escapeHTML(c.id)}" data-hex="${hex}" aria-label="Couleur ${hex}" style="width:18px;height:18px;border-radius:50%;border:${isSelected ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.25)"};background:${hex};cursor:pointer;padding:0;transform:${isSelected ? "scale(1.12)" : "scale(1)"}"></button>`;
-            }).join("")}
+      const rgbSection = editable ? `
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <button
+              type="button"
+              class="btn-ghost"
+              data-toggle-rgb="${escapeHTML(c.id)}"
+              style="padding:5px 10px;font-size:11.5px;display:inline-flex;align-items:center;gap:6px"
+            >
+              <span style="width:11px;height:11px;border-radius:50%;background:${escapeHTML(style.accent)};border:1px solid rgba(255,255,255,0.35);display:inline-block"></span>
+              <span>${isRgbOpen ? "Fermer RGB" : "Modifier RGB"}</span>
+            </button>
+            ${c.cardColor ? `<button type="button" data-clear-color="${escapeHTML(c.id)}" style="font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer">Auto</button>` : ""}
           </div>
-          <div style="display:flex;align-items:center;gap:6px">
-            <label style="font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer">
-              <span>Perso</span>
-              <input type="color" data-pick-color="${escapeHTML(c.id)}" value="${escapeHTML(style.accent)}" style="width:24px;height:22px;padding:0;border:0;background:transparent;cursor:pointer">
-            </label>
-            ${c.cardColor ? `<button type="button" data-clear-color="${escapeHTML(c.id)}" style="font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer">Auto</button>` : ""}
+          <div data-rgb-drawer="${escapeHTML(c.id)}" style="margin-top:10px;display:${isRgbOpen ? "block" : "none"}">
+            ${buildRgbTableHTML(`card_rgb_${c.id}`, hexToRgb(style.accent), style.accent, escapeHTML)}
           </div>
         </div>
       ` : "";
@@ -571,11 +760,12 @@
       return `
         <article
           class="panel"
+          data-course-card="${escapeHTML(c.id)}"
           style="display:flex;flex-direction:column;justify-content:space-between;border-top:3px solid ${style.accent};border-radius:12px;overflow:hidden;background:linear-gradient(180deg, ${style.surfaceTint || "rgba(255,255,255,0.02)"}, var(--panel) 95px);transition:transform 0.15s ease,border-color 0.15s ease"
         >
           <div>
-            <div class="panel-head" style="background:${style.soft};border-bottom:1px solid var(--line)">
-              <span class="grade-tag" style="border-color:${style.accent};color:${style.accent}">${escapeHTML(c.categorie || "Formation P.A.")}</span>
+            <div class="panel-head" data-card-head style="background:${style.soft};border-bottom:1px solid var(--line)">
+              <span class="grade-tag" data-card-tag style="border-color:${style.accent};color:${style.accent}">${escapeHTML(c.categorie || "Formation P.A.")}</span>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 ${docBadge}
                 <span style="font-size:11px;opacity:0.75">${escapeHTML(style.code)}</span>
@@ -589,7 +779,7 @@
                   Google Doc : ${escapeHTML(c.docUrl)}
                 </div>
               ` : ""}
-              ${colorControls}
+              ${rgbSection}
             </div>
           </div>
           <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,0.14)">
@@ -604,34 +794,48 @@
     }).join("");
 
     if (editable) {
-      const applyCourseColor = async (courseId, hexValue) => {
-        const target = coursesCache.find((item) => String(item.id) === String(courseId));
-        if (!target) return;
-        const cleanHex = sanitizeHexColor(hexValue);
-        const updated = normalizeCourse({ ...target, cardColor: cleanHex });
-        renderCards();
-        await persistCourse(updated);
-      };
-
-      grid.querySelectorAll("[data-quick-color]").forEach((btn) => {
+      grid.querySelectorAll("[data-toggle-rgb]").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
-          applyCourseColor(btn.getAttribute("data-quick-color"), btn.getAttribute("data-hex"));
-        });
-      });
-
-      grid.querySelectorAll("[data-pick-color]").forEach((input) => {
-        input.addEventListener("change", (e) => {
-          e.stopPropagation();
-          applyCourseColor(input.getAttribute("data-pick-color"), e.target.value);
+          const cid = btn.getAttribute("data-toggle-rgb");
+          activeRgbCardId = String(activeRgbCardId) === String(cid) ? null : cid;
+          renderCards();
         });
       });
 
       grid.querySelectorAll("[data-clear-color]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
+        btn.addEventListener("click", async (e) => {
           e.stopPropagation();
-          applyCourseColor(btn.getAttribute("data-clear-color"), "");
+          const cid = btn.getAttribute("data-clear-color");
+          const target = coursesCache.find((item) => String(item.id) === String(cid));
+          if (!target) return;
+          const updated = normalizeCourse({ ...target, cardColor: "" });
+          renderCards();
+          await persistCourse(updated);
         });
+      });
+
+      grid.querySelectorAll("[data-rgb-drawer]").forEach((drawer) => {
+        const cid = drawer.getAttribute("data-rgb-drawer");
+        const target = coursesCache.find((item) => String(item.id) === String(cid));
+        if (!target) return;
+        const cardEl = grid.querySelector(`[data-course-card="${CSS.escape(cid)}"]`);
+
+        bindRgbTable(
+          drawer,
+          `card_rgb_${cid}`,
+          (hex) => {
+            applyCardVisualTheme(cardEl, hex, target.categorie);
+          },
+          async (hex) => {
+            const updated = normalizeCourse({ ...target, cardColor: hex });
+            coursesCache = coursesCache.map((item) =>
+              String(item.id) === String(updated.id) ? updated : item
+            );
+            saveLocalCourses(coursesCache);
+            await persistCourse(updated);
+          }
+        );
       });
     }
   }
@@ -682,11 +886,13 @@
                 <label for="docCategoryInput">Catégorie</label>
                 <input id="docCategoryInput" type="text" value="${escapeHTML(course.categorie || "")}">
               </div>
-              <div class="field">
-                <label for="docColorInput">Couleur de la carte</label>
-                <div style="display:flex;align-items:center;gap:8px">
-                  <input id="docColorInput" type="color" value="${escapeHTML(style.accent)}" style="width:48px;height:38px;padding:2px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--bg);cursor:pointer">
-                  <button class="btn-ghost" type="button" id="clearDocColorBtn" style="padding:8px 10px;font-size:12px">Auto (catégorie)</button>
+              <div class="field" style="grid-column:1 / -1">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                  <label style="margin:0">Couleur RGB de la carte</label>
+                  <button class="btn-ghost" type="button" id="clearDocColorBtn" style="padding:5px 10px;font-size:11.5px">Auto (catégorie)</button>
+                </div>
+                <div id="docRgbHost">
+                  ${buildRgbTableHTML("doc_rgb", hexToRgb(style.accent), style.accent, escapeHTML)}
                 </div>
               </div>
               <div class="field" style="grid-column:1 / -1">
@@ -756,19 +962,18 @@
     $("backToCoursesBtn")?.addEventListener("click", render);
 
     if (editable) {
+      let docSelectedHex = sanitizeHexColor(course.cardColor);
+      const docRgbCtrl = bindRgbTable($("docRgbHost"), "doc_rgb", (hex) => {
+        docSelectedHex = hex;
+      });
+
       $("docTitleInput")?.addEventListener("input", (e) => {
         if ($("docHeadingTitle")) $("docHeadingTitle").textContent = e.target.value || "Formation";
       });
-      $("docColorInput")?.addEventListener("input", (e) => {
-        e.target.dataset.cleared = "";
-      });
       $("clearDocColorBtn")?.addEventListener("click", () => {
-        const picker = $("docColorInput");
+        docSelectedHex = "";
         const autoStyle = getCategoryAccent($("docCategoryInput")?.value || course.categorie);
-        if (picker) {
-          picker.dataset.cleared = "1";
-          picker.value = autoStyle.accent;
-        }
+        docRgbCtrl?.setHex(autoStyle.accent, false);
       });
       $("docEditorTextarea")?.addEventListener("input", syncLivePreview);
 
@@ -779,9 +984,7 @@
       $("saveCourseDocBtn")?.addEventListener("click", async () => {
         const titre = ($("docTitleInput")?.value || "").trim() || course.titre;
         const categorie = ($("docCategoryInput")?.value || "").trim() || "Formation P.A.";
-        const cardColor = $("docColorInput")?.dataset.cleared === "1"
-          ? ""
-          : sanitizeHexColor($("docColorInput")?.value || course.cardColor || "");
+        const cardColor = sanitizeHexColor(docSelectedHex);
         const docUrl = sanitizeUrl($("docUrlInput")?.value || "");
         const resume = ($("docSummaryInput")?.value || "").trim();
         const contenu = $("docEditorTextarea")?.value ?? course.contenu;
