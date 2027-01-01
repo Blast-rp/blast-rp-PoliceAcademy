@@ -880,6 +880,19 @@ let editingEleveId=null;
 let authBusy=false;
 let oauthStarted=false;
 let currentPage=getSavedPage();
+const BASE_PATH = "/blast-rp-PoliceAcademy/";
+
+function maskUrlPath(cleanPath = BASE_PATH) {
+  try {
+    const target = cleanPath.startsWith("/") ? cleanPath : `/${cleanPath}`;
+    if (window.location.pathname + window.location.search !== target) {
+      window.history.replaceState(null, "", target);
+    }
+  } catch (_) {}
+}
+
+maskUrlPath(BASE_PATH);
+
 
 const $=id=>document.getElementById(id);
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
@@ -1048,6 +1061,7 @@ async function initializeAuth(){
 }
 
 function openTerminal(targetPage){
+  maskUrlPath(BASE_PATH);
   $("authScreen").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("profileName").textContent=currentMember.display_name;
@@ -1069,6 +1083,7 @@ function openFolderForPage(page){
 
 function setPage(page){
   if(page==="permissions"&&!currentPermissions?.can_edit_permissions)return;
+  maskUrlPath(BASE_PATH);
   if(page==="effectif"&&!currentPermissions?.can_view_effectif)return;
   openFolderForPage(page);
   renderPage(page);
