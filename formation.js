@@ -72,6 +72,18 @@
     return !!(p.can_manage_courses || p.can_edit_permissions);
   }
 
+  function canEditCourseColor() {
+    if (window.PermissionsModule && typeof window.PermissionsModule.canEditCourseColor === "function") {
+      return Boolean(window.PermissionsModule.canEditCourseColor());
+    }
+    const p = getCtx().currentPermissions || {};
+    if (p.can_edit_permissions) return true;
+    if (typeof p.can_edit_course_color === "boolean") {
+      return p.can_edit_course_color;
+    }
+    return canManageCourses();
+  }
+
   function sanitizeUrl(raw) {
     const val = String(raw || "").trim();
     if (!val) return "";
@@ -256,9 +268,16 @@
     }
 
     if (error) {
-      return { savedRemote: false, error: error.message };
+      const missingColorCol = /card_color/i.test(error.message || "");
+      return {
+        savedRemote: false,
+        missingColorColumn: missingColorCol,
+        error: missingColorCol
+          ? "Colonne card_color absente dans Supabase (pa_formations)."
+          : error.message
+      };
     }
-    return { savedRemote: true };
+    return { savedRemote: true, missingColorColumn: false };
   }
 
   function getCategoryAccent(category) {
@@ -728,16 +747,17 @@
     }
 
     const editable = canManageCourses();
+    const canColor = canEditCourseColor();
 
     grid.innerHTML = filtered.map((c) => {
       const style = getCourseCardTheme(c);
       const hasDoc = Boolean(c.docUrl);
-      const isRgbOpen = editable && String(activeRgbCardId) === String(c.id);
+      const isRgbOpen = canColor && String(activeRgbCardId) === String(c.id);
       const docBadge = hasDoc
         ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(52,211,153,0.14);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35)">GDOC lié</span>`
         : `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(148,163,184,0.12);color:var(--muted);border:1px solid var(--line)">GDOC à ajouter</span>`;
 
-      const rgbSection = editable ? `
+      const rgbSection = canColor ? `
         <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <button
@@ -793,7 +813,7 @@
       `;
     }).join("");
 
-    if (editable) {
+    if (canColor) {
       grid.querySelectorAll("[data-toggle-rgb]").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -886,6 +906,7 @@
                 <label for="docCategoryInput">Catégorie</label>
                 <input id="docCategoryInput" type="text" value="${escapeHTML(course.categorie || "")}">
               </div>
+              ${canEditCourseColor() ? `
               <div class="field" style="grid-column:1 / -1">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
                   <label style="margin:0">Couleur RGB de la carte</label>
@@ -894,7 +915,7 @@
                 <div id="docRgbHost">
                   ${buildRgbTableHTML("doc_rgb", hexToRgb(style.accent), style.accent, escapeHTML)}
                 </div>
-              </div>
+              </div>` : ""}
               <div class="field" style="grid-column:1 / -1">
                 <label for="docUrlInput">Lien Google Doc (GDOC)</label>
                 <input id="docUrlInput" type="url" value="${escapeHTML(course.docUrl || "")}" placeholder="https://docs.google.com/document/d/...">
