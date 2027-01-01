@@ -227,7 +227,7 @@
               let gradeCell = `<span style="font-size:10px;color:var(--muted)">${!canEditGrade ? "Non autorisé" : (memberRank >= myRank ? "Hiérarchie supérieure ou égale" : "Lecture seule")}</span>`;
               if (allowGradeChange) {
                 gradeCell = `
-                  <select data-member-grade-select="${escapeHTML(m.discord_id)}" onchange="window.EffectifModule.changeGrade('${escapeHTML(m.discord_id)}', this.value)" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px">
+                  <select data-member-grade-select="${escapeHTML(m.discord_id)}" onchange="window.EffectifModule.changeGrade('${escapeHTML(m.discord_id)}', this.value)" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#edf3fa;font-size:11px;max-width:100%">
                     ${assignable.map((g) => `<option value="${escapeHTML(g)}" ${g === m.grade ? "selected" : ""}>${escapeHTML(g)}</option>`).join("")}
                   </select>`;
               }
@@ -241,9 +241,9 @@
                   <td>
                     <div class="member-name">
                       <span class="member-avatar">${escapeHTML((m.display_name || "?").slice(0, 1).toUpperCase())}</span>
-                      <div>
+                      <div style="min-width:0">
                         <div>${escapeHTML(m.display_name)}</div>
-                        <div style="font-size:10px;color:var(--muted)">ID : ${escapeHTML(m.discord_id)}</div>
+                        <div style="font-size:10px;color:var(--muted);word-break:break-all">ID : ${escapeHTML(m.discord_id)}</div>
                       </div>
                     </div>
                   </td>
